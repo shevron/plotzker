@@ -5,15 +5,16 @@ detailed decisions, inventory, key numbers, as-built design notes and ideas. Goa
 requirements, the high-level design and the coding standards are in
 [`README.md`](README.md); references like "README §3.2" point there.
 
-> **Status** (2026-11-26): the **X axis is built and works** on the bench (Creality V4.2.2,
-> D41): all printed X parts are tested, it homes and travels (T2.7). The rest of the mechanical
+> **Status** (2026-11-27): the **X axis is built and works** on the bench (Creality V4.2.2,
+> D41): all printed X parts are tested, it homes and travels (T2.7). The pen servo runs from the
+> board's 5 V (T2.4). The rest of the mechanical
 > CAD for v1 is designed; open are the X cable (T3.8), the PSU hood and brackets (T3.31) and a
 > controller mount for the new board (T3.32). The Y drive parts and the pen holder are not yet
 > test-printed and checked.
 >
 > **Next:** print and check the Y motor and idler mounts and build both Y assemblies, then
-> bring up Y/Y2 (T2.2, T2.3, T2.5). The servo test (T2.4), the X cable mock-up (T3.8) and the
-> baseboard (T4.1) can go on in parallel.
+> bring up Y/Y2 (T2.2, T2.3, T2.5). The X cable mock-up (T3.8) and the baseboard (T4.1) can go on
+> in parallel.
 
 **Contents:** 1 Work plan · 2 Open questions · 3 Decision log · 4 Inventory ·
 5 Key numbers · 6 As-built design notes · 7 Ideas and future possibilities
@@ -28,7 +29,7 @@ requirements, the high-level design and the coding standards are in
 |-------|------|--------|--------|
 | 0 | Inventory & requirements | README §2, §4 | ✅ Done |
 | 1 | Architecture decisions | README §3, §4 | ✅ Done |
-| 2 | **Electronics bench bring-up** | Marlin configured and flashed; pin map verified; motors, endstops and servo working on the bench | 🔧 X axis done |
+| 2 | **Electronics bench bring-up** | Marlin configured and flashed; pin map verified; motors, endstops and servo working on the bench | 🔧 X axis and servo done |
 | 3 | **Mechanical CAD (PythonSCAD)** | Parametric model: gantry, carriage, mounts, v1 pen holder, baseboard layout | 🔧 In progress |
 | 4 | Print & assemble | Baseboard, Y axis, gantry, X axis, wiring | X parts printed |
 | 5 | Integration & calibration | Homing, squaring, steps/mm, soft limits, bed leveling | — |
@@ -48,14 +49,17 @@ Tasks are marked ✅ done or ⬜ open. Tasks are sized for one working session e
   drivers' factory Vref, in [`docs/controller.md`](docs/controller.md).
 - ⬜ **T2.2 Configure Marlin.** The X-axis settings are done (`firmware/apply_config.py`,
   [`firmware/README.md`](firmware/README.md)). Left: `Y_DUAL_STEPPER_DRIVERS`,
-  `Y_DUAL_ENDSTOPS` (+ `Y2_USE_ENDSTOP` on Z−), `NUM_SERVOS 1`, SD card support, Y driver
-  checks. *Done when:* the full configuration compiles (`STM32F103RE_creality`).
+  `Y_DUAL_ENDSTOPS` (+ `Y2_USE_ENDSTOP` on Z−), SD card support, Y driver
+  checks. With SD working, repeat the servo stall **without USB** from an SD file, and run the
+  servo test's `motor` step ([`docs/servo-bringup.md`](docs/servo-bringup.md) §5). *Done when:* the full configuration compiles (`STM32F103RE_creality`).
 - ⬜ **T2.3 Flash and verify the pin map.** Flashing and the X driver and endstop are verified.
   Left: Y and Y2 (the E driver drives Y2), the Y endstops (`M43 W` / `M119`).
   *Done when:* the pin map in `docs/controller.md` is marked verified, or corrected.
-- ⬜ **T2.4 Servo and 5 V test.** Servo on the `BL_T` header (G, V, OUT). Check `M280 P0 S<angle>`
-  sweeps, and that the board doesn't reset with the servo stalled.
-  *Done when:* header and angle range recorded; decision on a separate 5 V supply.
+- ✅ **T2.4 Servo and 5 V test** (2026-11-27): the servo's signal is on the `BL_T` pin labeled `IN`;
+  S90 / S83 / S97 = horizontal / pen up / pen down; no reset in six stalls (5 V: 4.97 idle, 4.6
+  lowest), so **no separate 5 V supply**. Guide: [`docs/servo-bringup.md`](docs/servo-bringup.md);
+  results: [`docs/controller.md`](docs/controller.md). The stall without USB and with the X axis
+  moving are not checked (T2.2).
 - ⬜ **T2.5 Driver current (Vref).** X is set (0.88 V). Y and Y2 must match: Y reads 0.88 V as
   delivered, E (Y2) 1.1 V. Left: turn E (`RP4`) down to Y's value and check both.
 - ⬜ **T2.6 (Optional) TFT35-E3.** Make an adapter from the board's LCD connector (UART3) and
@@ -111,11 +115,14 @@ Open:
   - the mounts' feet and wood-screw positions on the baseboard.
 - ⬜ **Pen holder test print** (follow-ups of T3.3, T3.6). Print `pen_holder_body` and
   `pen_slide`, and check: hook-groove fit on the carriage; sleeve fit (ream to 6.2 mm) and
-  friction; key groove; the horn's M2 pin; servo pilot holes (Ø1.6, *assumed*); horn thickness
-  and spline height (*assumed* 1.8 / 3 mm); slide mass and pen pressure (20–80 g; the slide has
+  friction; key groove; the horn's M2 pin; servo pilot holes (Ø1.6, *assumed*); **before
+  printing**, fix the horn's position in the CAD: measured arm 2.4–3.9 above the servo boss (center
+  to 4.5), against 0.5–2.3 in the CAD, so the arm would overlap the slide's lug by ~0.8 mm (set
+  the horn gap to 2.4 and `horn_thickness` to 1.5, which moves the servo wall 1.6 back; FEM
+  check); slide mass and pen pressure (20–80 g; the slide has
   no weight pocket yet); slide-to-pen stiffness. If the sleeves stick, use LM6UU bearings or
   brass-tube bushings. Then: servo cable route to the carriage connector window, and the limit
-  angles and `M280` values (±23° about horizontal, with T2.4).
+  angles and `M280` values (±23° about horizontal; bench values S83 / S97, T2.4).
 - ⬜ **Open FEM verdicts** (`make fem-status`). The user will re-analyze these; some parts
   still need testing and changes. None is accepted:
   - `gantry_end_bracket_left` FAIL (the tower seat's vertical movement at belt peak, over its
@@ -297,7 +304,7 @@ Parts listed here are ones we specifically plan around. Dimensions are in
 | GT2 belt, pulleys, idlers | assorted | 6 mm belt (plenty); common 20T pulleys and idlers | — |
 | Lead screws, linear bearings, misc. bearings | assorted | No LM6UU/LM8UU found yet | Only for a stepper Z or the pen slide upgrade |
 | Ø6 rod | 1 | ~200 mm; the pen holder needs 63 mm | — |
-| Hobby servos | 2+ | FeeTech FT90M (pen lift) and FS90 (spare) | Horn thickness, spline height |
+| Hobby servos | 2+ | FeeTech FT90M (pen lift) and FS90 (spare) | — (horn measured, `docs/hardware.md`) |
 | **Controller: Creality V4.2.2** | 1 | [`docs/controller.md`](docs/controller.md) | Outline and holes (T3.32) |
 | Zonestar ZRIB v5.8 (set aside, D41) | 1 | Failed; don't power from 24 V | — |
 | BigTreeTech TFT35-E3 | 1 | Touch screen and SD/USB G-code sender; not a motion controller | Hardware version |

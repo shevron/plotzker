@@ -1,7 +1,8 @@
 # Controller: Creality V4.2.2
 
 The plotter's controller (STATUS D41). Facts from the user's photo of the board (2026-11-25) and
-Marlin 2.1.2.5's `pins_CREALITY_V422.h`. On the bench only the X driver and X− input are verified.
+Marlin 2.1.2.5's `pins_CREALITY_V422.h`. On the bench only the X driver,
+the X− input and the servo output are verified.
 
 ## What the board has
 
@@ -13,7 +14,7 @@ Marlin 2.1.2.5's `pins_CREALITY_V422.h`. On the bench only the X driver and X−
 | Current setting | trim pots RP1 (X), RP2 (Y), RP3 (Z), RP4 (E) | sense resistors `R150` (0.15 Ω): I = Vref / 1.2 |
 | Motor supply | 100 µF **35 V** capacitors, TVS diodes, blade fuse | input marked 24 V DC |
 | Endstops | X−, Y−, Z−: **2-pin** (user) | Ender 3 cable: 2 pins at the board; at the endstop module wire **V** and **S** (G empty): normally closed |
-| `BL_T` header | `G V IN G OUT` | `OUT` = SERVO0 (PB0), `IN` = probe input (PB1) |
+| `BL_T` header | `G V IN G OUT` | Measured: SERVO0 (PB0) is on the pin labeled `IN` (not `OUT`, as the labels and pin file suggest); `OUT` didn't follow PB0 or PB1 |
 | Other | microSD (flashing and files), I²C EEPROM, 10-pin LCD connector | heater, fan and thermistor connectors stay empty |
 
 Board outline, holes and height: not measured yet (T3.32).
@@ -42,8 +43,8 @@ Board outline, holes and height: not measured yet (T3.32).
 | X home | X− | `X_HOME_DIR -1` |
 | Y home (left) | Y− | `Y_DUAL_ENDSTOPS` |
 | Y2 home (right) | Z− input | `Y2_USE_ENDSTOP` on Z min (check at T2.2) |
-| Pen lift servo | `BL_T` OUT | `NUM_SERVOS 1`, `M280 P0 S<angle>` |
-| Optional stepper Z | Z driver; endstop on `BL_T` IN | |
+| Pen lift servo | `BL_T` IN (PB0) | `NUM_SERVOS 1`, `M280 P0 S<angle>` |
+| Optional stepper Z | Z driver; endstop input to be chosen (`BL_T` IN carries the servo) | |
 | Optional solenoid | fan or heater MOSFET | `M42`; flyback diode |
 | Heaters | **disabled**: `EXTRUDERS 0`, `TEMP_SENSOR_* 0`; nothing connected | |
 
@@ -75,12 +76,23 @@ Read by the user (2026-11-27), before any adjustment (I = Vref / 1.2):
   the design 80 steps/mm to within the caliper method's few tenths of a mm; **80 is saved** on the
   board (`M92 X80`, `M500`).
 
+## Bench results (pen servo, 2026-11-27)
+
+- FT90M on `BL_T`: signal on `IN`, 5 V on `V`, ground on `G`; the signal measures as 3.3 V logic.
+- Measured from top-down photos (by eye, about ±2°): one `M280` unit turns the horn about **3.3°**
+  (nominal 1°; cause not established).
+- Bare horn, servo standing shaft up with the horn pointing left: **S90** horizontal, **S83** pen up
+  (22.5°, away from the shaft end of the body), **S97** pen down (23.9°). Design: ±23.4°. Set the final
+  values on the assembled pen holder (the horn's position on the spline changes the center).
+- 5 V at the header: 4.97 V idle, **4.6 V** lowest during six 3 s stalls (multimeter, which can
+  miss short dips); no board reset, also none in 50 up/down cycles. USB was connected. **No
+  separate 5 V supply.** Not checked: a stall without USB, and cycling while a motor runs.
+
 ## To verify on the bench
 
 1. Y− and Z− inputs: which connector, endstop logic (`M119`, `M43 W`).
 2. The Y and E drivers drive the expected motors (E as Y2).
-3. Servo on `BL_T`: 5 V holds with the servo stalled; if the board resets, use a separate 5 V
-   buck converter (common GND).
+3. Servo stall without USB, and the servo cycling while the X axis moves (T2.2).
 
 ## TFT35-E3 (optional)
 

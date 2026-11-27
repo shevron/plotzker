@@ -193,7 +193,7 @@ vertical slide whose lift actuator can be swapped. Candidates are compared on re
 | Spring + servo | Long, soft spring pushes down; servo lifts against it | SERVO0 | Tunable; spring rate must be low |
 | Solenoid / electromagnet | Gravity or spring presses; solenoid lifts | A fan or heater MOSFET output via `M42`; flyback diode | Fast, quiet, binary; pen-down = de-energized (coil stays cool) |
 | Permanent-magnet assisted | Magnets soften the landing or latch "up" | As above | Experimental |
-| Stepper Z (lead screw) | Spring in the holder; Z position sets compression | Z driver; its endstop on `BL_T` IN | Slow lifts; fallback |
+| Stepper Z (lead screw) | Spring in the holder; Z position sets compression | Z driver; its endstop input to be chosen | Slow lifts; fallback |
 
 ### 3.4 Tool head and modularity (D8)
 

@@ -5,7 +5,7 @@ applies our settings to a stock Marlin checkout instead of a copy of Marlin's fi
 Marlin is GPL-3.0: any Marlin file or diff added here stays under that license (README §8).
 
 **Tested:** tag `2.1.2.5` with `apply_config.py`: `pio run -e STM32F103RE_creality` compiles
-(flash 14.9 %, RAM 7.2 %). Flashed from microSD to the GD32F303 board; `M115` answers, the X motor moves and `G28 X` homes
+(with the servo: flash 15.2 %, RAM 7.6 %; flashed 2026-11-27). Flashed from microSD to the GD32F303 board; `M115` answers, the X motor moves and `G28 X` homes
 (2026-11-26). Repeatability, travel and steps/mm are measured too (results in
 [`docs/controller.md`](../docs/controller.md)).
 
@@ -31,7 +31,16 @@ carriage plate ([picture](../docs/x-axis-measure.svg)). `--from STEP` and `--onl
 of the test. `--port` and `--cycles` override the defaults. Close the serial monitor first.
 Run on the real board; also tested against a simulated one (`tests/test_x_axis_test.py`).
 
-## What `apply_config.py` sets (X-axis bring-up)
+## Pen servo and 5 V test
+
+`uv run firmware/servo_test.py` centers the horn, shows pen up and down for top-down photos,
+cycles and stalls the servo and watches for a board reset (guide
+[`servo-bringup.md`](../docs/servo-bringup.md)). It takes the same `--port`, `--from` and `--only`
+options and shares [`bench.py`](bench.py) with the X-axis test. The signal wire goes on the
+`BL_T` pin labeled `IN`. Run on the real board (all but the
+`motor` step); also tested against a simulated one (`tests/test_servo_test.py`).
+
+## What `apply_config.py` sets (X axis and pen servo)
 
 | Setting | Value | Why |
 |---------|-------|-----|
@@ -45,6 +54,7 @@ Run on the real board; also tested against a simulated one (`tests/test_x_axis_t
 | `DEFAULT_MAX_FEEDRATE` / `_ACCELERATION` | `{ 100, 100, 5 }` mm/s / `{ 500, 500, 100 }` mm/s² | gentle |
 | `HOMING_FEEDRATE_MM_M` | 20 mm/s on X and Y | slow homing |
 | `X_BED_SIZE`, `Y_BED_SIZE` | 410, 540 | travel (`X_MAX_POS`, `Y_MAX_POS` follow) |
+| `NUM_SERVOS` | 1 | the pen servo on `BL_T` (SERVO0, `M280 P0`) |
 | `PINS_DEBUGGING` | on | `M43` |
 | `AXIS_RELATIVE_MODES` | 3 elements | required when `EXTRUDERS` is 0 |
 
@@ -53,4 +63,4 @@ With `EXTRUDERS 0` Marlin wants **3-element** axis arrays (no E value); a 4th on
 **Bench results (2026-11-26):** `X_MIN_ENDSTOP_INVERTING false` and `INVERT_X_DIR false` (both
 Marlin defaults) are right, with the endstop wired normally closed (module pins V and S,
 [`docs/controller.md`](../docs/controller.md)).
-**Later (T2.2, T2.4):** `Y_DUAL_STEPPER_DRIVERS`, `Y_DUAL_ENDSTOPS`, `NUM_SERVOS`, SD card, Y driver types.
+**Later (T2.2):** `Y_DUAL_STEPPER_DRIVERS`, `Y_DUAL_ENDSTOPS`, SD card, Y driver types.

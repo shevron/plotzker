@@ -1,8 +1,9 @@
 """Apply the plotter's Marlin settings to a Marlin checkout (tested on tag 2.1.2.5).
 
-For the Creality V4.2.2 board (GD32F303, HR4988 drivers). Phase 2 first milestone: X axis only
-(docs/x-axis-bringup.md). Dual Y, servo and SD come later. ``X_MIN_ENDSTOP_INVERTING`` and
-``INVERT_X_DIR`` are left at their defaults: set them from the bench tests (guide section 5).
+For the Creality V4.2.2 board (GD32F303, HR4988 drivers). Phase 2 so far: the X axis
+(docs/x-axis-bringup.md) and the pen servo (docs/servo-bringup.md). Dual Y and SD come later.
+``X_MIN_ENDSTOP_INVERTING`` and ``INVERT_X_DIR`` are left at their defaults: set them from the
+bench tests (X-axis guide section 5).
 
 Usage: ``uv run firmware/apply_config.py [MARLIN_DIR]``; the default is ``vendor/Marlin`` in this
 project (git-ignored).
@@ -45,7 +46,7 @@ def apply(path: Path, settings: dict[str, str]) -> None:
 def main(
     marlin: Annotated[Path, typer.Argument(help="Path to the Marlin checkout.", exists=True)] = MARLIN_DIR,
 ) -> None:
-    """Apply the plotter's Marlin settings (X-axis bring-up) to a Marlin checkout."""
+    """Apply the plotter's Marlin settings (X axis and pen servo) to a Marlin checkout."""
     apply(
         marlin / "Marlin/Configuration.h",
         {
@@ -69,6 +70,7 @@ def main(
             "Y_BED_SIZE": "540",
             "X_MAX_POS": "X_BED_SIZE",
             "Y_MAX_POS": "Y_BED_SIZE",
+            "NUM_SERVOS": "1",  # the pen servo on BL_T (SERVO0); it stays powered after a move
         },
     )
     apply(

@@ -89,7 +89,7 @@ def run(
 ) -> xat.Report:
     monkeypatch.setattr(typer, "prompt", user.prompt)
     monkeypatch.setattr(typer, "confirm", user.confirm)
-    report = xat.Report()
+    report = xat.Report("X-axis test", "guide")
     xat.run_tests(xat.Board(machine), report, cycles=3, steps=steps)
     return report
 
@@ -161,12 +161,12 @@ def test_travel_prompts_name_the_current_position_and_the_next(
 
 
 def test_select_steps() -> None:
-    assert xat.select_steps(None, None) == list(xat.Step)
-    assert xat.select_steps(xat.Step.REPEAT, None) == [xat.Step.REPEAT, xat.Step.TRAVEL]
+    assert xat.select_steps(xat.Step, None, None) == list(xat.Step)
+    assert xat.select_steps(xat.Step, xat.Step.REPEAT, None) == [xat.Step.REPEAT, xat.Step.TRAVEL]
     only = [xat.Step.TRAVEL, xat.Step.STEPS]
-    assert xat.select_steps(None, only) == [xat.Step.STEPS, xat.Step.TRAVEL]
+    assert xat.select_steps(xat.Step, None, only) == [xat.Step.STEPS, xat.Step.TRAVEL]
     with pytest.raises(typer.BadParameter):
-        xat.select_steps(xat.Step.STEPS, only)
+        xat.select_steps(xat.Step, xat.Step.STEPS, only)
 
 
 def test_only_one_step_still_warns_before_moving(monkeypatch: pytest.MonkeyPatch) -> None:

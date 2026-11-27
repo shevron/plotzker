@@ -321,10 +321,9 @@ class PenHolder:
     # --- lift linkage
     horn_hole: int = 1  #: horn hole used for the pin, counted from the tip's last hole
     pin_dia: float = 2.0  #: M2 screw through the horn hole (ASSUMED horn hole fit)
-    horn_thickness: float = 1.8  #: ASSUMED: horn thickness
-    horn_clear: float = 0.8  #: lug ↔ horn
-    boss_clear: float = 0.5  #: horn ↔ servo boss
-    pin_reach: float = 3.0  #: how far the pin projects behind the horn into the lug
+    horn_clear: float = 0.8  #: lug ↔ horn arm
+    pin_reach: float = 3.0  #: how far the pin projects behind the horn arm into the lug
+    pin_engagement_min: float = 2.0  #: DESIGN: least length of the pin inside the lug's slot
     slot_extra_width: float = 0.6  #: lug slot width above the pin diameter and its arc shift
     slot_extra_height: float = 1.0
     ceiling_above_z0: float = 22  #: lug slot ceiling above the slide bottom (at contact)
@@ -479,17 +478,17 @@ class PenHolder:
         return self.slide_depth_start + self.sleeve_outer_dia / 2
 
     @property
-    def horn_dia(self) -> tuple[float, float]:
-        """Horn back and front faces."""
+    def horn_depth(self) -> tuple[float, float]:
+        """Horn arm back (slide side) and front (servo side) faces."""
         back = self.slide_depth_start + self.lug_thickness + self.horn_clear
-        return back, back + self.horn_thickness
+        return back, back + FT90M_SPEC.horn_thickness
 
     @property
     def wall_depth(self) -> float:
         """Servo wall front face (the servo tabs rest on it)."""
         body_height = FT90M_SPEC.body[2]
         past_tabs = body_height - FT90M_SPEC.tab_z - FT90M_SPEC.tab_thickness
-        return self.horn_dia[1] + self.boss_clear + FT90M_SPEC.top_height + past_tabs
+        return self.horn_depth[1] + FT90M_SPEC.horn_gap + FT90M_SPEC.top_height + past_tabs
 
     @property
     def servo_front_depth(self) -> float:
@@ -2193,6 +2192,21 @@ def design_checks() -> Iterator[tuple[bool, str]]:
         "Servo horn tip reaches the pen slide column",
     )
     yield PEN.horn_swing_deg <= 40, "Pen-lift linkage needs too large a horn swing"
+    # the lug only moves along z, so clearing it in x or in d is enough; 1e-6 for rounding
+    center_gap_x = PEN.lug_x0 - (PEN.servo_x + FT90M_SPEC.horn_center_dia / 2)
+    center_gap_depth = PEN.horn_clear - FT90M_SPEC.horn_center_raise
+    yield (
+        max(center_gap_x, center_gap_depth) >= TOL.gap - 1e-6,
+        "The horn's raised center is too close to the slide's lug",
+    )
+    yield (
+        PEN.pin_reach - PEN.horn_clear >= PEN.pin_engagement_min - 1e-6,
+        "The horn pin reaches too little into the lug's slot",
+    )
+    yield (
+        PEN.horn_depth[0] - PEN.pin_reach >= PEN.plate_depth[1] + TOL.gap,
+        "The horn pin reaches the tool plate",
+    )
     groove = (PEN.key_x - TOL.slide_dia(PEN.key_width) / 2, PEN.key_x + TOL.slide_dia(PEN.key_width) / 2)
     yield (
         groove[0] - PEN.lug_x0 >= TOL.min_wall and PEN.slot_x[0] - groove[1] >= 1.5,

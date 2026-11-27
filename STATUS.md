@@ -115,11 +115,10 @@ Open:
   - the mounts' feet and wood-screw positions on the baseboard.
 - ⬜ **Pen holder test print** (follow-ups of T3.3, T3.6). Print `pen_holder_body` and
   `pen_slide`, and check: hook-groove fit on the carriage; sleeve fit (ream to 6.2 mm) and
-  friction; key groove; the horn's M2 pin; servo pilot holes (Ø1.6, *assumed*); **before
-  printing**, fix the horn's position in the CAD: measured arm 2.4–3.9 above the servo boss (center
-  to 4.5), against 0.5–2.3 in the CAD, so the arm would overlap the slide's lug by ~0.8 mm (set
-  the horn gap to 2.4 and `horn_thickness` to 1.5, which moves the servo wall 1.6 back; FEM
-  check); slide mass and pen pressure (20–80 g; the slide has
+  friction; key groove; the horn's M2 pin (use M2×5, head on the servo side: it reaches 3.5
+  behind the arm, the CAD has 3.0); the horn's raised center passes the lug (0.3 beside it, 0.2
+  in front; its Ø7 is *assumed*); the horn screw (head height not measured) goes in and clears;
+  servo pilot holes (Ø1.6, *assumed*); slide mass and pen pressure (20–80 g; the slide has
   no weight pocket yet); slide-to-pen stiffness. If the sleeves stick, use LM6UU bearings or
   brass-tube bushings. Then: servo cable route to the carriage connector window, and the limit
   angles and `M280` values (±23° about horizontal; bench values S83 / S97, T2.4).
@@ -129,7 +128,9 @@ Open:
     0.1 mm limit) and `x_motor_mount` FAIL (the motor plate bends under the belt pull); both
     printed parts work in the X-axis tests;
   - `y_motor_mount_left` FAIL (same plate bending), not yet printed and tested;
-  - `pen_holder_body` MARGINAL (sideways knock), not yet printed and tested.
+  - `pen_holder_body` MARGINAL (2026-11-27, after the horn fix: sideways knock 0.95 and
+    back knock 0.90 of the limit at the lower rod seat, as before; servo stall passes, 0.80,
+    was 0.76), not yet printed and tested.
   `idler_slider` MARGINAL is accepted after its print test; `psu_bracket` is under T3.31.
   `belt_clamp` has no FEM spec (to decide). *Done when:* each verdict is accepted or the part is
   changed.
@@ -331,7 +332,7 @@ Parts listed here are ones we specifically plan around. Dimensions are in
 | X beam bottom / top (above baseboard) | 58 / 98 mm |
 | Carriage | Wheels 64 mm apart; front face 21.3 mm in front of the beam center; z 33.15–122.85 mm (3.35 mm over 15 mm media) |
 | Tool-plate interface | 50 W × 45 H, bottom edge at z 33.15; 2 × M3 36 mm apart |
-| Pen holder | Lift 7 / float 3 mm; rod Ø6 × 63; pen axis 16–22 mm in front of the carriage face; ~39 mm deep, up to z ~105 |
+| Pen holder | Lift 7 / float 3 mm; rod Ø6 × 63; pen axis 16–22 mm in front of the carriage face; ~40.5 mm deep, up to z ~105 |
 | Y belt | 30 mm outboard of each shaft; motor/idler axis z ~26.8; idler axle y 56.3 (±4), motor axis y 825; ~1.6 m belt per side |
 | X belt | Center 26 mm behind the beam's center plane; motor/idler axis z ~70.7; ~1.2 m belt |
 | Baseboard | 18 mm plywood, 700 × 900; runners at y 150 / 450 / 750, x 90–610; holes in `docs/baseboard-holes.md` |
@@ -389,7 +390,9 @@ needs is in `params.BASEBOARD`; `layout.py` makes the SVG and the hole table.
 
 **v1 pen holder** (D37): the **body** (`pen_holder_body.py`) is a 50 × 45 mm plate with the hook
 lip and 2 × M3, two arms holding the Ø6 rod, a key rib and the servo wall; printed on its left
-side. The **slide** (`pen_slide.py`) has two 13 mm sleeves, the V-block (pens 7–16 mm), a yoke
+side. The servo wall's position follows from the horn as measured (`FT90M_SPEC`): the arm 0.8 in
+front of the slide's lug, 2.4 from the servo's gear boss, its raised center beside the lug. The
+**slide** (`pen_slide.py`) has two 13 mm sleeves, the V-block (pens 7–16 mm), a yoke
 with the thumbscrew and a lug with the pin slot and key groove; printed back face down. The
 pen's height (~20 mm range) is set by sliding it in the clamp.
 

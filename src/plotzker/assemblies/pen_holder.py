@@ -37,7 +37,7 @@ def pen_holder_items(pen_up: bool = False, pen_dia: float = 10.0) -> dict[str, S
         "rod": cylinder(d=PEN.rod_dia, h=PEN.rod_length, fn=32).align(get_handle(body, "rod")).color("Silver"),
         "servo": servo_ft90m().align(get_handle(body, "servo")),
         "horn": servo_horn().rotate([0, 0, -angle]).align(horn),
-        "pin": cylinder(d=PEN.pin_dia, h=PEN.pin_reach + PEN.horn_thickness, fn=16)
+        "pin": cylinder(d=PEN.pin_dia, h=PEN.pin_reach + FT90M_SPEC.horn_thickness, fn=16)
         .rotate([-90, 0, 0])
         .translate(
             [

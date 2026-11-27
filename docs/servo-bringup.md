@@ -108,5 +108,5 @@ an SD file once SD works.
 
 Put the header wiring, the three `M280` values, the voltages and the 5 V decision in
 [`controller.md`](controller.md) and mark T2.4 in [`STATUS.md`](../STATUS.md). While the servo is
-out, also measure the **horn thickness** and the **spline height** above the boss (*assumed* 1.8 /
-3 mm) for [`hardware.md`](hardware.md).
+out, also measure the horn (thickness, gap above the boss, height of its center) for
+[`hardware.md`](hardware.md).

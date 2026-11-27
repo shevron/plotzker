@@ -313,7 +313,7 @@ def _axes(gantry_y: float, carriage_x: float) -> dict[str, Any]:
     left_x, right_x = Y_AXIS.shaft_x
     belt_x = Y_AXIS.belt_x
     beam_z = BEAM.bottom_z + BEAM.height / 2
-    horn_y = carriage_x, gantry_y + CARRIAGE.plate_front_y - PEN.horn_dia[0]
+    horn_y = carriage_x, gantry_y + CARRIAGE.plate_front_y - PEN.horn_depth[0]
     axes: dict[str, Any] = {
         "y_shaft_L": {"origin": [left_x, gantry_y, Y_AXIS.shaft_z], "dir": [0, 1, 0]},
         "y_shaft_R": {"origin": [right_x, gantry_y, Y_AXIS.shaft_z], "dir": [0, 1, 0]},

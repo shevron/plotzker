@@ -20,9 +20,9 @@ spec = "efa0272ef444134e"
 
 [pen_holder_body]
 verdict = "MARGINAL"
-date = "2026-11-20"
-geometry = "f1f3f720eb4388ae"
-spec = "27759548425c9971"
+date = "2026-11-27"
+geometry = "26a8ce2b618c4bde"
+spec = "ecfa7812c0c9d005"
 
 [pen_slide]
 verdict = "PASS"

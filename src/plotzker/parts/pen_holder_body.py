@@ -54,7 +54,7 @@ ROD: Matrix = handle([PEN.rod_x, PEN.rod_depth, PEN.upper_arm_top - PEN.rod_leng
 SERVO: Matrix = handle([PEN.servo_x, PEN.servo_front_depth, PEN.servo_center_z], [0, 90, 270])
 #: Horn: on the servo shaft, in the gap behind the wall; the model is turned about its own
 #: axis by the pen-lift angle before it is aligned
-HORN: Matrix = handle([PEN.servo_x, PEN.horn_dia[0], PEN.shaft_z], [-90, 0, 0])
+HORN: Matrix = handle([PEN.servo_x, PEN.horn_depth[0], PEN.shaft_z], [-90, 0, 0])
 #: Clamp screws (tool plate to carriage): at the counterbore floors, along +d into the carriage
 CLAMP_SCREWS = [
     handle(

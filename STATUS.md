@@ -44,9 +44,8 @@ Tasks are marked ✅ done or ⬜ open. Tasks are sized for one working session e
 
 ### Phase 2 — Electronics bench bring-up (see `docs/controller.md`)
 
-- ⬜ **T2.1 Read the hardware facts.** PSU, MCU, driver markings and servo model are recorded;
-  left: the drivers' factory Vref.
-  *Done when:* recorded in `docs/controller.md`.
+- ✅ **T2.1 Read the hardware facts** (2026-11-27): PSU, MCU, driver markings, servo model and the
+  drivers' factory Vref, in [`docs/controller.md`](docs/controller.md).
 - ⬜ **T2.2 Configure Marlin.** The X-axis settings are done (`firmware/apply_config.py`,
   [`firmware/README.md`](firmware/README.md)). Left: `Y_DUAL_STEPPER_DRIVERS`,
   `Y_DUAL_ENDSTOPS` (+ `Y2_USE_ENDSTOP` on Z−), `NUM_SERVOS 1`, SD card support, Y driver
@@ -57,7 +56,8 @@ Tasks are marked ✅ done or ⬜ open. Tasks are sized for one working session e
 - ⬜ **T2.4 Servo and 5 V test.** Servo on the `BL_T` header (G, V, OUT). Check `M280 P0 S<angle>`
   sweeps, and that the board doesn't reset with the servo stalled.
   *Done when:* header and angle range recorded; decision on a separate 5 V supply.
-- ⬜ **T2.5 Driver current (Vref).** X is set (0.88 V). Left: Y and Y2, both identical.
+- ⬜ **T2.5 Driver current (Vref).** X is set (0.88 V). Y and Y2 must match: Y reads 0.88 V as
+  delivered, E (Y2) 1.1 V. Left: turn E (`RP4`) down to Y's value and check both.
 - ⬜ **T2.6 (Optional) TFT35-E3.** Make an adapter from the board's LCD connector (UART3) and
   connect the TFT in touch mode.
 - ✅ **T2.7 X-axis bench bring-up** (2026-11-26): the carriage homes (ten homings within
@@ -298,7 +298,7 @@ Parts listed here are ones we specifically plan around. Dimensions are in
 | Lead screws, linear bearings, misc. bearings | assorted | No LM6UU/LM8UU found yet | Only for a stepper Z or the pen slide upgrade |
 | Ø6 rod | 1 | ~200 mm; the pen holder needs 63 mm | — |
 | Hobby servos | 2+ | FeeTech FT90M (pen lift) and FS90 (spare) | Horn thickness, spline height |
-| **Controller: Creality V4.2.2** | 1 | [`docs/controller.md`](docs/controller.md) | Outline and holes (T3.32); factory Vref |
+| **Controller: Creality V4.2.2** | 1 | [`docs/controller.md`](docs/controller.md) | Outline and holes (T3.32) |
 | Zonestar ZRIB v5.8 (set aside, D41) | 1 | Failed; don't power from 24 V | — |
 | BigTreeTech TFT35-E3 | 1 | Touch screen and SD/USB G-code sender; not a motion controller | Hardware version |
 | Power supply | 1 | Cheng Liang P360W24V, 24 V 15 A, 215 × 113 × 50 mm, 770 g with the inlet | — |

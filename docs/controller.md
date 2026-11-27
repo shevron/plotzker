@@ -50,11 +50,22 @@ Board outline, holes and height: not measured yet (T3.32).
 All motors share one enable line: they hold and release together. There are no spare drivers
 for a pen changer.
 
+## Factory Vref
+
+Read by the user (2026-11-27), before any adjustment (I = Vref / 1.2):
+
+| Driver | Pot | Vref | Current |
+|--------|-----|------|---------|
+| X | RP1 | 0.88 V | 0.73 A |
+| Y | RP2 | 0.88 V | 0.73 A |
+| Z | RP3 | 0.90 V | 0.75 A |
+| E (Y2) | RP4 | 1.10 V | 0.92 A |
+
 ## Bench results (X axis, 2026-11-26)
 
 - Flashed from microSD; X motor on the X driver holds and moves; direction right
   (`INVERT_X_DIR false`).
-- X driver Vref **0.88 V** (0.73 A).
+- X driver Vref **0.88 V** (0.73 A), the factory setting.
 - X endstop on X−: reads `open` released, `TRIGGERED` pressed once wired to V and S on the
   module (`X_MIN_ENDSTOP_INVERTING false`). With the cable's wires as delivered it read inverted.
 - `G28 X` homes.
@@ -66,10 +77,9 @@ for a pen changer.
 
 ## To verify on the bench
 
-1. Factory Vref of the four drivers (T2.1).
-2. Y− and Z− inputs: which connector, endstop logic (`M119`, `M43 W`).
-3. The Y and E drivers drive the expected motors (E as Y2).
-4. Servo on `BL_T`: 5 V holds with the servo stalled; if the board resets, use a separate 5 V
+1. Y− and Z− inputs: which connector, endstop logic (`M119`, `M43 W`).
+2. The Y and E drivers drive the expected motors (E as Y2).
+3. Servo on `BL_T`: 5 V holds with the servo stalled; if the board resets, use a separate 5 V
    buck converter (common GND).
 
 ## TFT35-E3 (optional)

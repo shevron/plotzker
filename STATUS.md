@@ -38,29 +38,29 @@ requirements, the high-level design and the coding standards are in
 
 Phases 2 and 3 are independent and can run in parallel.
 
-Tasks are sized for one working session each; what to do when one is finished is in README
+Tasks are marked ✅ done or ⬜ open. Tasks are sized for one working session each; what to do when one is finished is in README
 §7.1. Finished tasks are kept as one line; their details are in git history, the decision log
 (§3) and the as-built notes (§6).
 
 ### Phase 2 — Electronics bench bring-up (see `docs/controller.md`)
 
-- [ ] **T2.1 Read the hardware facts.** PSU, MCU, driver markings and servo model are recorded;
+- ⬜ **T2.1 Read the hardware facts.** PSU, MCU, driver markings and servo model are recorded;
   left: the drivers' factory Vref.
   *Done when:* recorded in `docs/controller.md`.
-- [ ] **T2.2 Configure Marlin.** The X-axis settings are done (`firmware/apply_config.py`,
+- ⬜ **T2.2 Configure Marlin.** The X-axis settings are done (`firmware/apply_config.py`,
   [`firmware/README.md`](firmware/README.md)). Left: `Y_DUAL_STEPPER_DRIVERS`,
   `Y_DUAL_ENDSTOPS` (+ `Y2_USE_ENDSTOP` on Z−), `NUM_SERVOS 1`, SD card support, Y driver
   checks. *Done when:* the full configuration compiles (`STM32F103RE_creality`).
-- [ ] **T2.3 Flash and verify the pin map.** Flashing and the X driver and endstop are verified.
+- ⬜ **T2.3 Flash and verify the pin map.** Flashing and the X driver and endstop are verified.
   Left: Y and Y2 (the E driver drives Y2), the Y endstops (`M43 W` / `M119`).
   *Done when:* the pin map in `docs/controller.md` is marked verified, or corrected.
-- [ ] **T2.4 Servo and 5 V test.** Servo on the `BL_T` header (G, V, OUT). Check `M280 P0 S<angle>`
+- ⬜ **T2.4 Servo and 5 V test.** Servo on the `BL_T` header (G, V, OUT). Check `M280 P0 S<angle>`
   sweeps, and that the board doesn't reset with the servo stalled.
   *Done when:* header and angle range recorded; decision on a separate 5 V supply.
-- [ ] **T2.5 Driver current (Vref).** X is set (0.88 V). Left: Y and Y2, both identical.
-- [ ] **T2.6 (Optional) TFT35-E3.** Make an adapter from the board's LCD connector (UART3) and
+- ⬜ **T2.5 Driver current (Vref).** X is set (0.88 V). Left: Y and Y2, both identical.
+- ⬜ **T2.6 (Optional) TFT35-E3.** Make an adapter from the board's LCD connector (UART3) and
   connect the TFT in touch mode.
-- [x] **T2.7 X-axis bench bring-up** (2026-11-26): the carriage homes (ten homings within
+- ✅ **T2.7 X-axis bench bring-up** (2026-11-26): the carriage homes (ten homings within
   0.1 mm) and travels to X = 410. Guide: [`docs/x-axis-bringup.md`](docs/x-axis-bringup.md);
   results: [`docs/controller.md`](docs/controller.md).
 
@@ -68,40 +68,40 @@ Tasks are sized for one working session each; what to do when one is finished is
 
 Done:
 
-- [x] **T3.1** CAD scaffold: `params.py`, vendor hardware models, design checks.
-- [x] **T3.2** Gantry end brackets. Print-tested.
-- [x] **T3.3** X carriage. Print-tested (the tool-plate hook fit is checked with T3.6).
-- [x] **T3.4** X motor mount, X idler and X endstop. Print-tested.
-- [x] **T3.5** Y motor mounts, Y idlers, belt tensioners and Y endstops (print test open, see
+- ✅ **T3.1** CAD scaffold: `params.py`, vendor hardware models, design checks.
+- ✅ **T3.2** Gantry end brackets. Print-tested.
+- ✅ **T3.3** X carriage. Print-tested (the tool-plate hook fit is checked with T3.6).
+- ✅ **T3.4** X motor mount, X idler and X endstop. Print-tested.
+- ✅ **T3.5** Y motor mounts, Y idlers, belt tensioners and Y endstops (print test open, see
   below).
-- [x] **T3.6** v1 pen holder (D37; print test open, see below).
-- [x] **T3.7** Full assembly, ZRIB mount and 1:1 baseboard drilling layout (D30, D31).
-- [x] **T3.9** CAD migrated from OpenSCAD to PythonSCAD (D22).
-- [x] **T3.10** Handles and `align()` rolled out to the assemblies (D28).
-- [x] **T3.11–T3.14** Fixes after the first X prints: motor mount bolt heads counterbored,
+- ✅ **T3.6** v1 pen holder (D37; print test open, see below).
+- ✅ **T3.7** Full assembly, ZRIB mount and 1:1 baseboard drilling layout (D30, D31).
+- ✅ **T3.9** CAD migrated from OpenSCAD to PythonSCAD (D22).
+- ✅ **T3.10** Handles and `align()` rolled out to the assemblies (D28).
+- ✅ **T3.11–T3.14** Fixes after the first X prints: motor mount bolt heads counterbored,
   hex-profile nut slots, one slot per belt clamp nut, endstop solder relief and a shorter
   trigger screw. Tested on X.
-- [x] **T3.15–T3.17** Dovetail belt tensioners: superseded by the floating idlers (D42).
-- [x] **T3.18** FEM check tooling and the `fem-analyst` sub-agent ([`docs/fem.md`](docs/fem.md)).
-- [x] **T3.19** Shelf under the left bracket's idler side (D35).
-- [x] **T3.20** Design diff tool (`python -m plotzker diff`).
-- [x] **T3.21** Tensioner tilt under belt load: found by an assembly FEM check, fixed by T3.22
+- ✅ **T3.15–T3.17** Dovetail belt tensioners: superseded by the floating idlers (D42).
+- ✅ **T3.18** FEM check tooling and the `fem-analyst` sub-agent ([`docs/fem.md`](docs/fem.md)).
+- ✅ **T3.19** Shelf under the left bracket's idler side (D35).
+- ✅ **T3.20** Design diff tool (`python -m plotzker diff`).
+- ✅ **T3.21** Tensioner tilt under belt load: found by an assembly FEM check, fixed by T3.22
   and T3.23.
-- [x] **T3.22** Floating X idler on a tower in the left bracket (D42). Tested.
-- [x] **T3.23** Floating Y idlers (D42; print test open, see below).
-- [x] **T3.24** CAD split into `cadder` and `plotzker` (D36; revert point `pre-cadder-split`).
-- [x] **T3.25** Nut pocket tolerances retuned on prints; prototype parts removed.
-- [x] **T3.26** One `idler_slider` for all three idlers. Print-tested.
-- [x] **T3.27** CPSK sketch format: draft spec and reader (`cadder/docs/cpsk/`). Follow-ups: a
+- ✅ **T3.22** Floating X idler on a tower in the left bracket (D42). Tested.
+- ✅ **T3.23** Floating Y idlers (D42; print test open, see below).
+- ✅ **T3.24** CAD split into `cadder` and `plotzker` (D36; revert point `pre-cadder-split`).
+- ✅ **T3.25** Nut pocket tolerances retuned on prints; prototype parts removed.
+- ✅ **T3.26** One `idler_slider` for all three idlers. Print-tested.
+- ✅ **T3.27** CPSK sketch format: draft spec and reader (`cadder/docs/cpsk/`). Follow-ups: a
   command-line tool and the spec's open issues (Appendix A). Using `.cpsk` files as plotter CAD
   sources is not decided (it would change D23/D24 and README §7.1).
-- [x] **T3.28** CPSK FreeCAD addon. Follow-ups: Addon Manager release, ellipses and B-splines.
-- [x] **T3.29** Photo measurement tried; use the caliper (D39).
-- [x] **T3.30** Endstop board length corrected (20.3 mm); blank renders fixed.
+- ✅ **T3.28** CPSK FreeCAD addon. Follow-ups: Addon Manager release, ellipses and B-splines.
+- ✅ **T3.29** Photo measurement tried; use the caliper (D39).
+- ✅ **T3.30** Endstop board length corrected (20.3 mm); blank renders fixed.
 
 Open:
 
-- [ ] **Y drive test print** (follow-ups of T3.5, T3.14, T3.23, T3.30). Print the current Y
+- ⬜ **Y drive test print** (follow-ups of T3.5, T3.14, T3.23, T3.30). Print the current Y
   motor mounts, Y idler mounts and two `idler_slider`s, and check:
   - the SK10 sits in the pocket corner; measure the SK10 bore offset from the base edges (it
     limits belt parallelism);
@@ -109,14 +109,14 @@ Open:
   - Y endstops: trip point (set by the trigger screw length), where the switch clicks
     (*assumed* at 75 % of the lever travel), plug fit;
   - the mounts' feet and wood-screw positions on the baseboard.
-- [ ] **Pen holder test print** (follow-ups of T3.3, T3.6). Print `pen_holder_body` and
+- ⬜ **Pen holder test print** (follow-ups of T3.3, T3.6). Print `pen_holder_body` and
   `pen_slide`, and check: hook-groove fit on the carriage; sleeve fit (ream to 6.2 mm) and
   friction; key groove; the horn's M2 pin; servo pilot holes (Ø1.6, *assumed*); horn thickness
   and spline height (*assumed* 1.8 / 3 mm); slide mass and pen pressure (20–80 g; the slide has
   no weight pocket yet); slide-to-pen stiffness. If the sleeves stick, use LM6UU bearings or
   brass-tube bushings. Then: servo cable route to the carriage connector window, and the limit
   angles and `M280` values (±23° about horizontal, with T2.4).
-- [ ] **Open FEM verdicts** (`make fem-status`). The user will re-analyze these; some parts
+- ⬜ **Open FEM verdicts** (`make fem-status`). The user will re-analyze these; some parts
   still need testing and changes. None is accepted:
   - `gantry_end_bracket_left` FAIL (the tower seat's vertical movement at belt peak, over its
     0.1 mm limit) and `x_motor_mount` FAIL (the motor plate bends under the belt pull); both
@@ -126,20 +126,20 @@ Open:
   `idler_slider` MARGINAL is accepted after its print test; `psu_bracket` is under T3.31.
   `belt_clamp` has no FEM spec (to decide). *Done when:* each verdict is accepted or the part is
   changed.
-- [ ] **T3.8 Cable management** (D32: loose loom on printed rails). Moving cables: X motor and X
+- ⬜ **T3.8 Cable management** (D32: loose loom on printed rails). Moving cables: X motor and X
   endstop (move in Y), pen servo (moves in X and Y). The Y motors and endstops are static.
-  - [ ] **Loom spec** (the user builds it to this; values *assumed* until it exists). Gantry
+  - ⬜ **Loom spec** (the user builds it to this; values *assumed* until it exists). Gantry
     loom: 10 conductors (X motor 4 at 24 AWG or thicker, ~1.5 A; X endstop 3; pen servo 3; the
     last two may be 26–28 AWG). Finished outer diameter **≤ 8 mm**, flexible wire, bend radius
     **≤ 16 mm**. About **1.1 m** from the controller to the gantry anchor (cut at build); about
     **0.5 m** from the carriage to the beam end (servo and endstop only, 15 cm spare). Keep each
     device's plug at the device end and use one inline connector at the gantry anchor, so the
     gantry can be taken off.
-  - [x] Y loom modeled (`params.LOOM`, `parts/loom_anchor.py` ×1, `parts/loom_rail.py` ×6,
+  - ✅ Y loom modeled (`params.LOOM`, `parts/loom_anchor.py` ×1, `parts/loom_rail.py` ×6,
     `assemblies/loom.py`): anchor on the right bracket, loom drops to the baseboard, folds in a
     U beside the right Y belt and goes through a Ø12 hole at (690, 150). Rails are laid out by
     tape. The run to the controller changes with T3.32.
-  - [ ] **X cable mock-up** (D33, user, before any CAD): a ribbon festoon in the beam's two rear
+  - ⬜ **X cable mock-up** (D33, user, before any CAD): a ribbon festoon in the beam's two rear
     T-slots; the fixed run lies in the lower slot, a free U (R ~10) outside the face returns it
     in the upper slot to a printed shoe on the carriage's rear block. Ribbon: flat,
     silicone-insulated, 6 conductors (28–30 AWG), **≤ 1.2 mm thick, ≤ 7.5 mm wide**, ~0.7 m
@@ -151,36 +151,36 @@ Open:
     Fallbacks: flat ribbon in the 10 mm gap behind the beam; X travel cut to ~350 mm; a short
     drag chain on a tray. Rejected: sleeve behind the beam (droops), U fold on the beam top (no
     room), take-up pulley (cord force varies too much over 213 mm, needs a new anchor tower).
-  - [ ] Test-print the loom anchor and one rail: zip tie path, nut slots, the loom seating in
+  - ⬜ Test-print the loom anchor and one rail: zip tie path, nut slots, the loom seating in
     the groove, real loom diameter and bend radius.
-- [ ] **T3.31 PSU mount and terminal hood** (D38): `parts/psu_bracket.py` ×2,
+- ⬜ **T3.31 PSU mount and terminal hood** (D38): `parts/psu_bracket.py` ×2,
   `parts/psu_hood.py`, `hardware/psu.py`, `assemblies/psu_mount.py`, `params.PSU_MOUNT`.
-  - [x] Hood redesigned after the first print; the XT60 press fit is approved on test pieces
+  - ✅ Hood redesigned after the first print; the XT60 press fit is approved on test pieces
     (7.4 mm proud).
-  - [x] FEM of `psu_bracket`: **accepted by the user, print as is.** Agreed limits: 0.5 mm under
+  - ✅ FEM of `psu_bracket`: **accepted by the user, print as is.** Agreed limits: 0.5 mm under
     the PSU's weight, 1 mm if leant on. Last result: weight 0.18 mm, leant on 0.71 mm, official
     verdict INCONCLUSIVE (mesh convergence 5.8 % vs 5 %), abuse strength 0.93–1.09 at the flange
     fillet. If more margin is wanted: flange 9 → 11 mm with 4 × 30 screws. `fem --viz` crashed
     on this part (KeyError in cadder's FEM visualization).
-  - [ ] Reprint the hood: fit on the case (0 clearance; −0.05 if loose), the 48 mm inlet bridge,
+  - ⬜ Reprint the hood: fit on the case (0 clearance; −0.05 if loose), the 48 mm inlet bridge,
     wire room behind the XT60 and inlet (hot glue behind the XT60 only if plugging in pushes it
     back).
-  - [ ] Test-print a bracket.
-  - [ ] Ease the baseboard's lower right edge 1 mm × 45° at the brackets (y 340–368 and 490–518)
+  - ⬜ Test-print a bracket.
+  - ⬜ Ease the baseboard's lower right edge 1 mm × 45° at the brackets (y 340–368 and 490–518)
     for their corner fillet.
-  - [ ] Measure the inlet's push-on tabs (9 mm *assumed*) and flange flats (32 *assumed*).
-  - [ ] Before closing the hood: set the output voltage (the ADJ pot gets covered), set the
+  - ⬜ Measure the inlet's push-on tabs (9 mm *assumed*) and flange flats (32 *assumed*).
+  - ⬜ Before closing the hood: set the output voltage (the ADJ pot gets covered), set the
     115/230 V selector to 230 V, fit a T3.15 A slow-blow fuse.
-- [x] **T3.33 ZRIB code moved to `plotzker.legacy.zrib`** (2026-11-26, D43): out of the machine,
+- ✅ **T3.33 ZRIB code moved to `plotzker.legacy.zrib`** (2026-11-26, D43): out of the machine,
   FreeCAD assembly, registries and drilling layout; the PSU mount and loom are unchanged.
-- [x] **T3.34 Readable names** (2026-11-26, CODING_STANDARDS.md §1): constants used by name, hardware specs
+- ✅ **T3.34 Readable names** (2026-11-26, CODING_STANDARDS.md §1): constants used by name, hardware specs
   suffixed `_SPEC`, abbreviations spelled out. Names in TOML files, `--json`, the CLI and CPSK kept.
-- [x] **T3.35 Disallowed nested functions removed** (2026-11-26, CODING_STANDARDS.md §2): 23 nested functions
+- ✅ **T3.35 Disallowed nested functions removed** (2026-11-26, CODING_STANDARDS.md §2): 23 nested functions
   remain, all allowed cases.
-- [x] **T3.36 Polymorphism instead of type checks** (2026-11-26, CODING_STANDARDS.md §2): parts,
+- ✅ **T3.36 Polymorphism instead of type checks** (2026-11-26, CODING_STANDARDS.md §2): parts,
   regions, sketch geometry, assembly checks, CPSK documents and the photo and diff records carry
   their own behavior; solver and exporter code still dispatches with `isinstance`.
-- [ ] **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
+- ⬜ **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom
   run, the PSU's XT60 position (D38) and `BASEBOARD.controller_center` were designed around the
   ZRIB: revisit them. Measure the Creality board first (outline, holes, height, connector
@@ -188,36 +188,36 @@ Open:
 
 ### Phase 4 — Build
 
-- [ ] **T4.1** Cut the baseboard and bed panel; fit the runners; drill from the T3.7 layout
+- ⬜ **T4.1** Cut the baseboard and bed panel; fit the runners; drill from the T3.7 layout
   (`make layout`: print `docs/baseboard-layout-a0.pdf` on A0 at 100 % and check the 100 mm bar, or
   mark by hand from `docs/baseboard-dimensions-a4.pdf`; the underside holes are on its page 2)
   (holes for the controller wait for T3.32). Check the T-nut thickness and slot lip (*assumed*
   4 / 1.8 mm), the Ø2.5 pilot holes in your plywood, and the bed panel's sag between its four
   posts (est. 0.2–0.4 mm; add a center post if it shows).
-- [ ] **T4.2** Mount the SK10s and shafts; fit the gantry; align the shafts (README §3.2).
-- [ ] **T4.3** Fit the beam, carriage, motors, belts and endstops; check that the axes move
+- ⬜ **T4.2** Mount the SK10s and shafts; fit the gantry; align the shafts (README §3.2).
+- ⬜ **T4.3** Fit the beam, carriage, motors, belts and endstops; check that the axes move
   freely by hand.
-- [ ] **T4.4** Mount the electronics and PSU; wire everything; safety checks on mains wiring.
+- ⬜ **T4.4** Mount the electronics and PSU; wire everything; safety checks on mains wiring.
 
 ### Phase 5 — Integration & calibration
 
-- [ ] **T5.1** First homing (Y squaring, then X); set soft limits from the measured travel.
-- [ ] **T5.2** Steps/mm check (draw/measure a 300 mm line); squareness check (diagonals of a
+- ⬜ **T5.1** First homing (Y squaring, then X); set soft limits from the measured travel.
+- ⬜ **T5.2** Steps/mm check (draw/measure a 300 mm line); squareness check (diagonals of a
   large square); belt tension.
-- [ ] **T5.3** Bed leveling (README §3.8); set the pen-down height and the float.
+- ⬜ **T5.3** Bed leveling (README §3.8); set the pen-down height and the float.
 
 ### Phase 6 — First plots & pen-lift experiments
 
-- [ ] **T6.1** Test-pattern G-code in `software/test-patterns/` (squares, circles, grids,
+- ⬜ **T6.1** Test-pattern G-code in `software/test-patterns/` (squares, circles, grids,
   text, pen up/down stress test); speed/acceleration tuning.
-- [ ] **T6.2** Pen-lift experiments (Q6): gravity + servo, then spring + servo and
+- ⬜ **T6.2** Pen-lift experiments (Q6): gravity + servo, then spring + servo and
   solenoid/magnet options; compare pressure consistency, line quality and speed; record the
   results in `docs/pen-lift.md` and choose a mechanism.
-- [ ] **T6.3** Registration corner (README §3.8).
+- ⬜ **T6.3** Registration corner (README §3.8).
 
 ### Phase 7 — Software toolchain (Q10)
 
-- [ ] **T7.1** Choose and document the SVG/PDF → G-code workflow.
+- ⬜ **T7.1** Choose and document the SVG/PDF → G-code workflow.
 
 ### Phase 8 — Enhancements (backlog)
 

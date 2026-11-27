@@ -189,6 +189,8 @@ Open:
 ### Phase 4 — Build
 
 - [ ] **T4.1** Cut the baseboard and bed panel; fit the runners; drill from the T3.7 layout
+  (`make layout`: print `docs/baseboard-layout-a0.pdf` on A0 at 100 % and check the 100 mm bar, or
+  mark by hand from `docs/baseboard-dimensions-a4.pdf`; the underside holes are on its page 2)
   (holes for the controller wait for T3.32). Check the T-nut thickness and slot lip (*assumed*
   4 / 1.8 mm), the Ø2.5 pilot holes in your plywood, and the bed panel's sag between its four
   posts (est. 0.2–0.4 mm; add a center post if it shows).

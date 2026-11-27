@@ -1,4 +1,8 @@
-"""1:1 drilling layout of the baseboard (T3.7, D31): hole list, SVG drawing and hole table.
+"""Drilling layout of the baseboard (T3.7, D31): hole list, 1:1 template, dimension sheets and
+hole table.
+
+The 1:1 template (SVG at the board's size, PDF centered on A0) is for a print shop; the A4
+dimension sheets are for marking the holes by hand with a tape and square.
 
 The holes are derived from ``params`` (the same numbers the assembly model uses), so the
 drawing cannot drift from the CAD. Coordinates: machine frame, origin at the front-left
@@ -8,11 +12,11 @@ The Y motor and idler mounts are **not pre-drilled** (D26): they are placed arou
 aligned SK10s and screwed down through their own holes. They appear as outlines only.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cadder.drawing import SvgDrawing, markdown_table, stroke
+from cadder.drawing import SvgDrawing, markdown_table, stroke, write_pdf
 from cadder.hardware import SK10_SPEC
 
 from plotzker.params import (
@@ -31,6 +35,11 @@ if TYPE_CHECKING:
 
 SIDE_TOP = "top"
 SIDE_UNDER = "underside"
+
+PAPER_A0 = (841.0, 1189.0)
+PAPER_A4 = (210.0, 297.0)
+SHEET_RATIO = 5  #: the A4 dimension sheets are drawn at 1 : SHEET_RATIO
+SHEET_ORIGIN = (35.0, 62.0)  #: board's front-left corner on the A4 sheets
 
 
 @dataclass(frozen=True)
@@ -122,10 +131,11 @@ def mount_zones() -> dict[str, tuple[float, float, float, float]]:
     return zones
 
 
-def drilling_svg() -> str:
-    """The layout as an SVG drawn at 1 : 1 (1 user unit = 1 mm, printed size in mm)."""
+def drilling_drawing(paper: tuple[float, float] | None = None) -> SvgDrawing:
+    """The layout at 1 : 1, on a sheet the size of the board or centered on ``paper``."""
     board_x, board_y, _ = FRAME.board_size
-    drawing = SvgDrawing(board_x, board_y)
+    width, height = paper or (board_x, board_y)
+    drawing = SvgDrawing(width, height, origin=((width - board_x) / 2, (height - board_y) / 2))
     thin = stroke("#000", 0.4)
     dashed = stroke("#06c", 0.4, "6 3")
     dotted = stroke("#888", 0.3, "2 2")
@@ -164,7 +174,7 @@ def drilling_svg() -> str:
             )
     for name, (x0, y0, x1, y1) in mount_zones().items():
         drawing.rect(x0, y0, x1, y1, 'fill="#fde9d0" fill-opacity="0.6" stroke="#c60" stroke-width="0.4"')
-        drawing.text((x0 + x1) / 2, y1 + 4, f"{name}: not pre-drilled", anchor="middle", size=5)
+        drawing.text((x0 + x1) / 2, (y0 + y1) / 2, f"{name}: not pre-drilled", anchor="middle", size=5)
 
     for y0 in LOOM.rail_starts:
         drawing.rect(
@@ -189,7 +199,7 @@ def drilling_svg() -> str:
         drawing.text(hole.x + 5, hole.y + 5, str(i), size=6)
 
     drawing.scale_bar(20, 20, 100)
-    drawing.text(20, 22, "100 mm: print at 100 % and check this bar", size=6)
+    drawing.text(20, 27, "100 mm: print at 100 % and check this bar", size=6)
     drawing.text(
         8,
         board_y - 8,
@@ -198,27 +208,140 @@ def drilling_svg() -> str:
         "`python -m plotzker layout`.",
         size=5,
     )
-    return drawing.to_svg()
+    return drawing
+
+
+def _a4_sheet(title: str, *notes: str) -> SvgDrawing:
+    """An empty A4 sheet that maps board coordinates at 1 : SHEET_RATIO, with its texts."""
+    sheet = SvgDrawing(*PAPER_A4, origin=SHEET_ORIGIN, scale=1 / SHEET_RATIO)
+    page = SvgDrawing(*PAPER_A4)
+    page.text(12, PAPER_A4[1] - 14, title, size=5)
+    for i, note in enumerate(notes):
+        page.text(12, PAPER_A4[1] - 21 - 4.5 * i, note, size=3.2)
+    sheet.elements += page.elements
+    return sheet
+
+
+def _mark_holes(sheet: SvgDrawing, numbered: list[tuple[int, Hole]], color: str) -> None:
+    """Holes with guide lines to the dimensioned edges and their numbers."""
+    board_x, board_y, _ = FRAME.board_size
+    for x in {hole.x for _, hole in numbered}:
+        sheet.line(x, 0, x, board_y, "#ccc", 0.1)
+    for y in {hole.y for _, hole in numbered}:
+        sheet.line(0, y, board_x, y, "#ccc", 0.1)
+    for number, hole in numbered:
+        sheet.circle(hole.x, hole.y, hole.dia / 2, stroke(color, 0.25))
+        sheet.crosshair(hole.x, hole.y, 1.4, color, 0.15)
+        near_right_edge = hole.x > board_x - 20
+        label_x, anchor = (hole.x - 4, "end") if near_right_edge else (hole.x + 4, "start")
+        sheet.text(label_x, hole.y + 8, str(number), anchor=anchor, size=2.2)
+
+
+def _dimension_holes(sheet: SvgDrawing, holes: list[Hole]) -> None:
+    """From-the-corner dimensions below and left of the board, spacings above and right."""
+    board_x, board_y, _ = FRAME.board_size
+    xs, ys = [hole.x for hole in holes], [hole.y for hole in holes]
+    sheet.ordinate_dimensions(xs, "x", 0, -1)
+    sheet.ordinate_dimensions(ys, "y", 0, -1)
+    sheet.chain_dimensions([0, *xs, board_x], "x", board_y, 1)
+    sheet.chain_dimensions([0, *ys, board_y], "y", board_x, 1)
+
+
+def _top_sheet() -> SvgDrawing:
+    board_x, board_y, _ = FRAME.board_size
+    numbered = [(i, hole) for i, hole in enumerate(board_holes(), 1) if hole.side == SIDE_TOP]
+    sheet = _a4_sheet(
+        f"Baseboard {board_x:g} × {board_y:g}: holes drilled from the TOP",
+        f"Scale 1 : {SHEET_RATIO}, dimensions in mm: use the numbers, do not measure the paper.",
+        "Below and left: distance from the front-left corner. Above and right: spacing between neighbors.",
+        "Hole numbers, diameters and notes: see the hole table (last page).",
+    )
+    sheet.rect(0, 0, board_x, board_y, stroke("#000", 0.5))
+    _mark_holes(sheet, numbered, "#c00")
+    _dimension_holes(sheet, [hole for _, hole in numbered])
+    sheet.text(board_x / 2, 8, "FRONT edge", anchor="middle", size=3)
+    sheet.text(28, board_y / 2, "LEFT edge", anchor="middle", size=3, angle=90)
+    return sheet
+
+
+def _underside_sheet() -> SvgDrawing:
+    """The underside holes as seen with the board flipped over sideways (x mirrored)."""
+    board_x, board_y, _ = FRAME.board_size
+    numbered = [
+        (i, replace(hole, x=board_x - hole.x)) for i, hole in enumerate(board_holes(), 1) if hole.side == SIDE_UNDER
+    ]
+    sheet = _a4_sheet(
+        "Baseboard: holes drilled from the UNDERSIDE",
+        "Board flipped over sideways, underside up: the machine's RIGHT edge is now on your left.",
+        f"Scale 1 : {SHEET_RATIO}, dimensions in mm from that corner. Blind holes: do not break through.",
+        "Gray: the loom hole (already drilled from the top), to check which way round the board is.",
+    )
+    sheet.rect(0, 0, board_x, board_y, stroke("#000", 0.5))
+    sheet.circle(board_x - LOOM.hole_x, LOOM.hole_y, LOOM.hole_dia / 2, stroke("#888", 0.25))
+    _mark_holes(sheet, numbered, "#06c")
+    _dimension_holes(sheet, [hole for _, hole in numbered])
+    sheet.text(board_x / 2, 8, "FRONT edge", anchor="middle", size=3)
+    sheet.text(board_x / 2, board_y / 2, "machine's RIGHT edge is the left one here", anchor="middle", size=3)
+    return sheet
+
+
+def _table_sheet() -> SvgDrawing:
+    sheet = SvgDrawing(*PAPER_A4)
+    top = PAPER_A4[1] - 14
+    sheet.text(12, top, "Baseboard hole table", size=5)
+    sheet.text(
+        12, top - 7, "x, y in mm from the front-left corner of the TOP face (also for underside holes).", size=3.2
+    )
+    columns = (12, 22, 92, 112, 132, 147)
+    row_y = top - 16
+    holes = board_holes()
+    for column, header in zip(columns, ("#", "Group", "x", "y", "Ø", "Face"), strict=True):
+        sheet.text(column, row_y, header, size=3.4)
+    for i, hole in enumerate(holes, 1):
+        row_y -= 5
+        cells = (str(i), hole.group, f"{hole.x:g}", f"{hole.y:g}", f"{hole.dia:g}", hole.side)
+        sheet.line(12, row_y + 3.8, PAPER_A4[0] - 12, row_y + 3.8, "#ccc", 0.1)
+        for column, cell in zip(columns, cells, strict=True):
+            sheet.text(column, row_y, cell, size=3.2)
+    row_y -= 10
+    for note in dict.fromkeys(f"{hole.group.split(',')[0]}: {_hole_note(hole)}" for hole in holes):
+        sheet.text(12, row_y, note, size=3.2)
+        row_y -= 5
+    return sheet
+
+
+def dimension_sheets() -> list[SvgDrawing]:
+    """The A4 pages: top-face holes, underside holes, hole table."""
+    return [_top_sheet(), _underside_sheet(), _table_sheet()]
+
+
+def _hole_note(hole: Hole) -> str:
+    note = hole.note
+    if hole.countersink_dia:
+        note += f"; countersink Ø{hole.countersink_dia:g}"
+    if hole.depth:
+        note += f"; {hole.depth:g} deep"
+    return note
 
 
 def hole_table() -> str:
     """Markdown table of the holes, numbered as in the drawing."""
     rows = []
     for i, hole in enumerate(board_holes(), 1):
-        notes = hole.note
-        if hole.countersink_dia:
-            notes += f"; countersink Ø{hole.countersink_dia:g}"
-        if hole.depth:
-            notes += f"; {hole.depth:g} deep"
-        rows.append((i, hole.group, f"{hole.x:g}", f"{hole.y:g}", f"{hole.dia:g}", hole.side, notes))
+        rows.append((i, hole.group, f"{hole.x:g}", f"{hole.y:g}", f"{hole.dia:g}", hole.side, _hole_note(hole)))
     return markdown_table(("#", "Group", "x", "y", "Ø", "Face", "Notes"), rows)
 
 
 def write_layout(out_dir: Path) -> list[Path]:
-    """Write ``baseboard-layout.svg`` and the hole table into ``out_dir``."""
+    """Write the 1:1 template (SVG and A0 PDF), the A4 dimension sheets and the hole table into
+    ``out_dir``."""
     out_dir.mkdir(parents=True, exist_ok=True)
     svg = out_dir / "baseboard-layout.svg"
-    svg.write_text(drilling_svg())
+    svg.write_text(drilling_drawing().to_svg())
+    template = out_dir / "baseboard-layout-a0.pdf"
+    write_pdf(template, [drilling_drawing(PAPER_A0)])
+    sheets = out_dir / "baseboard-dimensions-a4.pdf"
+    write_pdf(sheets, dimension_sheets())
     table = out_dir / "baseboard-holes.md"
     table.write_text(
         "# Baseboard holes (generated)\n\n"
@@ -226,4 +349,4 @@ def write_layout(out_dir: Path) -> list[Path]:
         "Coordinates in mm from the front-left corner of the top face (x across, y front to "
         "back). Drawing: [`baseboard-layout.svg`](baseboard-layout.svg).\n\n" + hole_table() + "\n"
     )
-    return [svg, table]
+    return [svg, template, sheets, table]

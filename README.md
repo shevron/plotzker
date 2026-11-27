@@ -424,7 +424,7 @@ ruff lint + format check; changes nothing), `make typecheck` (mypy only), `make 
 (re-format the code), `make lint` (ruff lint with automatic fixes), `make test` (pytest),
 `make test-cpsk-core` (the CPSK core's tests on FreeCAD's Python 3.11),
 `make freecad-addon` (link the CPSK FreeCAD addon into FreeCAD's `Mod` folder: `.cpsk` in File > Open, Import, Export),
-`make stl` (all STLs), `make render` (all PNG renders; needs the PythonSCAD app),
+`make stl` (all STLs), `make layout` (baseboard drilling template, dimension sheets and hole table), `make render` (all PNG renders; needs the PythonSCAD app),
 `make render-inspect` (every view of each part and assembly into `renders/inspect/`; `NAMES="x_carriage gantry_end_left"` limits it),
 `make freecad` (the FreeCAD assembly; needs FreeCAD 1.x),
 `make clean` (delete `stl/`, `renders/`, caches and build output; keeps `.venv`).
@@ -448,7 +448,7 @@ the plotter's own command; the others are cadder's.
 | `python -m plotzker fem-status` (`make fem-status`) | FEM state of every part and assembly check; flags verdicts that are stale (properties or geometry changed since the check) |
 | `python -m plotzker diff [REV_A [REV_B]]` (`make diff REV_A=HEAD~3 REV_B=HEAD`) | What changed between two git revisions (default `HEAD` → working tree): parts and assemblies added, removed, changed or moved, as text and as a self-contained HTML report with a 3D before/after viewer (`--open`, `--serve`, `--json`, `--all`, `--no-html`). Needs the `diff` extra (numpy, manifold3d). Usage and limits: [`cadder/docs/diff.md`](cadder/docs/diff.md) |
 | `python -m plotzker freecad` (`make freecad`) | The FreeCAD assembly `freecad/PenPlotter.FCStd` (needs FreeCAD 1.x; `--export-only` writes only the STLs and manifest). See [`freecad/README.md`](freecad/README.md) |
-| `python -m plotzker layout` | Baseboard drilling layout: `docs/baseboard-layout.svg` (1:1) and `docs/baseboard-holes.md` |
+| `python -m plotzker layout` | Baseboard drilling layout into `docs/` (`make layout`): 1:1 template `baseboard-layout.svg` and `baseboard-layout-a0.pdf` (print on A0 at 100 %), dimension sheets `baseboard-dimensions-a4.pdf` (home printer, for marking by hand) and `baseboard-holes.md` |
 | `python -m plotzker all` | `check`, `stl`, `layout`, `render` |
 | `python -m pytest` | Tests of both packages (`tests/`, `cadder/tests/`): design rules hold, every part is a sane printable solid, assembly parts connect (philosophy: `CODING_STANDARDS.md` §7) |
 | `mypy` | Type checks (`CODING_STANDARDS.md` §3) |

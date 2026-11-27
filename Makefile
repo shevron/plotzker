@@ -1,7 +1,7 @@
 # Common development commands. Setup details: README §6.
 
 .DEFAULT_GOAL := help
-.PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl render render-inspect freecad fem fem-status diff
+.PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl layout render render-inspect freecad fem fem-status diff
 
 PYTHON_VERSION := $(shell cat .python-version)
 UV_RUN := uv run --extra dev --extra diff --extra photo
@@ -48,6 +48,9 @@ freecad-addon:  ## Link the CPSK FreeCAD addon into FreeCAD's Mod folder (FREECA
 
 stl:  ## Generate the STLs of all printable parts into stl/
 	$(UV_RUN) python -m plotzker stl
+
+layout:  ## Generate the baseboard drilling template (1:1 SVG, A0 PDF), A4 dimension sheets and hole table into docs/
+	$(UV_RUN) python -m plotzker layout
 
 render:  ## Generate PNG renders of all parts and assemblies into renders/ (needs the PythonSCAD app)
 	$(UV_RUN) python -m plotzker render

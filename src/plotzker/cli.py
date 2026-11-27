@@ -19,7 +19,7 @@ DOCS_DIR = PROJECT.root / "docs"
 
 
 def export_layout(out_dir: Path = DOCS_DIR) -> list[Path]:
-    """Write the 1:1 baseboard drilling layout (SVG + hole table); returns the paths."""
+    """Write the baseboard drilling layout (1:1 SVG and PDF, A4 sheets, hole table); returns the paths."""
     from plotzker.layout import write_layout
 
     PROJECT.check_design()
@@ -37,7 +37,7 @@ def commands(app: typer.Typer) -> None:
     def layout_command(
         out: Annotated[Path, typer.Option(help="Output folder.")] = DOCS_DIR,
     ) -> None:
-        """Write the baseboard drilling layout (SVG + table)."""
+        """Write the baseboard drilling layout (1:1 SVG and PDF, A4 sheets, table)."""
         export_layout(out)
 
 

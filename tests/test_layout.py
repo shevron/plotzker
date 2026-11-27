@@ -30,7 +30,8 @@ def test_fasteners_pass_through_their_holes():
 
 
 def test_layout_files_are_written(tmp_path):
-    svg, table = cli.export_layout(tmp_path)
+    svg, template, sheets, table = cli.export_layout(tmp_path)
     root = ET.parse(svg).getroot()
     assert root.get("width") == "700mm" and root.get("height") == "900mm"
+    assert template.read_bytes().startswith(b"%PDF") and sheets.read_bytes().startswith(b"%PDF")
     assert table.read_text().count("\n| ") >= len(layout.board_holes())

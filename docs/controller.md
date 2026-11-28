@@ -99,6 +99,71 @@ Read by the user (2026-11-27), before any adjustment (I = Vref / 1.2):
 Touch mode talks serial: UART3 on the LCD connector (`SERIAL_PORT_2 3`), through an adapter
 cable. The connector's 5 V and GND positions are to be checked first.
 
+## Option for later: BTT SKR Mini E3 V3.0
+
+A second board on hand. **Not switching now** (user, 2026-11-28): v1 stays on the Creality
+V4.2.2. Nothing here is built, flashed or bench-tested.
+
+**The board** (user, 2026-11-28): silkscreen `Version: V3.0`; looks fine, probably little used (not
+certain). Outline, holes, USB, SD slot, DC input terminals and most headers are identical or very
+close to the Ender 3 board's (not measured). Endstop connectors have 2 pins, `GND` marked on each
+pair. The motor connectors have no pin-order marking.
+
+**From Marlin 2.1.2.5** (`pins_BTT_SKR_MINI_E3_V3_0.h`, `ini/stm32g0.ini`) and BIGTREETECH's
+[user manual](https://grobotronics.com/images/companies/1/BTT%20SKR%20MINI%20E3%20V3.0%20user%20manual.pdf)
+and [wiki](https://global.bttwiki.com/SKR%20MINI%20E3.html):
+
+- `MOTHERBOARD BOARD_BTT_SKR_MINI_E3_V3_0`, environment `STM32G0B1RE_btt`; flash `firmware.bin`
+  (this exact name) from microSD.
+- STM32G0B1RET6, 12/24 V, 103.75 × 70.25 mm, micro-USB.
+- 4 soldered TMC2209 in UART mode on one serial port (addresses X 0, Y 2, Z 1, E 3); the two Z
+  motor sockets share one driver.
+- 5 V for the probe, TFT and RGB headers: a jumper selects the on-board supply or an external module.
+- Sensorless homing is selected by jumpers; with it, that axis can't use an external endstop.
+
+| Function | Pins (step / dir / enable where three) |
+|----------|----------------------------------------|
+| X driver | PB13 / PB12 / PB14 |
+| Y driver | PB10 / PB2 / PB11 |
+| Z driver | PB0 / PC5 / PB1 |
+| E driver | PB3 / PB4 / PD1 |
+| X, Y, Z stop | PC0, PC1, PC2 |
+| Probe, E0 stop | PC14, PC15 |
+| Servo | PA1 |
+| Heater, bed, fans 0-2 | PC8, PC9, PC6, PC7, PB15 |
+
+**Compared with the Creality V4.2.2**
+
+| | Creality V4.2.2 (in use) | SKR Mini E3 V3.0 |
+|---|---|---|
+| Drivers | HR4988, current by trim pots | TMC2209, current set in firmware |
+| Motor enable | one shared | one per driver |
+| Switch inputs | X−, Y−, Z−, probe | X, Y, Z, probe, E0 stop |
+| USB | CH340 serial chip | native |
+| TFT35-E3 | needs an adapter cable | has a TFT connector |
+| Status | X axis, endstop, servo, 5 V tested | untested |
+
+**Pros:** quieter and smoother motion (general TMC2209 knowledge, not tested here); no Vref
+adjustment, so Y and Y2 are matched by one setting; Y2 can home on E0 stop, leaving Z stop for a
+stepper Z.
+
+**Cons:** firmware script, pin map and docs to redo; bench tests to repeat; still four drivers, so
+no spare motor for a pen changer; drivers not replaceable.
+
+**Later versions:** suits X + dual Y + stepper Z, a larger bed, or Klipper with a host computer.
+A servo pen changer looks possible (with no LCD, the EXP1 header has free pins; extra servos
+likely need their own 5 V supply). Not for a fifth independent motor. No official grblHAL or
+FluidNC support was found (2026-11-28).
+
+**Before switching**
+
+1. Check the motor connectors' coil pairs against our motors and cables.
+2. Check the endstop cables: `GND` side and logic (`M119`).
+3. Find the 5 V jumper, then repeat the servo stall test and the X-axis test.
+4. Remove the sensorless homing (DIAG) jumpers on axes with endstops.
+5. Measure the board against the Creality one (T3.32).
+6. Tag the last Creality state in git and log the decision in `STATUS.md`.
+
 ## Set aside: Zonestar ZRIB v5.8
 
 Primary until 2026-11-25; the full notes (pin map, allocation, drivers) are in this file at git tag

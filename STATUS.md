@@ -192,7 +192,8 @@ Open:
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom
   run, the PSU's XT60 position (D38) and `BASEBOARD.controller_center` were designed around the
   ZRIB: revisit them. Measure the Creality board first (outline, holes, height, connector
-  positions); check that the USB cable can reach it.
+  positions); check that the USB cable can reach it. The spare SKR Mini E3 V3.0 has a nearly
+  identical layout (user): compare the two, and if practical let the mount take either.
 
 ### Phase 4 — Build
 
@@ -307,6 +308,7 @@ Parts listed here are ones we specifically plan around. Dimensions are in
 | Ø6 rod | 1 | ~200 mm; the pen holder needs 63 mm | — |
 | Hobby servos | 2+ | FeeTech FT90M (pen lift) and FS90 (spare) | — (horn measured, `docs/hardware.md`) |
 | **Controller: Creality V4.2.2** | 1 | [`docs/controller.md`](docs/controller.md) | Outline and holes (T3.32) |
+| BTT SKR Mini E3 V3.0 (spare; option for later) | 1 | Untested; [`docs/controller.md`](docs/controller.md) | Outline, holes, motor pin order |
 | Zonestar ZRIB v5.8 (set aside, D41) | 1 | Failed; don't power from 24 V | — |
 | BigTreeTech TFT35-E3 | 1 | Touch screen and SD/USB G-code sender; not a motion controller | Hardware version |
 | Power supply | 1 | Cheng Liang P360W24V, 24 V 15 A, 215 × 113 × 50 mm, 770 g with the inlet | — |
@@ -405,6 +407,9 @@ pen's height (~20 mm range) is set by sliding it in the clamp.
 - **Extrusion "spine" tool head** (e.g. the 340 mm 2040): not for v1 (a pen needs only a few mm
   of stroke); could become its own tool head for a heavy tool needing a long Z.
 - **TFT35-E3 standalone plotting** from its SD/USB (T2.6).
+- **BTT SKR Mini E3 V3.0 instead of the Creality board** (on hand; quieter TMC2209 drivers, more
+  inputs). Not switching for now; comparison and checklist in
+  [`docs/controller.md`](docs/controller.md).
 - **Supported rails** (e.g. SBR12) in place of the Ø10 shafts if shaft sag ever shows up.
 - **FEM calibration** against a loaded printed part, to replace the assumed material values.
 - **Other tool heads** (README §1 lists the non-goals for now).

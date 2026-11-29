@@ -188,6 +188,16 @@ Open:
 - ✅ **T3.36 Polymorphism instead of type checks** (2026-11-26, CODING_STANDARDS.md §2): parts,
   regions, sketch geometry, assembly checks, CPSK documents and the photo and diff records carry
   their own behavior; solver and exporter code still dispatches with `isinstance`.
+- ✅ **T3.37 Faster FEM checks without FreeCAD** (2026-11-29, D44): gmsh and VTK from pip,
+  CalculiX 2.24 from conda-forge through `cadder fem-setup` (its threaded solver halves the solve
+  time), numpy post-processing, parallel pictures: a check takes about half as long (pen holder
+  45 → 28 s, gantry bracket 73 → 35 s). Reports compare with the previous (or official) run and
+  name the governing criterion; `<case>_sheet.png` puts the four key views on one image. The
+  `fem-analyst` prompt was cut down after analyzing four runs (no doc reading, no polling or
+  background runs, no hand comparisons or tool debugging, a fresh agent per design iteration).
+  A gmsh error that leaves no volume mesh now falls through to the next meshing setting (pip's
+  gmsh needs it on `psu_bracket`'s fine mesh, where FreeCAD's build did not); `psu_bracket
+  --viz` works again.
 - ⬜ **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom
   run, the PSU's XT60 position (D38) and `BASEBOARD.controller_center` were designed around the
@@ -283,6 +293,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D41 | **Controller: Creality V4.2.2 instead of the ZRIB v5.8**, which failed on the bench. Given up: spare drivers and endstop inputs (pen changer), swappable drivers. Last ZRIB state: git tag `pre-creality-board` | ✅ | `docs/controller.md` |
 | D42 | **Floating belt idlers:** the idler's slider hangs on its tension screw, which runs along the belt line at the axle's height (no couple, no rail, no play); one slider for all three idlers, printed top down. Replaced the dovetail tensioners, which tilted under belt load | ✅ | `parts/floating_idler.py` |
 | D43 | **Superseded hardware code is kept under `plotzker.legacy`**, outside the current machine: it may import the active code, never the reverse (a test checks it). Kept for possible reuse or a later choice of board at build time | ✅ | `src/plotzker/legacy/` |
+| D44 | **FEM tools without FreeCAD:** gmsh and VTK are Python packages (cadder's `fem` extra); CalculiX is conda-forge's build, installed by `cadder fem-setup` with py-rattler (no conda). A `ccx` of one's own (`CADDER_CCX`, `PATH`) takes precedence; FreeCAD's bundled tools are the last resort. Rejected: pygccx and PyCCX (wrappers that need a `ccx` anyway and duplicate cadder's deck writer; pygccx is GPL), a numpy/scipy solver (correct, but no pip solver on arm64 beats CalculiX), Homebrew's tap (builds from source with gcc) | ✅ | `cadder/docs/fem.md` |
 
 ---
 

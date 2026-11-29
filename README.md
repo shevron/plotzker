@@ -412,11 +412,12 @@ pyenv interpreter instead of downloading its own. Dependencies are locked in `uv
 cd Plotter
 pyenv install --skip-existing 3.14            # any 3.14.x
 uv venv --python "$(pyenv which python)"      # creates .venv on the pyenv interpreter
-uv sync --extra dev --extra diff --extra photo   # plotzker + cadder + pythonscad + pytest + ruff + mypy + OpenCV
+uv sync --extra dev --extra diff --extra fem --extra photo   # plotzker + cadder + pythonscad + pytest + ruff + mypy + gmsh + VTK + OpenCV
+uv run python -m plotzker fem-setup           # CalculiX for the FEM checks (conda-forge's build, ~26 MB, no conda needed)
 source .venv/bin/activate                     # or prefix commands with `uv run`
 ```
 
-`make develop` runs these steps. After changing dependencies in `pyproject.toml`, run it
+`make develop` runs these steps (the FEM checks no longer need FreeCAD, D44). After changing dependencies in `pyproject.toml`, run it
 (or `uv sync --extra dev`) again; it updates `uv.lock`.
 
 **Shortcuts (`Makefile`):** `make develop` (set up the environment), `make check` (mypy,
@@ -443,7 +444,8 @@ the plotter's own command; the others are cadder's.
 | `python -m plotzker stl [names]` | Export the parts to `stl/` |
 | `python -m plotzker render [names]` | PNGs of parts and assemblies to `renders/` (needs the app; `--pythonscad PATH` or `$PYTHONSCAD`); `--inspect` renders iso, rear iso, front, rear, left, right and top views into `renders/inspect/<name>_<view>.png` |
 | `python -m plotzker part [--list] [NAME] [--json]` | Print profile, material and FEM properties of the parts (`--json` is what the FEM sub-agent reads; `--stl PATH` writes the part in its analysis frame) |
-| `python -m plotzker fem NAMES...` (`make fem NAMES="..."`) | FEM check of parts (needs FreeCAD's gmsh and CalculiX): verdict, `fem/results/<name>/report.md`, `fem/verdicts.toml`; `--size MM` sets the element size near loads, `--refine auto|always|never` controls the second (finer) mesh, `--uniform` turns off grading, `--viz` also writes pictures and `.vtu` files into `fem/results/<name>/viz/` |
+| `python -m plotzker fem NAMES...` (`make fem NAMES="..."`) | FEM check of parts (needs the `fem` extra and `fem-setup`): verdict, `fem/results/<name>/report.md` (with the change since the previous run), `fem/verdicts.toml`; `--size MM` sets the element size near loads, `--refine auto|always|never` controls the second (finer) mesh, `--uniform` turns off grading, `--viz` also writes pictures (`<case>_sheet.png`: the key views on one image) and `.vtu` files into `fem/results/<name>/viz/` |
+| `python -m plotzker fem-setup` | Installs CalculiX (conda-forge, into `~/.cache/cadder/tools`) and shows which `ccx`, gmsh and VTK the FEM checks use; `CADDER_CCX` picks a `ccx` of your own |
 | `python -m plotzker fem ASSEMBLY` | Assembly check (e.g. `x_idler_tensioner`): sums the members' recorded deflections and the play between them (`cadder/docs/fem.md`, `docs/fem.md`); also runs after a `fem` of all its members |
 | `python -m plotzker fem-status` (`make fem-status`) | FEM state of every part and assembly check; flags verdicts that are stale (properties or geometry changed since the check) |
 | `python -m plotzker diff [REV_A [REV_B]]` (`make diff REV_A=HEAD~3 REV_B=HEAD`) | What changed between two git revisions (default `HEAD` → working tree): parts and assemblies added, removed, changed or moved, as text and as a self-contained HTML report with a 3D before/after viewer (`--open`, `--serve`, `--json`, `--all`, `--no-html`). Needs the `diff` extra (numpy, manifold3d). Usage and limits: [`cadder/docs/diff.md`](cadder/docs/diff.md) |
@@ -568,7 +570,9 @@ Structural printed parts are checked by FEM against their planned loads and allo
 - **The author doesn't judge their own design:** ask the **`fem-analyst`** sub-agent
   (`.claude/agents/fem-analyst.md`) with the part name. It runs `python -m plotzker fem NAME
   --viz`, looks at the pictures and returns a verdict, an interpretation and suggested changes.
-  It never edits CAD or specs, and the answer is never adjusted to make a part pass.
+  It never edits CAD or specs, and the answer is never adjusted to make a part pass. Start a
+  fresh sub-agent for each design iteration (say what changed); the report already compares
+  with the previous run, so resuming an old one only carries its long context along.
 - **After the check:** record the verdict in the task (`STATUS.md`); `fem/verdicts.toml` is
   updated by the tool and committed. A FAIL is reported to the user with the sub-agent's
   interpretation and the options (design change, different orientation or profile, changed

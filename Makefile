@@ -4,7 +4,7 @@
 .PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl layout render render-inspect freecad fem fem-status diff
 
 PYTHON_VERSION := $(shell cat .python-version)
-UV_RUN := uv run --extra dev --extra diff --extra photo
+UV_RUN := uv run --extra dev --extra diff --extra fem --extra photo
 FREECAD_PYTHON ?= $(or $(CADDER_FREECAD_BIN_DIR),/Applications/FreeCAD.app/Contents/Resources/bin)/python
 FREECAD_MOD ?= $(HOME)/Library/Application Support/FreeCAD/v1-1/Mod
 
@@ -14,7 +14,8 @@ help:  ## List the available commands
 develop:  ## Set up the development environment (.venv on pyenv's Python, all dependencies)
 	pyenv install --skip-existing $(PYTHON_VERSION)
 	test -d .venv || uv venv --python "$$(pyenv which python)"
-	uv sync --extra dev --extra diff --extra photo
+	uv sync --extra dev --extra diff --extra fem --extra photo
+	uv run --extra fem python -m plotzker fem-setup
 
 clean:  ## Remove all generated files (STLs, renders, FreeCAD assembly, caches, build output); keeps .venv
 	rm -rf stl renders fem/results freecad/*/ freecad/*.FCStd freecad/*.FCBak build dist .pytest_cache .ruff_cache .mypy_cache
@@ -61,7 +62,7 @@ render-inspect:  ## Render every view (iso, rear iso, front, rear, left, right, 
 freecad:  ## Build the FreeCAD Assembly (freecad/PenPlotter.FCStd; needs FreeCAD 1.x, see freecad/README.md)
 	$(UV_RUN) python -m plotzker freecad
 
-fem:  ## FEM check of parts into fem/results/ (needs FreeCAD's gmsh and CalculiX); NAMES="x_idler_slider ..."
+fem:  ## FEM check of parts into fem/results/ (CalculiX from `make develop`); NAMES="x_idler_slider ..."
 	$(UV_RUN) python -m plotzker fem $(NAMES)
 
 fem-status:  ## FEM state of every printable part; flags verdicts that are stale (spec or geometry changed)

@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 diff = ["cadder[diff]"]
+fem = ["cadder[fem]"]  # FEM checks: gmsh, VTK and the CalculiX installer (cadder/docs/fem.md)
 photo = ["cadder[photo]"]  # measuring parts from photos (docs/photo-measurement.md)
 dev = [
     "mypy>=1.10",
@@ -73,7 +74,7 @@ strict = true
 cache_dir = ".mypy_cache"
 
 [[tool.mypy.overrides]]
-module = ["cadder.fem.viz_render", "cadder.freecad.build"]  # run in FreeCAD's Python, not this one
+module = ["cadder.fem.viz_render", "cadder.freecad.build"]  # untyped scripts run in a subprocess (VTK, FreeCAD)
 ignore_errors = true
 ignore_missing_imports = true
 

@@ -7,7 +7,8 @@ listed in `STATUS.md`. The
 checks are done by the `fem-analyst` sub-agent (`.claude/agents/fem-analyst.md`).
 
 Commands: `python -m plotzker fem NAME... [--viz]` (`make fem NAMES="..."`), `python -m
-plotzker fem-status` (`make fem-status`), `python -m plotzker part NAME [--json]`.
+plotzker fem-status` (`make fem-status`), `python -m plotzker part NAME [--json]`,
+`python -m plotzker fem-setup` (installs CalculiX once; `make develop` runs it).
 
 ## Which parts
 

@@ -13,7 +13,7 @@ where the screws stay accessible with the motor fitted.
 
 Frame: left side frame (``params.YDrive``: x from the shaft, machine y, z = baseboard
 top); the part is printed foot down in the same orientation. The right-hand part is the
-mirror image (:func:`y_motor_mount`).
+mirror image (``PART_RIGHT``).
 
 Hardware: 4 × M3×10 ISO 4762 (motor, from the pulley side); 20T GT2 pulley on the motor
 (hub toward the motor, belt center on the belt line); 2 × 4×25 countersunk wood screws
@@ -40,7 +40,6 @@ from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE
 from plotzker.parts.motor_fem import motor_loads
 from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
-from plotzker.types import Side
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -106,12 +105,6 @@ def y_motor_mount_installed() -> Solid:
     return set_handles(mount, motor_screws=MOTOR_SCREWS, motor=MOTOR, pulley=PULLEY_SPEC)
 
 
-def y_motor_mount(side: Side = Side.LEFT) -> Solid:
-    """The mount for one side, in print orientation (the right one is mirrored)."""
-    mount = y_motor_mount_installed()
-    return mount.mirror([1, 0, 0]) if side is Side.RIGHT else mount
-
-
 # --- FEM definition (left side frame = installed frame) ---------------------------------
 _X0, _X1 = Y_DRIVE.motor_plate_x
 _Y0, _Y1 = Y_DRIVE.motor_plate_y
@@ -159,8 +152,7 @@ def _case(name: str, jam: bool) -> LoadCase:
 PART_LEFT = PrintedPart(
     name="y_motor_mount_left",
     description="Y motor mount (left): plate for the NEMA17 behind the rear SK10",
-    build=lambda: y_motor_mount(Side.LEFT),
-    analysis=y_motor_mount_installed,
+    builder=y_motor_mount_installed,
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,
@@ -189,8 +181,7 @@ PART_LEFT = PrintedPart(
 PART_RIGHT = PrintedPart(
     name="y_motor_mount_right",
     description="Y motor mount (right): mirror image of the left one",
-    build=lambda: y_motor_mount(Side.RIGHT),
-    analysis=lambda: y_motor_mount_installed().mirror([1, 0, 0]),
+    builder=lambda: y_motor_mount_installed().mirror([1, 0, 0]),
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,

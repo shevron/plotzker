@@ -41,7 +41,7 @@ apart; held by the 8 block bolts; see :data:`PART`.
 from typing import TYPE_CHECKING
 
 from cadder.geometry import EPS, FN_HOLE, teardrop_x, teardrop_y
-from cadder.handles import handle, set_handles
+from cadder.handles import handle, mirror_matrix, set_handles
 from cadder.hardware import SCS10UU_SPEC, VSLOT_SPEC, metric
 from cadder.part import (
     DisplacementLimit,
@@ -234,12 +234,6 @@ def gantry_end_bracket_local(side: Side = Side.LEFT) -> Solid:
     return set_handles(_body(side) - cuts, **handles)
 
 
-def gantry_end_bracket(side: Side = Side.LEFT) -> Solid:
-    """The bracket for one gantry end, in print orientation (the right one is mirrored)."""
-    bracket = gantry_end_bracket_local(side)
-    return bracket.mirror([1, 0, 0]) if side is Side.RIGHT else bracket
-
-
 # --- FEM definition (left bracket, bracket-local frame = print frame) ----------------
 _BOLT_RINGS = [
     Cylinder(
@@ -384,8 +378,7 @@ def _spec(side: Side) -> FemSpec:
 PART_LEFT = PrintedPart(
     name="gantry_end_bracket_left",
     description="Gantry end bracket, left: SCS blocks, beam face plate, Y belt clamps",
-    build=lambda: gantry_end_bracket(Side.LEFT),
-    analysis=gantry_end_bracket_local,
+    builder=gantry_end_bracket_local,
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,
@@ -395,8 +388,8 @@ PART_LEFT = PrintedPart(
 PART_RIGHT = PrintedPart(
     name="gantry_end_bracket_right",
     description="Gantry end bracket, right (shown in the left frame): carries the X motor mount",
-    build=lambda: gantry_end_bracket(Side.RIGHT),
-    analysis=lambda: gantry_end_bracket_local(Side.RIGHT),
+    builder=lambda: gantry_end_bracket_local(Side.RIGHT),
+    print_pose=mirror_matrix((1, 0, 0)),  # printed as the mirror image
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,

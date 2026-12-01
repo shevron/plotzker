@@ -20,7 +20,7 @@ zip-tie strain relief.
 Frame (carriage-local, see ``params.Carriage``): x from the carriage center along the
 beam, y from the beam's center plane (+y behind the beam), z = machine z. The part is
 modeled installed (:func:`x_carriage_installed`), then rotated so the FRONT FACE lies
-on the print bed (:func:`x_carriage`).
+on the print bed (``PART.print_pose``).
 
 Hardware:
   4 × V-wheel Ø24 × 10 (625 bearings)
@@ -258,11 +258,6 @@ def x_carriage_installed() -> Solid:
     )
 
 
-def x_carriage() -> Solid:
-    """The carriage in print orientation: front face down on the bed."""
-    return x_carriage_installed().rotate([90, 0, 0]).translate([0, 0, -CARRIAGE.plate_front_y])
-
-
 # --- FEM definition (carriage-local frame = installed frame) -------------------------
 _FRONT_Y = CARRIAGE.plate_front_y
 #: The tool plate's face on the carriage (the head hangs here): its weight and knocks enter here
@@ -363,8 +358,8 @@ def _limits(axis_name: str, direction: Vec3) -> DisplacementLimit:
 PART = PrintedPart(
     name="x_carriage",
     description="X carriage: wheels on the beam, belt clamps, tool-plate hook",
-    build=x_carriage,
-    analysis=x_carriage_installed,
+    builder=x_carriage_installed,
+    print_pose=handle([0, 0, -CARRIAGE.plate_front_y], [90, 0, 0]),  # front face down
     frame="installed",
     build_direction=(0, 1, 0),
     profile=DEFAULT_PRINT,

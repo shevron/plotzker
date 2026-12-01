@@ -7,7 +7,7 @@ z up with 0 at the baseboard underside). Shown with a piece of the baseboard. No
 from typing import TYPE_CHECKING
 
 from cadder.handles import get_handle, get_handles
-from cadder.hardware import countersunk_screw, hex_nut, shcs
+from cadder.hardware import CountersunkScrew, HexNut, SocketHeadScrew
 from pythonscad import cube
 
 from plotzker.legacy.zrib.board import zrib
@@ -26,14 +26,16 @@ def zrib_mount_assembly() -> list[Solid]:
     items: list[Solid] = []
     for side in (hanger, hanger.mirror([0, 1, 0])):
         items.append(side.color("SteelBlue"))
-        items += [shcs(3, 12).align(h) for h in get_handles(side, "board_screws")]
-        items += [hex_nut(3).align(h) for h in get_handles(side, "post_nuts")]
+        items += [SocketHeadScrew(3, 12).solid().align(h) for h in get_handles(side, "board_screws")]
+        items += [HexNut(3).solid().align(h) for h in get_handles(side, "post_nuts")]
         items += [
-            countersunk_screw(WOOD_SCREW.dia, WOOD_SCREW.length, WOOD_SCREW.head_dia).align(h)
+            CountersunkScrew(WOOD_SCREW.dia, WOOD_SCREW.length, WOOD_SCREW.head_dia).solid().align(h)
             for h in get_handles(side, "wood_screws")
         ]
-        items += [shcs(3, ZMOUNT.strap_screw_length).align(h) for h in get_handles(side, "strap_screws")]
-        items += [hex_nut(3).align(h) for h in get_handles(side, "strap_nuts")]
+        items += [
+            SocketHeadScrew(3, ZMOUNT.strap_screw_length).solid().align(h) for h in get_handles(side, "strap_screws")
+        ]
+        items += [HexNut(3).solid().align(h) for h in get_handles(side, "strap_nuts")]
         items.append(zrib_guard().align(get_handle(side, "strap")).color("Orange"))
     # components down: flip the board about the v axis (y stays toward the rear edge)
     items.append(zrib().align(get_handle(hanger, "board")))

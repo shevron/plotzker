@@ -7,7 +7,7 @@ Generic vendor parts (fasteners, bearings, belts, motors, V-slot, SK10...) come 
 
 from typing import TYPE_CHECKING
 
-from cadder.hardware import Shaft, shaft
+from cadder.hardware import Shaft
 
 from plotzker.hardware.endstop import ENDSTOP_SPEC, endstop, endstop_keepout, endstop_placed
 from plotzker.hardware.psu import C14_INLET_SPEC, PSU_SPEC, XT60_SPEC, c14_inlet, psu, xt60_female
@@ -21,7 +21,7 @@ Y_SHAFT = Shaft(length=700)
 
 def y_shaft(length: float = Y_SHAFT.length) -> Solid:
     """Ø10 Y shaft. Origin: start of the shaft on its axis; runs along +Y."""
-    return shaft(Y_SHAFT, length)
+    return Shaft(length, Y_SHAFT.dia).solid()
 
 
 __all__ = [

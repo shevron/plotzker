@@ -14,7 +14,7 @@ tower is part of the bracket now (:mod:`gantry_end_bracket`), so this part carri
    └────────────────────┘
 
 Frame: LEFT bracket-local (``params.XDrive``), z = 0 on the SCS top face
-(:func:`x_endstop_mount_installed`); :func:`x_endstop_mount` puts the foot on the bed.
+(:func:`x_endstop_mount_installed`); ``PART.print_pose`` puts the foot on the bed.
 
 Hardware: 2 × M3 nuts (pressed into the foot's underside) + 2 × M3×6 (endstop board);
 2 × M5×25 ISO 4762 replacing the rear row of the left bracket's rear SCS bolts.
@@ -26,7 +26,7 @@ FEM: not structural (the board's loads are a few newtons at most).
 from typing import TYPE_CHECKING
 
 from cadder.geometry import EPS, FN_HOLE
-from cadder.handles import frame_handle, set_handles
+from cadder.handles import frame_handle, handle, set_handles
 from cadder.hardware import SCS10UU_SPEC, metric
 from cadder.part import PrintedPart
 from cadder.types import Matrix
@@ -128,16 +128,11 @@ def x_endstop_mount_installed() -> Solid:
     return set_handles(mount, board=BOARD)
 
 
-def x_endstop_mount() -> Solid:
-    """Print orientation: foot on the bed."""
-    return x_endstop_mount_installed().translate([0, 0, -FOOT_Z0])
-
-
 PART = PrintedPart(
     name="x_endstop_mount",
     description="X endstop mount: foot under the endstop board, clamped by the rear bolts",
-    build=x_endstop_mount,
-    analysis=x_endstop_mount_installed,
+    builder=x_endstop_mount_installed,
+    print_pose=handle([0, 0, -FOOT_Z0]),  # foot on the bed
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,

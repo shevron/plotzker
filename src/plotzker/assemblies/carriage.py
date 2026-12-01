@@ -6,7 +6,7 @@ Carriage-local frame (``params.Carriage``). Not printable.
 from typing import TYPE_CHECKING
 
 from cadder.handles import get_handle, get_handles, handle, shift_handle
-from cadder.hardware import GT2_SPEC, eccentric_spacer, hex_nut, metric, shcs, vslot_x, vwheel
+from cadder.hardware import GT2_SPEC, EccentricSpacer, HexNut, SocketHeadScrew, VSlot, VWheel, metric
 from cadder.types import Matrix
 from pythonscad import cube
 
@@ -36,14 +36,22 @@ def carriage_assembly(ecc_rot: float = 0) -> list[Solid]:
     for axle_top, axle_bottom in zip(top, bottom, strict=True):
         wheel_top = _on_beam_plane(axle_top)
         wheel_bottom = _on_beam_plane(axle_bottom)
-        items.append(vwheel().align(wheel_top))
-        items.append(shcs(5, AXLE_BOLT_L).align(shift_handle(axle_top, [0, -wash + CARRIAGE.head_recess, 0])))
-        # bottom wheels on eccentric spacers (the bolt sits ECCENTRIC_SPEC.offset off the boss axis)
-        items.append(vwheel().align(wheel_bottom))
+        items.append(VWheel().solid().align(wheel_top))
         items.append(
-            eccentric_spacer(ecc_rot).align(handle([wheel_bottom[0][3], CARRIAGE.plate_back_y, wheel_bottom[2][3]]))
+            SocketHeadScrew(5, AXLE_BOLT_L).solid().align(shift_handle(axle_top, [0, -wash + CARRIAGE.head_recess, 0]))
         )
-        items.append(shcs(5, AXLE_BOLT_L).align(shift_handle(axle_bottom, [0, -wash + CARRIAGE.head_recess, 0])))
+        # bottom wheels on eccentric spacers (the bolt sits ECCENTRIC_SPEC.offset off the boss axis)
+        items.append(VWheel().solid().align(wheel_bottom))
+        items.append(
+            EccentricSpacer(ecc_rot)
+            .solid()
+            .align(handle([wheel_bottom[0][3], CARRIAGE.plate_back_y, wheel_bottom[2][3]]))
+        )
+        items.append(
+            SocketHeadScrew(5, AXLE_BOLT_L)
+            .solid()
+            .align(shift_handle(axle_bottom, [0, -wash + CARRIAGE.head_recess, 0]))
+        )
     for mount in get_handles(carriage, "belt_clamps"):
         clamp = belt_clamp()
         items.append(clamp.align(mount, get_handle(clamp, "mount")).color("Gold"))
@@ -58,12 +66,16 @@ def carriage_assembly(ecc_rot: float = 0) -> list[Solid]:
     # adjustment, as params.XEndstopMount.head_x_min assumes), a captive nut inside
     trigger = get_handle(carriage, "trigger_screw")
     lock_nut_x = trigger[0][3] - metric(3).nut_height
-    items.append(hex_nut(3).align(handle([lock_nut_x, trigger[1][3], trigger[2][3]], [0, 90, 0])))
-    items.append(shcs(3, CARRIAGE.trigger_screw_length).align(shift_handle(trigger, [-metric(3).nut_height, 0, 0])))
+    items.append(HexNut(3).solid().align(handle([lock_nut_x, trigger[1][3], trigger[2][3]], [0, 90, 0])))
+    items.append(
+        SocketHeadScrew(3, CARRIAGE.trigger_screw_length)
+        .solid()
+        .align(shift_handle(trigger, [-metric(3).nut_height, 0, 0]))
+    )
     return items
 
 
 def carriage_fit_check() -> list[Solid]:
     """The carriage assembly on a 240 mm piece of the beam."""
-    beam = vslot_x(240, BEAM.size).translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
+    beam = VSlot(240, BEAM.size).solid().translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
     return [*carriage_assembly(), beam]

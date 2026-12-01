@@ -13,8 +13,8 @@ key rib on the plate face keeps the slide from turning on the rod.
        ▒▒▒▒▒▒▒▒▒   lower arm ──── rod seat──┘     servo wall ┃ servo →
 
 Frame: the head frame of ``params.PenHolder`` (x across, d forward from the carriage face,
-z absolute); :func:`pen_holder_body_head` returns the part there, :func:`pen_holder_body`
-in print orientation.
+z absolute); :func:`pen_holder_body_head` returns the part there; ``PART.print_pose``
+turns it onto the bed.
 
 Hardware:
   1 × Ø6 rod, ``PEN.rod_length`` long, pressed into the arms (a drop of glue if loose)
@@ -200,12 +200,6 @@ def pen_holder_body_head() -> Solid:
     return set_handles(body, rod=ROD, servo=SERVO, horn=HORN, clamp_screws=CLAMP_SCREWS)
 
 
-def pen_holder_body() -> Solid:
-    """The body in print orientation: on its left side (x = −25), lip toward the bed edge."""
-    body = pen_holder_body_head().rotate([0, -90, 0])
-    return body.translate([0, 0, TOOL_PLATE.width / 2])
-
-
 # --- FEM definition (head frame = installed frame; build direction +x) -----------------
 _ROD_BORE_R = TOL.press_dia(PEN.rod_dia) / 2 + 0.3
 _UPPER_Z = (PEN.upper_arm_bottom, PEN.upper_arm_top)
@@ -280,8 +274,9 @@ _STALL = LoadCase(
 PART = PrintedPart(
     name="pen_holder_body",
     description="Pen holder body: plate on the carriage, rod arms and the servo wall",
-    build=pen_holder_body,
-    analysis=pen_holder_body_head,
+    builder=pen_holder_body_head,
+    # on its left side (x = −25), lip toward the bed edge
+    print_pose=handle([0, 0, TOOL_PLATE.width / 2], [0, -90, 0]),
     frame="installed",
     build_direction=(1, 0, 0),
     profile=DEFAULT_PRINT,

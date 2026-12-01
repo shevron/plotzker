@@ -6,7 +6,12 @@ from cadder.testing import bounding_box
 
 from plotzker.params import BRACKET, CLAMP
 from plotzker.parts.belt_clamp import belt_clamp
-from plotzker.parts.gantry_end_bracket import Side, gantry_end_bracket
+from plotzker.parts.gantry_end_bracket import PART_LEFT, PART_RIGHT, Side
+
+
+def gantry_end_bracket(side: Side):
+    """The bracket for one gantry end, as printed (the right one is the mirror image)."""
+    return (PART_LEFT if side is Side.LEFT else PART_RIGHT).print_solid()
 
 
 @pytest.mark.parametrize("side", Side)

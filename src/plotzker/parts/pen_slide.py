@@ -12,7 +12,7 @@ slide's weight (plus the pen) sets the pen pressure; the pin lifts the slot's ce
       ▔▔▔▔▔▔▔▔ back face (touches nothing; 0.6 mm from the plate)  ━━━ thumbscrew bar
 
 Frame: the head frame of ``params.PenHolder``; :func:`pen_slide_head` returns the slide at
-its contact position (pen on the bed, no lift), :func:`pen_slide` in print orientation.
+its contact position (pen on the bed, no lift); ``PART.print_pose`` turns it onto the bed.
 
 Hardware:
   1 × M5×20 ISO 4762 + 1 × M5 nut (pressed into the bar's front face) — pen thumbscrew
@@ -144,11 +144,6 @@ def pen_slide_head() -> Solid:
     return set_handles(slide, thumbscrew=THUMBSCREW, thumbscrew_nut=THUMBSCREW_NUT)
 
 
-def pen_slide() -> Solid:
-    """The slide in print orientation: back face down, V open upward."""
-    return pen_slide_head().rotate([90, 0, 0]).translate([0, 0, -PEN.slide_depth_start])
-
-
 # --- FEM definition (head frame = installed frame; build direction +d) ----------------
 _BLOCK_Z = PEN.yoke_z
 _BLOCK_MID: Vec3 = (PEN.pen_x, PEN.apex_depth + 6, sum(_BLOCK_Z) / 2)
@@ -215,8 +210,8 @@ def _limit(axis: str, direction: Vec3) -> DisplacementLimit:
 PART = PrintedPart(
     name="pen_slide",
     description="Pen slide: sleeves on the rod, V-block for the pen, lug for the servo horn",
-    build=pen_slide,
-    analysis=pen_slide_head,
+    builder=pen_slide_head,
+    print_pose=handle([0, 0, -PEN.slide_depth_start], [90, 0, 0]),  # back face down, V open upward
     frame="installed",
     build_direction=(0, 1, 0),
     profile=DEFAULT_PRINT,

@@ -33,18 +33,18 @@ _PLAIN: dict[str, Part] = {
         Part(
             name="belt_clamp",
             description="Belt clamp cap: clamps a belt end (×4 for Y, ×2 for X)",
-            build=belt_clamp.belt_clamp,
+            builder=belt_clamp.belt_clamp,
         ),
         Part(
             name="loom_anchor",
             description="Loom anchor on the right gantry bracket",
-            build=loom_anchor.loom_anchor,
+            builder=loom_anchor.loom_anchor,
         ),
-        Part(name="loom_rail", description="Loom rail segment (×6)", build=loom_rail.loom_rail),
+        Part(name="loom_rail", description="Loom rail segment (×6)", builder=loom_rail.loom_rail),
         Part(
             name="psu_hood",
             description="PSU terminal hood with the C14 inlet and the XT60 (×1)",
-            build=psu_hood.psu_hood,
+            builder=psu_hood.psu_hood,
         ),
     )
 }

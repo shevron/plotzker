@@ -15,7 +15,7 @@ A low rib under the motor rests on the base and carries its weight.
 
 Frame: designed in the LEFT bracket-local frame (``params.XDrive``), z = 0 on the SCS
 top face (:func:`x_motor_mount_left`). The printed part is the mirror image (it goes
-on the right end): :func:`x_motor_mount`.
+on the right end): ``PART.print_pose``.
 
 Hardware: 4 × M3×10 ISO 4762 (motor); 2 × M5×25 ISO 4762 replacing the rear SCS bolts
 of the right bracket's front row; 20T GT2 pulley on the motor (hub toward the motor, belt center
@@ -29,7 +29,7 @@ held by the front M5 heads and rests on the bracket's base; see :data:`PART`.
 from typing import TYPE_CHECKING
 
 from cadder.geometry import EPS, FN_HOLE, teardrop_y
-from cadder.handles import handle, set_handles
+from cadder.handles import compose, handle, mirror_matrix, set_handles
 from cadder.hardware import NEMA17_SPEC, SCS10UU_SPEC, metric
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, PrintedPart, Support
 from cadder.regions import Box, Cylinder, bond_zone
@@ -115,11 +115,6 @@ def x_motor_mount_left() -> Solid:
     return set_handles(mount, motor=MOTOR, pulley=PULLEY_SPEC, motor_screws=MOTOR_SCREWS)
 
 
-def x_motor_mount() -> Solid:
-    """The printed part (right end) = mirror image, foot on the bed."""
-    return x_motor_mount_left().mirror([1, 0, 0]).translate([0, 0, -FOOT_Z0])
-
-
 # --- FEM definition (left bracket-local frame = installed frame) --------------------
 #: Pulley belt center, and the motor's seat on the plate (the motor presses on the plate's back)
 PULLEY_POINT = (X_DRIVE.motor_x, X_BELT.y, AXIS_Z)
@@ -171,8 +166,9 @@ def _case(name: str, jam: bool) -> LoadCase:
 PART = PrintedPart(
     name="x_motor_mount",
     description="X motor mount: plate for the NEMA17 (designed in the left bracket frame)",
-    build=x_motor_mount,
-    analysis=x_motor_mount_left,
+    builder=x_motor_mount_left,
+    # printed as the right end: the mirror image, foot on the bed
+    print_pose=compose(handle([0, 0, -FOOT_Z0]), mirror_matrix((1, 0, 0))),
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,

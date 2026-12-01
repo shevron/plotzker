@@ -20,7 +20,7 @@ def assert_printable(solid):
 
 @pytest.mark.parametrize("name", PARTS)
 def test_part_is_printable(name):
-    assert_printable(PARTS[name].build())
+    assert_printable(PARTS[name].print_solid())
 
 
 def test_stl_export_writes_every_part(tmp_path):
@@ -36,7 +36,7 @@ def test_stl_export_rejects_unknown_names(tmp_path):
 
 def test_x_carriage_clamp_nuts_each_have_a_pocket_and_a_roof():
     """T3.13: each belt clamp nut fits its own pocket (flat-first) and has plastic above it."""
-    from cadder.hardware import hex_nut, metric
+    from cadder.hardware import HexNut, metric
     from pythonscad import cube
 
     from plotzker.params import CLAMP, TOL, X_BELT
@@ -44,7 +44,7 @@ def test_x_carriage_clamp_nuts_each_have_a_pocket_and_a_roof():
 
     carriage = x_carriage_installed()
     nut_z = X_BELT.back_z - CLAMP.nut_z - TOL.nut_trap_height(3) / 2
-    nut = hex_nut(3).translate([0, 0, -metric(3).nut_height / 2])  # corners along x
+    nut = HexNut(3).solid().translate([0, 0, -metric(3).nut_height / 2])  # corners along x
     for sx in (-1, 1):
         for sy in (-1, 1):
             # rear nut: flat toward the back (corners along x); front nut: flat toward the end

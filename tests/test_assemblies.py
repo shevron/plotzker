@@ -4,7 +4,7 @@ from functools import partial
 
 import pytest
 from cadder.handles import get_handle, get_handles, shift_handle
-from cadder.hardware import shcs, sk10, vslot_x
+from cadder.hardware import Sk10, SocketHeadScrew, VSlot
 from cadder.testing import bounding_box, connected_groups, flatten, touching, volume
 from pythonscad import cube, union
 
@@ -86,7 +86,7 @@ def test_y_drive_clears_the_gantry(position):
     fixed = []
     for x in Y_AXIS.shaft_x:
         fixed.append(y_shaft().translate([x, Y_AXIS.shaft_y0, Y_AXIS.shaft_z]))
-        fixed += [sk10().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
+        fixed += [Sk10().solid().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
     others = union(*flatten(gantry_assembly(gantry_y)), *fixed)
     drive = union(*flatten(y_drive_assembly(gantry_y)))
     assert volume(drive & others) < 2 * 3
@@ -109,7 +109,7 @@ def test_x_endstop_plug_space_is_free():
 
 
 def _sk10_overlap(solid, sk10_y, dx, dy):
-    return volume(solid & sk10().translate([dx, sk10_y + dy, 0]))
+    return volume(solid & Sk10().solid().translate([dx, sk10_y + dy, 0]))
 
 
 @pytest.mark.parametrize(
@@ -128,7 +128,7 @@ def test_sk10_seats_in_the_mount_corner(mount, sk10_y, outward):
     overlap = partial(_sk10_overlap, solid, sk10_y)
 
     assert overlap(0, 0) < 1e-6
-    assert touching(solid, sk10().translate([0, sk10_y, 0]))
+    assert touching(solid, Sk10().solid().translate([0, sk10_y, 0]))
     assert overlap(-0.3, 0) > 0.1, "the outboard wall must locate the SK10"
     assert overlap(0, 0.3 * outward) > 0.1, "the end wall must locate the SK10"
     assert overlap(0.3, 0) < 1e-6, "the inboard side must be open"
@@ -160,7 +160,7 @@ def test_pen_holder_parts_do_not_collide(pen_up, pen_dia):
 @pytest.mark.parametrize("pen_up", [False, True], ids=["pen down", "pen up"])
 def test_pen_holder_clears_the_carriage(pen_up):
     """The tool head hangs on the carriage's face without touching wheels, bolts or beam."""
-    beam = vslot_x(240, BEAM.size).translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
+    beam = VSlot(240, BEAM.size).solid().translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
     carriage = union(*flatten([*carriage_assembly(), beam]))
     assert all(volume(item & carriage) < 0.05 for item in pen_holder_assembly(pen_up))
 
@@ -262,9 +262,11 @@ def test_x_motor_screws_clear_the_mount_bolts():
     """T3.11: the motor's M3 heads and the mount's M5 heads must both fit."""
     mount = x_motor_mount_left()
     bracket = gantry_end_bracket_local(Side.RIGHT)
-    m3 = [shcs(3, 10).align(h) for h in get_handles(mount, "motor_screws")]
+    m3 = [SocketHeadScrew(3, 10).solid().align(h) for h in get_handles(mount, "motor_screws")]
     m5 = [
-        shcs(5, 25).align(shift_handle(h, [0, 0, X_DRIVE.foot_thickness - X_DRIVE.foot_head_recess]))
+        SocketHeadScrew(5, 25)
+        .solid()
+        .align(shift_handle(h, [0, 0, X_DRIVE.foot_thickness - X_DRIVE.foot_head_recess]))
         for h in get_handles(bracket, "block_bolts_rear")
         if h[1][3] < Y_AXIS.scs_pitch / 2
     ]
@@ -374,7 +376,7 @@ def test_x_idler_axle_bolt_and_nut_clear_the_tower_walls(shift):
     """T3.22: the axle bolt's head, its shank's tip and the nut stick out of the slider's arms; over
     the whole travel they touch neither the tower's walls nor anything else of the bracket."""
     from cadder.handles import get_handle, shift_handle
-    from cadder.hardware import hex_nut, shcs
+    from cadder.hardware import HexNut, SocketHeadScrew
 
     from plotzker.params import X_BELT, X_DRIVE, X_IDLER
     from plotzker.parts.idler_slider import x_idler_slider_installed
@@ -382,13 +384,14 @@ def test_x_idler_axle_bolt_and_nut_clear_the_tower_walls(shift):
     dx = shift * X_IDLER.travel / 2
     axle = shift_handle(get_handle(x_idler_slider_installed(), "axle"), [dx, 0, 0])
     nut = (
-        hex_nut(X_IDLER.axle_screw_size)
+        HexNut(X_IDLER.axle_screw_size)
+        .solid()
         .rotate([0, 0, 90])
         .rotate([-90, 0, 0])
         .translate([X_DRIVE.idler_x + dx, X_BELT.y + X_IDLER.nut_seat_y, X_IDLER.axle_z])
     )
     bracket = gantry_end_bracket_local(Side.LEFT)
-    for part in (shcs(X_IDLER.axle_screw_size, 25).align(axle), nut):
+    for part in (SocketHeadScrew(X_IDLER.axle_screw_size, 25).solid().align(axle), nut):
         assert volume(part & bracket) < 1e-3
 
 
@@ -411,7 +414,7 @@ def test_y_idler_slider_rides_free_over_its_whole_travel(side, shift):
         *frame_axes(get_handle(y_idler_mount_installed(side), "board")),
     )
     assert volume(moved & keepout) < 1e-3
-    assert volume(moved & sk10().translate([0, Y_AXIS.sk10_y[0], 0])) < 1e-3
+    assert volume(moved & Sk10().solid().translate([0, Y_AXIS.sk10_y[0], 0])) < 1e-3
 
 
 @pytest.mark.parametrize("side", [Side.LEFT, Side.RIGHT])
@@ -420,7 +423,7 @@ def test_y_idler_axle_bolt_and_nut_clear_the_tower_walls(side, shift):
     """T3.23: the axle bolt's head, its tip and the nut stick out of the slider's arms; over the
     whole travel they touch nothing of the mount."""
     from cadder.handles import get_handle, shift_handle
-    from cadder.hardware import hex_nut, metric, shcs
+    from cadder.hardware import HexNut, SocketHeadScrew, metric
 
     from plotzker.params import Y_DRIVE
     from plotzker.parts.y_idler_mount import idler_for
@@ -430,7 +433,8 @@ def test_y_idler_axle_bolt_and_nut_clear_the_tower_walls(side, shift):
     mount = y_idler_mount_installed(side)
     axle = shift_handle(get_handle(mount, "axle"), [0, dy, 0])
     nut = (
-        hex_nut(idler.axle_screw_size)
+        HexNut(idler.axle_screw_size)
+        .solid()
         .rotate([0, 90 * idler.head_side, 0])
         .translate(
             [
@@ -440,7 +444,7 @@ def test_y_idler_axle_bolt_and_nut_clear_the_tower_walls(side, shift):
             ]
         )
     )
-    for part in (shcs(idler.axle_screw_size, idler.axle_length).align(axle), nut):
+    for part in (SocketHeadScrew(idler.axle_screw_size, idler.axle_length).solid().align(axle), nut):
         assert volume(part & mount) < 1e-3
 
 

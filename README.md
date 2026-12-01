@@ -563,8 +563,9 @@ Structural printed parts are checked by FEM against their planned loads and allo
 
 - **Define the part as a `PrintedPart`** (module-level `PART`, registered in `parts/__init__.py`):
   print profile and material (`materials.DEFAULT_PRINT`, `DEFAULT_MATERIAL`), build direction,
-  print-orientation geometry (`build`) and, for loads stated in the assembly frame, the installed
-  geometry (`analysis`, `frame="installed"`), load cases, supports and displacement limits. Mark every
+  the geometry in its model frame (`builder`) and the `print_pose` that turns it onto the bed,
+  the analysis frame (`frame="installed"` for loads stated in the model frame), load cases,
+  supports and displacement limits. Mark every
   assumed number `assumed` and give its `source`. New assumed values and changed limits are
   decisions: propose them to the user (§7.1).
 - **The author doesn't judge their own design:** ask the **`fem-analyst`** sub-agent

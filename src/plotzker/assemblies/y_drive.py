@@ -7,7 +7,7 @@ Machine frame (``params``). Not printable.
 from typing import TYPE_CHECKING
 
 from cadder.handles import frame_axes, get_handle, get_handles, place_in_frame, shift_handle
-from cadder.hardware import GT2_SPEC, PULLEY_SPEC, gt2_idler, gt2_pulley, hex_nut, metric, nema17, shcs, sk10
+from cadder.hardware import GT2_SPEC, PULLEY_SPEC, Gt2Idler, Gt2Pulley, HexNut, Nema17, Sk10, SocketHeadScrew, metric
 from cadder.types import Matrix
 from pythonscad import cube, mirror, translate
 
@@ -37,9 +37,10 @@ def y_idler_end_local(side: Side = Side.LEFT) -> list[Solid]:
     return [
         mount.color("DarkOrange"),
         y_idler_slider_installed(side).color("Orange"),
-        gt2_idler().align(_at_x(axle, Y_AXIS.belt_x)),
-        shcs(Y_IDLER.axle_screw_size, Y_IDLER.axle_length).align(axle),
-        hex_nut(Y_IDLER.axle_screw_size)
+        Gt2Idler().solid().align(_at_x(axle, Y_AXIS.belt_x)),
+        SocketHeadScrew(Y_IDLER.axle_screw_size, Y_IDLER.axle_length).solid().align(axle),
+        HexNut(Y_IDLER.axle_screw_size)
+        .solid()
         .rotate([0, 90 * head, 0])
         .translate(
             [
@@ -48,8 +49,9 @@ def y_idler_end_local(side: Side = Side.LEFT) -> list[Solid]:
                 Y_IDLER.axle_z,
             ]
         ),
-        shcs(Y_IDLER.screw_size, Y_IDLER.screw_length).align(get_handle(mount, "tension_screw")),
-        hex_nut(Y_IDLER.screw_size)
+        SocketHeadScrew(Y_IDLER.screw_size, Y_IDLER.screw_length).solid().align(get_handle(mount, "tension_screw")),
+        HexNut(Y_IDLER.screw_size)
+        .solid()
         .rotate([-90, 0, 0])
         .translate([Y_AXIS.belt_x, slider_rear_y + TOL.nut_wall, Y_IDLER.screw_z]),
     ]
@@ -60,9 +62,9 @@ def y_motor_end_local() -> list[Solid]:
     mount = y_motor_mount_installed()
     return [
         mount.color("DarkOrange"),
-        nema17().align(get_handle(mount, "motor")),
-        gt2_pulley().align(get_handle(mount, "pulley")),
-        *(shcs(3, 10).align(screw) for screw in get_handles(mount, "motor_screws")),
+        Nema17().solid().align(get_handle(mount, "motor")),
+        Gt2Pulley().solid().align(get_handle(mount, "pulley")),
+        *(SocketHeadScrew(3, 10).solid().align(screw) for screw in get_handles(mount, "motor_screws")),
     ]
 
 
@@ -139,5 +141,5 @@ def y_drive_fit_check(position: float = 0.0) -> list[Solid]:
     items = [cube(list(FRAME.board_size)).translate([0, 0, -board_thickness]).color("BurlyWood", 0.5)]
     for x in Y_AXIS.shaft_x:
         items.append(y_shaft().translate([x, Y_AXIS.shaft_y0, Y_AXIS.shaft_z]))
-        items += [sk10().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
+        items += [Sk10().solid().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
     return [*items, *gantry_assembly(gantry_y), *y_drive_assembly(gantry_y)]

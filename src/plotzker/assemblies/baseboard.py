@@ -11,15 +11,15 @@ from typing import TYPE_CHECKING
 from cadder.geometry import FN_HOLE
 from cadder.hardware import (
     SK10_SPEC,
-    countersunk_screw,
-    hex_nut,
+    CountersunkScrew,
+    HexNut,
+    Sk10,
+    SocketHeadScrew,
+    Spring,
+    TNut,
+    VSlot,
+    Washer,
     metric,
-    shcs,
-    sk10,
-    spring,
-    t_nut,
-    vslot_x,
-    washer,
 )
 from pythonscad import cube, cylinder
 
@@ -68,7 +68,9 @@ def runners() -> list[Solid]:
     items: list[Solid] = []
     for runner_y in BASEBOARD.runner_y:
         items.append(
-            vslot_x(BASEBOARD.runner_length, _RUNNER_SIZE).translate(
+            VSlot(BASEBOARD.runner_length, _RUNNER_SIZE)
+            .solid()
+            .translate(
                 [
                     BASEBOARD.runner_x[0],
                     runner_y - BASEBOARD.runner_width / 2,
@@ -78,14 +80,14 @@ def runners() -> list[Solid]:
         )
         for x in BASEBOARD.runner_screw_x:
             items.append(
-                countersunk_screw(5, BASEBOARD.runner_screw_length, BASEBOARD.runner_screw_head_dia).translate(
-                    [x, runner_y, 0]
-                )
+                CountersunkScrew(5, BASEBOARD.runner_screw_length, BASEBOARD.runner_screw_head_dia)
+                .solid()
+                .translate([x, runner_y, 0])
             )
             items.append(
-                t_nut(5, BASEBOARD.tnut_thickness).translate(
-                    [x, runner_y, -board_thickness - BASEBOARD.slot_lip_thickness]
-                )
+                TNut(5, BASEBOARD.tnut_thickness)
+                .solid()
+                .translate([x, runner_y, -board_thickness - BASEBOARD.slot_lip_thickness])
             )
     return items
 
@@ -98,20 +100,20 @@ def shafts_and_supports() -> list[Solid]:
     for x in Y_AXIS.shaft_x:
         items.append(y_shaft().translate([x, Y_AXIS.shaft_y0, Y_AXIS.shaft_z]))
         for y in Y_AXIS.sk10_y:
-            items.append(sk10().translate([x, y, 0]))
+            items.append(Sk10().solid().translate([x, y, 0]))
             for dx in BASEBOARD.sk10_hole_x:
                 hole_x = x + dx
                 items.append(
-                    shcs(5, BASEBOARD.sk10_bolt_length).translate(
-                        [hole_x, y, SK10_SPEC.base_thickness + screw_m5.washer_thickness]
-                    )
+                    SocketHeadScrew(5, BASEBOARD.sk10_bolt_length)
+                    .solid()
+                    .translate([hole_x, y, SK10_SPEC.base_thickness + screw_m5.washer_thickness])
                 )
-                items.append(washer(5).translate([hole_x, y, SK10_SPEC.base_thickness]))
-                items.append(washer(5).translate([hole_x, y, -board_thickness - screw_m5.washer_thickness]))
+                items.append(Washer(5).solid().translate([hole_x, y, SK10_SPEC.base_thickness]))
+                items.append(Washer(5).solid().translate([hole_x, y, -board_thickness - screw_m5.washer_thickness]))
                 items.append(
-                    hex_nut(5).translate(
-                        [hole_x, y, -board_thickness - screw_m5.washer_thickness - screw_m5.nut_height]
-                    )
+                    HexNut(5)
+                    .solid()
+                    .translate([hole_x, y, -board_thickness - screw_m5.washer_thickness - screw_m5.nut_height])
                 )
     return items
 
@@ -135,11 +137,14 @@ def bed() -> list[Solid]:
     top = gap + FRAME.bed_panel_thickness
     for x, y in BASEBOARD.post_xy:
         items += [
-            shcs(5, BASEBOARD.post_bolt_length).rotate([180, 0, 0]).translate([x, y, BASEBOARD.post_stud_z]),
-            washer(5).translate([x, y, BASEBOARD.post_stud_z]),
-            spring(BASEBOARD.spring_outer_dia, BASEBOARD.spring_id, gap).translate([x, y, 0]),
-            washer(5).translate([x, y, top]),
-            hex_nut(5).translate([x, y, top + screw_m5.washer_thickness]),
+            SocketHeadScrew(5, BASEBOARD.post_bolt_length)
+            .solid()
+            .rotate([180, 0, 0])
+            .translate([x, y, BASEBOARD.post_stud_z]),
+            Washer(5).solid().translate([x, y, BASEBOARD.post_stud_z]),
+            Spring(BASEBOARD.spring_outer_dia, BASEBOARD.spring_id, gap).solid().translate([x, y, 0]),
+            Washer(5).solid().translate([x, y, top]),
+            HexNut(5).solid().translate([x, y, top + screw_m5.washer_thickness]),
         ]
     return items
 

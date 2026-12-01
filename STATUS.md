@@ -205,6 +205,29 @@ Open:
   positions); check that the USB cable can reach it. The spare SKR Mini E3 V3.0 has a nearly
   identical layout (user): compare the two, and if practical let the mount take either.
 
+- ⬜ **T3.38 Assemblies by connected handles, and cadder studio** (D45; plan:
+  [`cadder/docs/rfc/studio.md`](cadder/docs/rfc/studio.md)). cadder work: an object model of
+  parts, assemblies and handles (hardware is parts too; PythonSCAD solids are the geometry
+  underneath), a named assembly tree whose parts are placed by mating handles, the outputs
+  derived from it (PythonSCAD solids, FreeCAD, BOM, checks), and a local web GUI
+  (`cadder studio`) with the design diff in it.
+  - ✅ Phase 1 (2026-12-01): handles with kind, size and symmetry (`cadder.handles.Handle`),
+    `mate()`, the direction convention; standard handles on every `cadder.hardware` model;
+    `cadder.testing.handle_problems` checks handles against the convention. No geometry
+    changed (design diff: all parts and assemblies unchanged). Its storage on solids is
+    replaced in phase 2 (RFC revised 2026-12-01: handles are data on the part).
+  - ✅ Phase 2 (2026-12-01): the object model. `Component` (name, description, handles as
+    data) under `Part` and `Assembly`; every part gives its geometry by `solid()` (built once by
+    `build()` or a `builder`), and `print_pose` turns it onto the bed (`print_solid()`, replacing
+    `MaterialPart.analysis` and the print-orientation functions); `mirrored()`; `PurchasedPart`;
+    hardware is `Hardware` classes (`SocketHeadScrew(5, 42)`, `B608`...) instead of functions;
+    `handle_problems(part)`. plotzker moved over (13 parts, about 80 hardware calls). No part or
+    assembly changed (design diff) and every FEM verdict is still current.
+  - ⬜ Phase 3: the assembly model and solver (fixture project first). Then 4: migrate
+    plotzker's assemblies (and its handles onto its parts); 5: studio, read-only; 6: downloads
+    and `cadder plates`; 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8
+    are done (RFC §7).
+
 ### Phase 4 — Build
 
 - ⬜ **T4.1** Cut the baseboard and bed panel; fit the runners; drill from the T3.7 layout
@@ -294,6 +317,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D42 | **Floating belt idlers:** the idler's slider hangs on its tension screw, which runs along the belt line at the axle's height (no couple, no rail, no play); one slider for all three idlers, printed top down. Replaced the dovetail tensioners, which tilted under belt load | ✅ | `parts/floating_idler.py` |
 | D43 | **Superseded hardware code is kept under `plotzker.legacy`**, outside the current machine: it may import the active code, never the reverse (a test checks it). Kept for possible reuse or a later choice of board at build time | ✅ | `src/plotzker/legacy/` |
 | D44 | **FEM tools without FreeCAD:** gmsh and VTK are Python packages (cadder's `fem` extra); CalculiX is conda-forge's build, installed by `cadder fem-setup` with py-rattler (no conda). A `ccx` of one's own (`CADDER_CCX`, `PATH`) takes precedence; FreeCAD's bundled tools are the last resort. Rejected: pygccx and PyCCX (wrappers that need a `ccx` anyway and duplicate cadder's deck writer; pygccx is GPL), a numpy/scipy solver (correct, but no pip solver on arm64 beats CalculiX), Homebrew's tap (builds from source with gcc) | ✅ | `cadder/docs/fem.md` |
+| D45 | **Assemblies by connected handles, and cadder studio:** cadder's model becomes parts, assemblies and handles (a part composes its geometry and carries its handles as data; hardware is `Part` subclasses; no booleans between parts); assemblies become a named tree; parts and hardware are placed by mating handles (z = the contact face's outward normal, mated faces opposite, overridable per connection), solved as a tree of joints with redundant connections as alignment checks; assembly parameters (joint values, build options) are changeable in a local web GUI, `cadder studio` (FastAPI on uvicorn; Lit, Web Awesome and three.js built with Vite, built files not committed), which also holds the design diff and downloads print-oriented STLs and packed print plates | ✅ | `cadder/docs/rfc/studio.md` |
 
 ---
 

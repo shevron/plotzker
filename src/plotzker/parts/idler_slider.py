@@ -40,7 +40,7 @@ see :data:`PART`. It is checked in the X idler's frame; the Y idlers carry the s
 
 from typing import TYPE_CHECKING
 
-from cadder.handles import handle, set_handles
+from cadder.handles import compose, handle, set_handles
 from cadder.part import PrintedPart
 from cadder.regions import Placement
 from cadder.types import Matrix
@@ -48,7 +48,7 @@ from cadder.types import Matrix
 from plotzker.loads import X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import X_IDLER
-from plotzker.parts.floating_idler import slider_fem, slider_for_print, slider_local
+from plotzker.parts.floating_idler import slider_fem, slider_local
 from plotzker.parts.y_idler_mount import idler_for, to_side_frame
 from plotzker.types import Side
 
@@ -76,16 +76,12 @@ def y_idler_slider_installed(side: Side = Side.LEFT) -> Solid:
     return to_side_frame(slider_local(idler).translate([idler.rear_mid, 0, 0]))
 
 
-def idler_slider() -> Solid:
-    """Print orientation: upside down, the top on the bed."""
-    return slider_for_print(X)
-
-
 PART = PrintedPart(
     name="idler_slider",
     description="Idler slider (×3: X and both Y): floating U-shaped carrier of the idler axle",
-    build=idler_slider,
-    analysis=x_idler_slider_installed,
+    builder=x_idler_slider_installed,
+    # upside down, the top on the bed (as slider_for_print)
+    print_pose=compose(handle([0, 0, X.arm_top], [180, 0, 0]), handle([-X.slider_s0, -X.belt_position, 0])),
     frame="installed",
     build_direction=(0, 0, -1),
     profile=DEFAULT_PRINT,

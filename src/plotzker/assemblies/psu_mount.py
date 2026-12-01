@@ -9,7 +9,7 @@ edge) and moves to ``PSU_MOUNT.origin``. Not printable.
 from typing import TYPE_CHECKING
 
 from cadder.handles import get_handle, get_handles
-from cadder.hardware import countersunk_screw, hex_nut, shcs
+from cadder.hardware import CountersunkScrew, HexNut, SocketHeadScrew
 from pythonscad import cube
 
 from plotzker.hardware import PSU_SPEC, c14_inlet, psu, xt60_female
@@ -33,11 +33,11 @@ def brackets_local() -> list[Solid]:
         bracket = psu_bracket_installed().translate([0, y, 0])
         items.append(bracket.color("SteelBlue"))
         items += [
-            shcs(PSU_SPEC.hole_screw_size, PSU_MOUNT.psu_screw_length).align(h)
+            SocketHeadScrew(PSU_SPEC.hole_screw_size, PSU_MOUNT.psu_screw_length).solid().align(h)
             for h in get_handles(bracket, "psu_screws")
         ]
         items += [
-            countersunk_screw(WOOD_SCREW.dia, WOOD_SCREW.length, WOOD_SCREW.head_dia).align(h)
+            CountersunkScrew(WOOD_SCREW.dia, WOOD_SCREW.length, WOOD_SCREW.head_dia).solid().align(h)
             for h in get_handles(bracket, "wood_screws")
         ]
     return items
@@ -48,11 +48,11 @@ def hood_local() -> list[Solid]:
     hood = psu_hood_installed()
     items: list[Solid] = [hood.color("Orange")]
     items.append(c14_inlet().align(get_handle(hood, "inlet")))
-    items += [shcs(3, 10).align(h) for h in get_handles(hood, "inlet_screws")]
-    items += [hex_nut(3).align(h) for h in get_handles(hood, "inlet_nuts")]
+    items += [SocketHeadScrew(3, 10).solid().align(h) for h in get_handles(hood, "inlet_screws")]
+    items += [HexNut(3).solid().align(h) for h in get_handles(hood, "inlet_nuts")]
     items.append(xt60_female().align(get_handle(hood, "xt60")))
     items += [
-        shcs(PSU_SPEC.hole_screw_size, PSU_MOUNT.hood_screw_length).align(h)
+        SocketHeadScrew(PSU_SPEC.hole_screw_size, PSU_MOUNT.hood_screw_length).solid().align(h)
         for name in ("label_screws", "switch_screws")
         for h in get_handles(hood, name)
     ]

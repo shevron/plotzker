@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from cadder.freecad import Body, Components, FreeCadAssembly, Joint
 from cadder.handles import get_handles
-from cadder.hardware import vslot_x
+from cadder.hardware import VSlot
 from pythonscad import translate
 
 from plotzker import params
@@ -177,10 +177,10 @@ def _y_drive_parts(components: Components, gantry_y: float) -> None:
 def _gantry_parts(components: Components, gantry_y: float) -> None:
     """Both gantry ends, the beam, and the X belt's upper run."""
     left_x, right_x = Y_AXIS.shaft_x
-    n_front = len(get_handles(gantry_end_bracket.gantry_end_bracket(Side.LEFT), "block_bolts_front"))
-    n_rear = len(get_handles(gantry_end_bracket.gantry_end_bracket(Side.LEFT), "block_bolts_rear"))
-    n_beam = len(get_handles(gantry_end_bracket.gantry_end_bracket(Side.LEFT), "beam_bolts"))
-    n_clamps = len(get_handles(gantry_end_bracket.gantry_end_bracket(Side.LEFT), "belt_clamps"))
+    n_front = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "block_bolts_front"))
+    n_rear = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "block_bolts_rear"))
+    n_beam = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "beam_bolts"))
+    n_clamps = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "belt_clamps"))
 
     for side, label, shaft_x, mirrored, n_drive in (
         (Side.LEFT, "L", left_x, False, 8),
@@ -239,8 +239,10 @@ def _gantry_parts(components: Components, gantry_y: float) -> None:
 
     belt = _x_belt_return(gantry_y)
     components.add("x_belt_upper", belt, "gantry", DARK)
-    beam = vslot_x(BEAM.length, BEAM.size).translate(
-        [left_x + BEAM.end_offset, gantry_y - BEAM.depth / 2, BEAM.bottom_z]
+    beam = (
+        VSlot(BEAM.length, BEAM.size)
+        .solid()
+        .translate([left_x + BEAM.end_offset, gantry_y - BEAM.depth / 2, BEAM.bottom_z])
     )
     components.add("gantry_beam", beam, "gantry", ALU)
 

@@ -20,7 +20,7 @@ The PSU hangs from the board, clear of the table, with its fan face out in free 
 
 Frame: the PSU frame (``hardware/psu.py``), the bracket centered on y = 0; place it on a hole
 line with ``translate([0, y, 0])``. :func:`psu_bracket_installed` returns it there;
-:func:`psu_bracket` in print orientation (lying on its side).
+``PART.print_pose`` turns it onto the bed (lying on its side).
 
 Hardware per bracket:
   2 × M4×15 ISO 4762 into the PSU's bottom face (they enter the case 4.4 mm; fit them before
@@ -119,11 +119,6 @@ def psu_bracket_installed() -> Solid:
     return set_handles(body, **_handles())
 
 
-def psu_bracket() -> Solid:
-    """The bracket in print orientation: on its side, the L flat on the bed."""
-    return psu_bracket_installed().rotate([90, 0, 0]).translate([0, 0, PSU_MOUNT.bracket_width / 2])
-
-
 # --- FEM (PSU frame, bracket at y = 0)
 
 _M = PSU_MOUNT
@@ -171,8 +166,8 @@ def _hang(down: float, out: float) -> tuple[FemForce | Moment, ...]:
 PART = PrintedPart(
     name="psu_bracket",
     description="PSU bracket: hangs the supply beside the board's right edge (×2)",
-    build=psu_bracket,
-    analysis=psu_bracket_installed,
+    builder=psu_bracket_installed,
+    print_pose=handle([0, 0, PSU_MOUNT.bracket_width / 2], [90, 0, 0]),  # on its side, the L flat on the bed
     frame="installed",
     build_direction=(0, 1, 0),
     profile=DEFAULT_PRINT,

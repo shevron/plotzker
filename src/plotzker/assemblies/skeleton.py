@@ -7,7 +7,7 @@ is ``machine.py`` (T3.7). Not printable.
 
 from typing import TYPE_CHECKING
 
-from cadder.hardware import sk10
+from cadder.hardware import Sk10
 from pythonscad import cube, translate
 
 from plotzker.assemblies.carriage import carriage_assembly
@@ -53,7 +53,7 @@ def skeleton(gantry_position: float = 0.5, carriage_position: float = 0.5) -> li
     items = [cube(list(FRAME.board_size)).translate([0, 0, -board_thickness]).color("BurlyWood", 0.5)]
     for x in Y_AXIS.shaft_x:
         items.append(y_shaft().translate([x, Y_AXIS.shaft_y0, Y_AXIS.shaft_z]))
-        items += [sk10().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
+        items += [Sk10().solid().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
     # bed panel, steel sheet, thickest-media envelope (centered on the board)
     bed_origin = [*FRAME.bed_origin, 0]
     items.append(

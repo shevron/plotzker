@@ -121,12 +121,17 @@ software-driven CAD projects. Setup and commands are in README §6.
 - **Design rules** live in `params.design_checks()` (`(ok, message)` pairs);
   `check_design()` raises `cadder.checks.DesignError`. Add a rule whenever a new
   constraint appears (clearance, travel, fit).
-- One printable part per module in `parts/`, exposing a function that returns the part
-  in its **print orientation** (flat face on z = 0), plus `*_installed()` / `*_left()`
-  helpers when the part is designed in another frame. Register every part in
-  `parts.PARTS` (name = STL file name): a `cadder.part.PrintedPart` once it has a print
-  profile, material and FEM data (README §7.6), a plain `Part` until then. A non-printed part of
-  a known material (a plate, a purchased part in a check) is a `MaterialPart`.
+- One printable part per module in `parts/`, with a function that builds it in the frame it
+  is designed in (its model frame: `*_installed()`, `*_left()`, or the print frame itself).
+  Register every part in `parts.PARTS` (name = STL file name) with that function as its
+  `builder` and, when the model frame isn't the print bed, a `print_pose` that turns it there
+  (flat face on z = 0); `part.solid()` is the model, `part.print_solid()` the STL. Use a
+  `cadder.part.PrintedPart` once it has a print profile, material and FEM data (README §7.6), a
+  plain `Part` until then. A non-printed part of a known material (a plate, a purchased part in a
+  check) is a `MaterialPart`; a bought part is a `PurchasedPart`.
+- Hardware is parts: `cadder.hardware` classes (`SocketHeadScrew(5, 20).solid()`), never
+  functions returning bare solids. Code works with parts and reaches solids through
+  `part.solid()`; don't set attributes on a part's solid (it is cached).
 - Assemblies in `assemblies/` return lists of colored solids (parts + hardware models)
   for fit checks; register them in `assemblies.ASSEMBLIES` as `cadder.assembly.Assembly`
   objects. The FreeCAD assembly (rigid bodies and joints) is defined in
@@ -137,9 +142,12 @@ software-driven CAD projects. Setup and commands are in README §6.
   - Sliding fit +0.2 mm; press fit −0.1 to 0 mm
   - Nut traps: across-flats + 0.3 mm
   - Minimum wall: 1.6 mm (4 perimeters at 0.4 mm nozzle)
-- **Handles:** a part that hardware or other parts attach to exposes named handles
-  (`cadder.handles.set_handles` / `get_handle`) and assemblies place things with `.align(handle)`
-  rather than repeating the part's coordinates (D28).
+- **Handles:** a part that hardware or other parts attach to exposes named handles, and
+  assemblies place things by them (`.align(handle)`, `mate_placement`) rather than repeating the
+  part's coordinates (D28). New handles are declared on the part (`Part(handles=...)`, as
+  `cadder.handles.Handle`: kind, size, symmetry) and follow the convention of D45 (z = the
+  contact face's outward normal); `cadder.testing.handle_problems(part)` checks them. Handles
+  still set on solids (`set_handles` / `get_handle`) move onto their parts with T3.38.
 - **Nut slots pressed in from an edge** (a nut slid in sideways): use
   `cadder.printing.nut_slot(size, reach, axis, entrance, tol=TOL)`. The nut goes in **flat-first** (a flat faces the pressing
   direction, so a thumb pushes straight onto it instead of rotating a pointy nut), and the
@@ -177,7 +185,7 @@ beam = linear_extrude(profile, height=520)
 - Every shape is imported **filled**; strokes and colors are ignored and separate
   shapes are unioned. Make holes sub-paths of one `<path>` with `fill-rule="evenodd"`
   (Inkscape: *Path → Combine*). Convert text and clones to paths.
-- A profile used at several lengths is loaded directly (`vslot_x(length, size)` picks
+- A profile used at several lengths is loaded directly (`VSlot(length, size)` picks
   the 2020 or 2040 sketch). A part with fixed 3D dimensions gets a module with the same
   name as its sketch (`foo.svg` + `foo.py`) that extrudes it.
 - The sketches can be edited in Inkscape or as text; note the dimensions in a comment at

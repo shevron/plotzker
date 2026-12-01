@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from cadder.geometry import FN
 from cadder.handles import get_handle, get_handles, shift_handle
-from cadder.hardware import FT90M_SPEC, hex_nut, servo_ft90m, servo_horn, shcs, vslot_x
+from cadder.hardware import FT90M_SPEC, HexNut, ServoFt90m, ServoHorn, SocketHeadScrew, VSlot
 from pythonscad import cylinder
 
 from plotzker.assemblies.carriage import carriage_assembly
@@ -35,8 +35,8 @@ def pen_holder_items(pen_up: bool = False, pen_dia: float = 10.0) -> dict[str, S
         "body": body.color("SteelBlue"),
         "slide": slide.color("Orange"),
         "rod": cylinder(d=PEN.rod_dia, h=PEN.rod_length, fn=32).align(get_handle(body, "rod")).color("Silver"),
-        "servo": servo_ft90m().align(get_handle(body, "servo")),
-        "horn": servo_horn().rotate([0, 0, -angle]).align(horn),
+        "servo": ServoFt90m().solid().align(get_handle(body, "servo")),
+        "horn": ServoHorn().solid().rotate([0, 0, -angle]).align(horn),
         "pin": cylinder(d=PEN.pin_dia, h=PEN.pin_reach + FT90M_SPEC.horn_thickness, fn=16)
         .rotate([-90, 0, 0])
         .translate(
@@ -49,7 +49,7 @@ def pen_holder_items(pen_up: bool = False, pen_dia: float = 10.0) -> dict[str, S
         .color("DimGray"),
     }
     for i, screw in enumerate(get_handles(body, "clamp_screws")):
-        items[f"clamp_screw_{i}"] = shcs(3, 10).align(screw)
+        items[f"clamp_screw_{i}"] = SocketHeadScrew(3, 10).solid().align(screw)
     pen_front = PEN.pen_axis_depth(pen_dia) + pen_dia / 2
     thumbscrew = get_handle(slide, "thumbscrew")
     items["pen"] = (
@@ -57,10 +57,12 @@ def pen_holder_items(pen_up: bool = False, pen_dia: float = 10.0) -> dict[str, S
         .translate([PEN.pen_x, PEN.pen_axis_depth(pen_dia), FRAME.bed_top_z + lift])
         .color("Crimson")
     )
-    items["thumbscrew"] = shcs(5, PEN.clamp_screw_length).align(
-        shift_handle(thumbscrew, [0, pen_front + PEN.clamp_screw_length - thumbscrew[1][3], 0])
+    items["thumbscrew"] = (
+        SocketHeadScrew(5, PEN.clamp_screw_length)
+        .solid()
+        .align(shift_handle(thumbscrew, [0, pen_front + PEN.clamp_screw_length - thumbscrew[1][3], 0]))
     )
-    items["thumbscrew_nut"] = hex_nut(5).align(get_handle(slide, "thumbscrew_nut"))
+    items["thumbscrew_nut"] = HexNut(5).solid().align(get_handle(slide, "thumbscrew_nut"))
     return items
 
 
@@ -74,7 +76,7 @@ def pen_holder_assembly(pen_up: bool = False, pen_dia: float = 10.0) -> list[Sol
 
 def pen_holder_fit_check() -> list[Solid]:
     """The carriage with its pen holder on a piece of the beam, pen up."""
-    beam = vslot_x(240, BEAM.size).translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
+    beam = VSlot(240, BEAM.size).solid().translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
     return [*carriage_assembly(), beam, *pen_holder_assembly(pen_up=True)]
 
 

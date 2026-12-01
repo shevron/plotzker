@@ -39,7 +39,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cadder.geometry import FN_HOLE
-from cadder.handles import frame_handle, handle, set_handles
+from cadder.handles import frame_handle, handle, mirror_matrix, set_handles
 from cadder.part import PrintedPart, Support
 from cadder.regions import Box, Cylinder, Placement, bond_zone
 from cadder.types import Matrix
@@ -149,12 +149,6 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
     return set_handles(mount, axle=axle_handle(side), tension_screw=TENSION_SCREW, board=board)
 
 
-def y_idler_mount(side: Side = Side.LEFT) -> Solid:
-    """The mount for one side, in print orientation (the right one is mirrored)."""
-    mount = y_idler_mount_installed(side)
-    return mount.mirror([1, 0, 0]) if side is Side.RIGHT else mount
-
-
 # --- FEM definition (left mount, left side frame = print frame) -----------------------
 PLACEMENT = Placement(1, (Y_AXIS.belt_x, Y_DRIVE.idler_block_y, 0.0))  #: the tensioner frame
 _FOOT_X = (Y_DRIVE.idler_foot_x0, Y_DRIVE.idler_foot_x1)
@@ -183,8 +177,7 @@ BOND_ZONES = [bond_zone((_SCREW_X, y, 0.0)) for y in _SCREW_YS]
 PART_LEFT = PrintedPart(
     name="y_idler_mount_left",
     description="Y idler mount (left): foot on the baseboard with the floating idler's tower",
-    build=lambda: y_idler_mount(Side.LEFT),
-    analysis=y_idler_mount_installed,
+    builder=y_idler_mount_installed,
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,
@@ -212,8 +205,8 @@ PART_LEFT = PrintedPart(
 PART_RIGHT = PrintedPart(
     name="y_idler_mount_right",
     description="Y idler mount (right): foot on the baseboard (other-hand endstop tower)",
-    build=lambda: y_idler_mount(Side.RIGHT),
-    analysis=lambda: y_idler_mount_installed(Side.RIGHT),
+    builder=lambda: y_idler_mount_installed(Side.RIGHT),
+    print_pose=mirror_matrix((1, 0, 0)),  # printed as the mirror image
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,

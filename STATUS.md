@@ -198,6 +198,12 @@ Open:
   A gmsh error that leaves no volume mesh now falls through to the next meshing setting (pip's
   gmsh needs it on `psu_bracket`'s fine mesh, where FreeCAD's build did not); `psu_bracket
   --viz` works again.
+- ✅ **T3.39 Renders work again** (2026-12-01): since numpy came into `cadder.regions` (T3.37)
+  every render was an empty image. The PythonSCAD app ran the project's code in its own Python,
+  and being signed with the hardened runtime it can't load the venv's numpy ("different Team
+  IDs"). `render` now builds the geometry in the venv and gives the app an OpenSCAD CSG file, so
+  the project's code may use any native extension. Images are the same as before (`x_carriage`
+  byte for byte). `preview.py` still runs the project inside the app and fails the same way (follow-up).
 - ⬜ **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom
   run, the PSU's XT60 position (D38) and `BASEBOARD.controller_center` were designed around the

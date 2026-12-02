@@ -5,10 +5,10 @@ detailed decisions, inventory, key numbers, as-built design notes and ideas. Goa
 requirements, the high-level design and the coding standards are in
 [`README.md`](README.md); references like "README §3.2" point there.
 
-> **Status** (2026-11-27): the **X axis is built and works** on the bench (Creality V4.2.2,
+> **Status** (2026-12-02): the **X axis is built and works** on the bench (Creality V4.2.2,
 > D41): all printed X parts are tested, it homes and travels (T2.7). The pen servo runs from the
 > board's 5 V (T2.4). The rest of the mechanical
-> CAD for v1 is designed; open are the X cable (T3.8), the PSU hood and brackets (T3.31) and a
+> CAD for v1 is designed; open are the X cable (T3.8), the PSU hood (now with a flanged XT60E-F, ready to reprint) and brackets (T3.31) and a
 > controller mount for the new board (T3.32). The Y drive parts and the pen holder are not yet
 > test-printed and checked.
 >
@@ -165,14 +165,20 @@ Open:
   `parts/psu_hood.py`, `hardware/psu.py`, `assemblies/psu_mount.py`, `params.PSU_MOUNT`.
   - ✅ Hood redesigned after the first print; the XT60 press fit is approved on test pieces
     (7.4 mm proud).
+  - ✅ (2026-12-02) The hood takes an **XT60E-F** (flanged female) instead of the press-fitted
+    XT60H-F: flange on the board-side wall's outer face (long side across the hood's depth),
+    body through a cutout in the plain 2 mm wall, 2 × M3×8 countersunk (supplied) into plain
+    nuts on the wall's inner face (no nut traps: they are inside the hood). Each nut needs a
+    flat toward the body (0.25 clearance). The cutout is not keyed: mind the polarity when
+    wiring. Flange, hole spacing and body measured; the countersink and solder cups *assumed*.
   - ✅ FEM of `psu_bracket`: **accepted by the user, print as is.** Agreed limits: 0.5 mm under
     the PSU's weight, 1 mm if leant on. Last result: weight 0.18 mm, leant on 0.71 mm, official
     verdict INCONCLUSIVE (mesh convergence 5.8 % vs 5 %), abuse strength 0.93–1.09 at the flange
     fillet. If more margin is wanted: flange 9 → 11 mm with 4 × 30 screws. `fem --viz` crashed
     on this part (KeyError in cadder's FEM visualization).
   - ⬜ Reprint the hood: fit on the case (0 clearance; −0.05 if loose), the 48 mm inlet bridge,
-    wire room behind the XT60 and inlet (hot glue behind the XT60 only if plugging in pushes it
-    back).
+    the XT60E-F's cutout and holes (the lower hole has a flat top), wire room behind the XT60
+    and inlet.
   - ⬜ Test-print a bracket.
   - ⬜ Ease the baseboard's lower right edge 1 mm × 45° at the brackets (y 340–368 and 490–518)
     for their corner fillet.
@@ -266,8 +272,8 @@ Open:
     old ones' exact mirror images, the renders and FEM are unchanged. The PSU mount
     (`psu_mount_unit`, `psu_mount`): the PSU (`plotzker.hardware.PSU`, with the inlet and XT60 as
     parts too) grounded in the machine frame; the brackets on its bottom holes and the hood on
-    its side holes (both checked), the inlet on the hood (checked), the XT60's collar on the
-    lip, and all screws and nuts in their seats; the hood is now a `Part` with a print pose.
+    its side holes (both checked), the inlet on the hood (checked), the XT60E-F's flange on
+    the wall (second hole checked), and all screws and nuts in their seats; the hood is now a `Part` with a print pose.
     The baseboard (`baseboard.BASEBOARD_UNIT`): the board (a `Part` with the drilling
     layout's holes as handles, no STL) grounded; runners on their seats under the board with
     their countersunk screws and T-nuts; each SK10 on its two holes (the second checked), bolts,
@@ -440,7 +446,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D35 | The left bracket's base extends outboard under the X idler (shelf, now carrying the D42 tower) instead of leaving it overhanging | ✅ | `BRACKET.shelf_x` |
 | D36 | **CAD split into `cadder` (generic framework) and `plotzker` (the plotter)**; one repo for now, cadder moves out later. cadder never imports a project; firmware stays in plotzker. Candidates to move with cadder: `CODING_STANDARDS.md`, the generic half of README §7, the `fem-analyst` agent, generic Makefile targets | ✅ | README §5, `cadder/README.md` |
 | D37 | **v1 pen holder:** pen slide in two printed sleeves on one Ø6 rod (LM6UU later), key rib against rotation, FT90M servo with a pin in a slot (the slot's clearance is the float), 90° V-block with an M5 thumbscrew. Rejected: flexure/four-bar, plastic dovetail. Alternate if the sleeves stick: 625-bearing rollers | ✅ | §6 |
-| D38 | **PSU mount:** PSU on edge beside the board's right edge on two printed L brackets, fan face out, label wall up, terminal end to the front, clear of the table; printed hood with the fused, switched C14 inlet and the female XT60 (male on the controller lead); no internal partition (mains separation rests on insulation); opens only with a tool. XT60 position to recheck in T3.32 | 🟡 | README §3.6 |
+| D38 | **PSU mount:** PSU on edge beside the board's right edge on two printed L brackets, fan face out, label wall up, terminal end to the front, clear of the table; printed hood with the fused, switched C14 inlet and the flanged female XT60E-F, screwed on (male on the controller lead); no internal partition (mains separation rests on insulation); opens only with a tool. XT60 position to recheck in T3.32 | 🟡 | README §3.6 |
 | D39 | **Measure with the caliper, not from photos** (photos only for flat hole patterns) | ✅ | README §7.7 |
 | D40 | **Licensing:** CC BY-SA 4.0 for the plotter's designs and documentation, LGPL-3.0-or-later for software (all of `cadder/` included); no source headers | ✅ | README §8 |
 | D41 | **Controller: Creality V4.2.2 instead of the ZRIB v5.8**, which failed on the bench. Given up: spare drivers and endstop inputs (pen changer), swappable drivers. Last ZRIB state: git tag `pre-creality-board` | ✅ | `docs/controller.md` |
@@ -478,7 +484,7 @@ Parts listed here are ones we specifically plan around. Dimensions are in
 | Zonestar ZRIB v5.8 (set aside, D41) | 1 | Failed; don't power from 24 V | — |
 | BigTreeTech TFT35-E3 | 1 | Touch screen and SD/USB G-code sender; not a motion controller | Hardware version |
 | Power supply | 1 | Cheng Liang P360W24V, 24 V 15 A, 215 × 113 × 50 mm, 770 g with the inlet | — |
-| C14 inlet (fused, switched), XT60H-F | 1 each | For the PSU hood | See T3.31 |
+| C14 inlet (fused, switched), XT60E-F (with 2 × M3 screws and nuts) | 1 each | For the PSU hood | See T3.31; an XT60H-F is spare |
 | Endstop switch boards | ≥ 3 | Creality-type, 20 × 20.3 mm | Click point, lever length |
 | Wood screws | many | 4 × 25 mm countersunk (the shortest on hand) | Head diameter (*assumed* 8 mm) |
 | M5 hardware for the baseboard | to buy | 12 × M5×30 countersunk + 12 drop-in T-nuts (runners); 8 × M5×35 + nuts + washers (SK10s); 4 × M5×45 + washers, nuts, springs Ø9 × 12 (bed posts) | T-nut thickness and slot lip |

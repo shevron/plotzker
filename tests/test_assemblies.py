@@ -170,19 +170,14 @@ def test_pen_holder_clears_the_carriage(pen_up):
     assert all(volume(item & carriage) < 0.05 for item in pen_holder_assembly(pen_up))
 
 
-#: the XT60 is a press fit in the hood: this much of it overlaps the window and pocket
-XT60_PRESS_MM3 = 15
-
-
 def test_psu_mount_parts_do_not_collide():
     """PSU, brackets, hood, inlet, XT60 and screws clear each other (the screws sit in the
-    PSU's holes), except the XT60's press fit in the hood."""
+    PSU's holes)."""
     model = PSU_MOUNT_UNIT.model()
     items = [(item.path, item.part.solid().align(item.placement)) for item in model.walk()]
     for i, (name_a, a) in enumerate(items):
         for name_b, b in items[i + 1 :]:
-            limit = XT60_PRESS_MM3 if {name_a, name_b} == {"hood", "xt60"} else 0.05
-            assert volume(a & b) < limit, (name_a, name_b)
+            assert volume(a & b) < 0.05, (name_a, name_b)
 
 
 def test_baseboard_unit_holds_together():
@@ -210,16 +205,13 @@ def test_psu_mount_clears_the_board_runners_and_loom():
         assert volume(item & others) < 0.05
 
 
-def test_xt60_stops_on_the_lip_and_goes_in_one_way_only():
-    """Seated, the XT60 clears the hood; pulled out (-z, as when unplugging) its collar meets
-    the lip; turned over (180° about its axis) its square corners meet the keyed window."""
+def test_xt60_flange_lies_on_the_wall():
+    """Seated, the XT60E-F clears the hood (body through the cutout, flange on the wall's outer
+    face); pushed 0.3 further in, its flange meets the wall."""
     hood = psu_hood.PART.solid()
-    seat, collar = psu_hood.PART.handle("xt60"), XT60_FEMALE.handle("collar")
-    plug = mate(XT60_FEMALE.solid(), collar, seat)
-    press = volume(plug & hood)
-    assert press < XT60_PRESS_MM3  # only the press fit's interference
-    assert volume(plug.translate([0, 0, -0.5]) & hood) > press + 1
-    assert volume(mate(XT60_FEMALE.solid(), collar, seat, angle=180) & hood) > press + 2
+    plug = mate(XT60_FEMALE.solid(), XT60_FEMALE.handle("holes", 0), psu_hood.PART.handle("xt60_holes", 0))
+    assert volume(plug & hood) < 0.05
+    assert volume(plug.translate([0, 0, 0.3]) & hood) > 10
 
 
 # --- the whole machine (T3.7)

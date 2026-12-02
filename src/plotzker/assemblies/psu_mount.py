@@ -16,7 +16,7 @@ from cadder.hardware import CountersunkScrew, HexNut, SocketHeadScrew
 from cadder.part import PurchasedPart
 from pythonscad import cube
 
-from plotzker.hardware import C14_INLET, C14_INLET_SPEC, PSU, PSU_SPEC, XT60_FEMALE
+from plotzker.hardware import C14_INLET, C14_INLET_SPEC, PSU, PSU_SPEC, XT60_FEMALE, XT60_SPEC
 from plotzker.params import FRAME, PSU_MOUNT, WOOD_SCREW
 from plotzker.parts import psu_bracket, psu_hood
 
@@ -64,7 +64,17 @@ def _define_psu_mount(asm: AssemblyBuilder) -> None:
     for k, seat in enumerate(inlet.handles("screw_seats")):
         screw = SocketHeadScrew(C14_INLET_SPEC.hole_screw_size, 10)
         asm.fasten(screw, seat, thread=nuts, name=f"inlet_screw_{k}")
-    asm.add(XT60_FEMALE, name="xt60").connect("collar", hood.handle("xt60"))
+    xt60 = asm.add(XT60_FEMALE, name="xt60")
+    xt60.connect(xt60.handle("holes", 0), hood.handle("xt60_holes", 0))
+    xt60.connect(xt60.handle("holes", 1), hood.handle("xt60_holes", 1), check=True)
+    xt60_nuts = []
+    for k, seat in enumerate(hood.handles("xt60_nuts")):  # on the wall's inner face
+        nut = asm.add(HexNut(XT60_SPEC.hole_screw_size), name=f"xt60_nut_{k}")
+        nut.connect("bottom", seat)
+        xt60_nuts.append(nut.handle("bottom"))  # the screw enters it from the wall
+    for k, sink in enumerate(xt60.handles("countersinks")):
+        cs_screw = CountersunkScrew(XT60_SPEC.hole_screw_size, PSU_MOUNT.xt60_screw_length, XT60_SPEC.countersink_dia)
+        asm.fasten(cs_screw, sink, thread=xt60_nuts, name=f"xt60_screw_{k}")
     case_holes = (*supply.handles("label_holes"), *supply.handles("switch_holes"))
     for k, seat in enumerate((*hood.handles("label_screws"), *hood.handles("switch_screws"))):
         screw = SocketHeadScrew(PSU_SPEC.hole_screw_size, PSU_MOUNT.hood_screw_length)

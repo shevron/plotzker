@@ -181,7 +181,26 @@ Measured by the user (T3.31). Model: `C14_INLET_SPEC` in `src/plotzker/hardware/
 | Screw holes | **2 × Ø4**, **40 apart**, at the flange's points (across the body's short side): M3 screws |
 | Fuse | fit a T3.15 A slow-blow (the PSU draws under 2 A at 230 V) |
 
-### XT60H-F (female DC connector, PSU side)
+### XT60E-F (flanged female DC connector, PSU side)
+
+Amass XT60E-F: an XT60 female with a flange, screwed onto the face of a panel with its body
+through a cutout. It came with 2 × M3×8 countersunk screws and nuts (Amass's manual says
+2.5 mm; ours are M3, user): the flange's holes are countersunk. The Amass drawings found give no
+dimensions for it.
+
+| Item | Value | Source |
+|------|-------|--------|
+| Flange | **34.2 × 15.8**, **3.1** thick | measured (user) |
+| Screw holes | 2, on the flange's long axis, **25 apart** | measured (user) |
+| Hole and countersink | Ø3.2, 90° countersink Ø6.0 on the front | *assumed* |
+| Body behind the flange (= panel cutout) | **19.0 × 11.6**, **12.2** long | measured (user) |
+| Solder cups behind the body | 15.5 × 7.0, 5 long | *assumed* |
+| Mating face | flush with the flange's front | *assumed* |
+| Supplied screws | **M3×8 countersunk** (any M3 countersunk will do) | user |
+
+Model: `XT60_SPEC` in `src/plotzker/hardware/psu.py`.
+
+### XT60H-F (female DC connector; replaced by the XT60E-F, kept for reference)
 
 Amass XT60H-F. Cross-sections **measured by the user** (caliper); lengths and the rim from
 photos measured by the `photo-metrologist` (`photos/xt60/report.md`, git-ignored) and the Amass
@@ -194,4 +213,4 @@ drawing. Distances are from the mating face toward the wires; width = long side.
 | Rim (flange) | 11.8 to 12.6 | **16.4 × 9.2** | Amass drawing |
 | Black cap | 13.5 to **23.4** | 15.6 × 6.5 (±1) | *photo* |
 
-Model: `XT60_SPEC` in `src/plotzker/hardware/psu.py`.
+No longer modeled (the hood took a press-fitted XT60H-F until 2026-12-02).

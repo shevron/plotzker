@@ -12,11 +12,12 @@ that rests on the insulated fork lugs, push-on sleeves and wire insulation.
 
 The C14 inlet (fuse, lighted switch) sits in the outer wall, facing out from the machine, its
 long side across the case, clear of the XT60 behind it; its flange reaches onto the fan-side
-sleeve. The XT60H-F female sits low in the board-side wall, below the board's underside, so its
-plug and cable run under the board straight to the controller. It is pushed in from inside the open
-hood, chamfered side toward the PSU (the window is keyed), until its collar stops on a 0.8 lip;
-its front section then stands 7.4 out (measured). It is a press fit in the window and pocket,
-tuned on test pieces; add a drop of hot glue behind it if plugging in pushes it back.
+sleeve. The XT60E-F (flanged female) sits low on the board-side wall, below the board's
+underside, so its plug and cable run under the board straight to the controller. Its flange
+lies on the wall's outer face, long side across the hood's depth, its body through a cutout;
+two countersunk M3 screws through the flange and the wall take plain nuts on the wall's inner
+face (a flat of each nut toward the body: it clears by only 0.25). The cutout is not keyed:
+mind the polarity when wiring it.
 
   section in front of the PSU (PSU frame: x down the PSU from the label wall, z out of the
   bottom face; the board is to the left)
@@ -26,7 +27,7 @@ tuned on test pieces; add a drop of hot glue behind it if plugging in pushes it 
      │                            │
      │                     ┌──────┤
      │                     │inlet ▶   (switch faces out)
-     ◀ XT60                └──────┤
+    ▕◀ XT60E-F             └──────┤
      └────────────────────────────┘ x = 115 (switch wall, down)
 
 Frame: the PSU frame (``hardware/psu.py``). :func:`psu_hood_installed` returns the hood there;
@@ -37,13 +38,12 @@ Hardware:
       2 in the switch wall
   1 × C14 inlet with fuse and switch; 2 × M3×10 ISO 4762 + 2 × M3 nuts (pressed into the
       bosses from inside)
-  1 × XT60 female (pushed through the board-side wall from inside)
-
-Fit: print the XT60 test piece first when changing the fit (``params.PSU_MOUNT.xt60_*``).
+  1 × XT60E-F female; 2 × M3×8 countersunk (supplied with it) + 2 × M3 nuts inside the wall
 
 Print: default profile (``profiles/default.toml``); front wall down; no supports: the walls
-are vertical, the XT60 sleeve has a 45° underside; the only bridges are the inlet cutout's top
-edge (48 mm), the XT60 pocket's (10 mm) and the teardrop holes.
+are vertical; the only bridges are the inlet cutout's top edge (48 mm), the XT60 cutout's
+(~12 mm), the teardrop holes and the lower XT60 hole's flat top (its point would leave 0.3 of
+wall under the cutout).
 
 FEM: not structural (the brackets carry the supply; the hood only covers its terminal end).
 """
@@ -54,9 +54,9 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, box, teardrop
 from cadder.handles import Handle, face_handle, handle
 from cadder.part import PrintedPart
-from pythonscad import circle, cylinder, hull, linear_extrude, polygon, square, union
+from pythonscad import cylinder, linear_extrude, union
 
-from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC
+from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC, XT60_SPEC
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import PSU_MOUNT, TOL
 
@@ -82,41 +82,12 @@ def _inlet_holes() -> list[tuple[float, float]]:
     return [(PSU_MOUNT.inlet_x + long, PSU_MOUNT.inlet_y + short) for long, short in C14_INLET_SPEC.hole_xy]
 
 
-def _xt60_window(z0: float, z1: float) -> Solid:
-    """The lip's window: the front section's outline, its +y corners chamfered (the key); the
-    top (+y, up in the print) raised by the sag relief."""
-    size_x, size_y = PSU_MOUNT.xt60_window
-    k = PSU_MOUNT.xt60_key
-    top = size_y / 2 + PSU_MOUNT.xt60_window_relief
-    outline = polygon(
-        [
-            [-size_x / 2, -size_y / 2],
-            [size_x / 2, -size_y / 2],
-            [size_x / 2, top - k],
-            [size_x / 2 - k, top],
-            [-size_x / 2 + k, top],
-            [-size_x / 2, top - k],
-        ]
-    )
-    return linear_extrude(outline, height=z1 - z0).translate([PSU_MOUNT.xt60_x, PSU_MOUNT.xt60_y, z0])
-
-
-def _xt60_collar_pocket(z0: float, z1: float) -> Solid:
-    """The pocket gripping the collar: its +y corners rounded, as the collar's; the top (+y)
-    raised by the sag relief."""
-    size_x, size_y = PSU_MOUNT.xt60_pocket
-    radius = PSU_MOUNT.xt60_pocket_radius
-    top = size_y / 2 + PSU_MOUNT.xt60_pocket_relief
-    corners = union(*(circle(r=radius, fn=32).translate([s * (size_x / 2 - radius), top - radius]) for s in (-1, 1)))
-    outline = hull(union(square([size_x, top - radius + size_y / 2]).translate([-size_x / 2, -size_y / 2]), corners))
-    return linear_extrude(outline, height=z1 - z0).translate([PSU_MOUNT.xt60_x, PSU_MOUNT.xt60_y, z0])
-
-
 def _handles() -> dict[str, HandleSet]:
     """Where the PSU and the hardware connect (PSU frame)."""
     ox0, ix0, ix1, ox1 = PSU_MOUNT.hood_x
-    oz0, _, iz1, oz1 = PSU_MOUNT.hood_z
+    oz0, iz0, iz1, oz1 = PSU_MOUNT.hood_z
     m3, m4 = C14_INLET_SPEC.hole_screw_size, PSU_SPEC.hole_screw_size
+    xt60_m3 = XT60_SPEC.hole_screw_size
     y, label_z, switch_z = HOOD_SCREW_Y, PSU_SPEC.label_hole_z, PSU_SPEC.switch_hole_z
     return {
         # the tabs' inner faces at the M4 holes, on the case's walls
@@ -138,11 +109,14 @@ def _handles() -> dict[str, HandleSet]:
             Handle(face_handle([x, hy, iz1 - PSU_MOUNT.inlet_boss_thickness], (0, 0, -1), (0, 1, 0)), "nut_trap", m3)
             for x, hy in _inlet_holes()
         ),
-        # the lip's inner face round the window, where the XT60's collar stops (x across the
-        # window toward its keyed side)
-        "xt60": Handle(
-            face_handle([PSU_MOUNT.xt60_x, PSU_MOUNT.xt60_y, oz0 + PSU_MOUNT.xt60_lip], (0, 0, 1), (0, 1, 0)),
-            "xt60_collar",
+        # the outer wall face at the XT60's screw holes, under its flange (x along its long side)
+        "xt60_holes": tuple(
+            Handle(face_handle([PSU_MOUNT.xt60_x, y, oz0], (0, 0, -1), (0, 1, 0)), "hole", xt60_m3, True)
+            for y in PSU_MOUNT.xt60_hole_ys
+        ),
+        # where the nuts sit on the wall's inner face (x toward a corner: a flat faces the body)
+        "xt60_nuts": tuple(
+            Handle(face_handle([PSU_MOUNT.xt60_x, y, iz0], (0, 0, 1)), "hole", xt60_m3) for y in PSU_MOUNT.xt60_hole_ys
         ),
     }
 
@@ -165,33 +139,6 @@ def _shell() -> Solid:
     return union(front, fan, bottom, label, switch)
 
 
-def _xt60_sleeve() -> Solid:
-    """Sleeve round the XT60's collar inside the board-side wall, with a 45° underside (-y,
-    down in the print)."""
-    iz0 = PSU_MOUNT.hood_z[1]
-    sleeve_wall, thickness = PSU_MOUNT.xt60_sleeve, PSU_MOUNT.wall_thickness
-    size_x, size_y = PSU_MOUNT.xt60_pocket
-    top = PSU_MOUNT.xt60_y + size_y / 2 + PSU_MOUNT.xt60_pocket_relief + thickness
-    sleeve = box(
-        PSU_MOUNT.xt60_x - size_x / 2 - thickness,
-        PSU_MOUNT.xt60_y - size_y / 2 - thickness,
-        iz0 - EPS,
-        PSU_MOUNT.xt60_x + size_x / 2 + thickness,
-        top,
-        iz0 + sleeve_wall,
-    )
-    y0 = PSU_MOUNT.xt60_y - size_y / 2 - thickness
-    wedge = (
-        linear_extrude(
-            polygon([[y0 + EPS, iz0 - EPS], [y0 + EPS, iz0 + sleeve_wall], [y0 - sleeve_wall, iz0 - EPS]]),
-            height=size_x + 2 * thickness,
-        )
-        .rotate([90, 0, 90])
-        .translate([PSU_MOUNT.xt60_x - size_x / 2 - thickness, 0, 0])
-    )
-    return sleeve | wedge
-
-
 def _inlet_bosses() -> Solid:
     """Bosses inside the outer wall for the inlet's M3 nuts."""
     iz1 = PSU_MOUNT.hood_z[2]
@@ -209,7 +156,7 @@ def psu_hood_installed() -> Solid:
     """The hood in the PSU frame."""
     ox0, ix0, ix1, ox1 = PSU_MOUNT.hood_x
     oz0, iz0, iz1, oz1 = PSU_MOUNT.hood_z
-    body = _shell() | _xt60_sleeve() | _inlet_bosses()
+    body = _shell() | _inlet_bosses()
     # inlet cutout in the outer wall: long side along x
     cutout_long, cutout_short = C14_INLET_SPEC.cutout
     f = 0.25
@@ -233,10 +180,29 @@ def psu_hood_installed() -> Solid:
         body = body - cylinder(d=nut_across_corners, h=nut_thickness + 1, fn=6).rotate([0, 0, 90]).translate(
             [x, y, iz1 - PSU_MOUNT.inlet_boss_thickness - 1]
         )
-    # XT60: the keyed window through the lip, then the pocket for its collar and rim
-    lip = oz0 + PSU_MOUNT.xt60_lip
-    body = body - _xt60_window(oz0 - 1, lip + EPS)
-    body = body - _xt60_collar_pocket(lip, iz0 + PSU_MOUNT.xt60_sleeve + 1)
+    # XT60: the body's cutout and the flange's screw holes through the wall
+    cut_x, cut_y = PSU_MOUNT.xt60_cutout
+    body = body - box(
+        PSU_MOUNT.xt60_x - cut_x / 2,
+        PSU_MOUNT.xt60_y - cut_y / 2,
+        oz0 - 1,
+        PSU_MOUNT.xt60_x + cut_x / 2,
+        PSU_MOUNT.xt60_y + cut_y / 2,
+        iz0 + 1,
+    )
+    xt60_hole_dia = TOL.bolt_hole_dia(XT60_SPEC.hole_screw_size)
+    for y in PSU_MOUNT.xt60_hole_ys:
+        hole = _hole_z(xt60_hole_dia, PSU_MOUNT.xt60_x, y, oz0 - 1, iz0 + 1)
+        if y < PSU_MOUNT.xt60_y:  # below the cutout: flat top, so wall is left under the cutout
+            hole = hole & box(
+                PSU_MOUNT.xt60_x - xt60_hole_dia,
+                y - xt60_hole_dia,
+                oz0 - 2,
+                PSU_MOUNT.xt60_x + xt60_hole_dia,
+                y + xt60_hole_dia / 2,
+                iz0 + 2,
+            )
+        body = body - hole
     # M4 through the tabs into the case
     m4_hole_dia = TOL.bolt_hole_dia(PSU_SPEC.hole_screw_size)
     body = body - _hole_x(m4_hole_dia, ox0 - 1, ix0 + 1, HOOD_SCREW_Y, PSU_SPEC.label_hole_z)

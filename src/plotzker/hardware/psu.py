@@ -2,7 +2,7 @@
 
 Source of values: docs/hardware.md (PSU: the user's caliper readings, the rest from photos by
 the photo-metrologist, ``photos/psu/report.md``). The inlet is measured (its push-on tabs are
-ASSUMED); the XT60H-F's cross-sections are measured.
+ASSUMED); the XT60E-F's flange is measured, its body ASSUMED.
 
 PSU frame (as in docs/hardware.md): origin at the corner where the terminal end, the label
 wall and the bottom face meet; ``x`` across toward the switch wall (0..113), ``y`` from the
@@ -12,7 +12,7 @@ lugs leave it toward -y.
 
 Inlet frame: origin at the center of the cutout on the panel's outer face, the long side of the
 cutout along ``x``, the body behind the panel along -z. XT60 frame: origin at the center of the
-mating face, the body along -y (toward the wires).
+flange's front face, the body along -y (toward the wires).
 """
 
 from dataclasses import dataclass
@@ -22,7 +22,7 @@ from cadder.component import HandleSet
 from cadder.geometry import box
 from cadder.handles import Handle, face_handle
 from cadder.part import PurchasedPart
-from pythonscad import circle, cube, cylinder, hull, linear_extrude, polygon, square, union
+from pythonscad import cube, cylinder, linear_extrude, polygon, union
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -120,23 +120,23 @@ C14_INLET_SPEC = C14InletSpec()
 
 @dataclass(frozen=True)
 class Xt60Spec:
-    """Amass XT60H-F, the female on the PSU side. Cross-sections measured by the user (caliper,
-    after the first test piece); lengths and the rim from photos (photos/xt60/report.md) and the
-    Amass drawing. Sizes are width (across the long side) × height; positions run from the
-    mating face back toward the wires.
+    """Amass XT60E-F, the flanged female on the PSU side: screwed onto the face of a panel, its
+    body through a cutout. Measured by the user (caliper) where marked; the rest is ASSUMED
+    (the Amass drawing gives no dimensions). Sizes are width (along the flange's long side) ×
+    height; lengths run from the flange's front face back toward the wires.
     """
 
-    front: tuple[float, float] = (13.9, 6.4)  #: the mating section (measured)
-    front_length: float = 8.0  #: to the collar's shoulder (7.2 proud of a 0.8 lip, measured)
-    chamfer: float = 2.2  #: 45°, both corners of one short side (2.0 flat between, measured)
-    collar: tuple[float, float] = (15.5, 8.1)  #: the lettered collar (measured)
-    collar_radius: float = 1.5  #: its two corners on the chamfered side (measured, roughly)
-    collar_length: float = 3.8  #: its front shoulder to the rim (measured)
-    flange: tuple[float, float] = (16.4, 9.2)  #: the rim behind the collar (Amass drawing)
-    flange_length: float = 0.8
-    cap: tuple[float, float] = (15.6, 6.5)  #: black rear cap (photo, ±1)
-    length: float = 23.4  #: mating face to the back of the cap
-    wire_room: float = 10  #: straight wire behind the cap before it may bend
+    flange: tuple[float, float] = (34.2, 15.8)  #: measured
+    flange_thickness: float = 3.1  #: measured
+    hole_spacing: float = 25.0  #: the two holes, on the flange's long axis (measured)
+    hole_dia: float = 3.2  #: ASSUMED: takes M3 screws
+    hole_screw_size: float = 3  #: countersunk M3 screws and nuts come with it (user)
+    countersink_dia: float = 6.0  #: ASSUMED: 90°, on the front face, for an M3 countersunk head
+    body: tuple[float, float] = (19.0, 11.6)  #: behind the flange: the panel cutout (measured)
+    body_length: float = 12.2  #: behind the flange (measured)
+    cups: tuple[float, float] = (15.5, 7.0)  #: ASSUMED: the solder cups behind the body
+    cups_length: float = 5.0  #: ASSUMED
+    mating_depth: float = 0.0  #: ASSUMED: the mating face flush with the flange's front
 
 
 XT60_SPEC = Xt60Spec()
@@ -203,54 +203,24 @@ def c14_inlet() -> Solid:
     return (flange | body | tabs).color("#111")
 
 
-def _xt60_section(size: tuple[float, float], start: float, length: float) -> Solid:
-    """A rectangular slice of the XT60 body, ``start`` behind its front face."""
-    return cube([size[0], length, size[1]]).translate([-size[0] / 2, -start - length, -size[1] / 2])
-
-
 def xt60_female() -> Solid:
-    """The XT60H-F in its own frame: mating face at y = 0, body toward -y, width along x (the
-    chamfered short side toward +x), height along z."""
-    width, height, chamfer = *XT60_SPEC.front, XT60_SPEC.chamfer
-    outline = polygon(
-        [
-            [-width / 2, -height / 2],
-            [width / 2 - chamfer, -height / 2],
-            [width / 2, -height / 2 + chamfer],
-            [width / 2, height / 2 - chamfer],
-            [width / 2 - chamfer, height / 2],
-            [-width / 2, height / 2],
-        ]
-    )
-    front = linear_extrude(outline, height=XT60_SPEC.front_length).rotate([90, 0, 0])
-
-    # the collar, its two corners on the chamfered (+x) side rounded
-    collar_width, collar_height, radius = *XT60_SPEC.collar, XT60_SPEC.collar_radius
-    corners = union(
-        *(
-            circle(r=radius, fn=32).translate([collar_width / 2 - radius, sz * (collar_height / 2 - radius)])
-            for sz in (-1, 1)
-        )
-    )
-    collar_2d = hull(
-        union(
-            square([collar_width - radius, collar_height]).translate([-collar_width / 2, -collar_height / 2]), corners
-        )
-    )
-    collar = (
-        linear_extrude(collar_2d, height=XT60_SPEC.collar_length)
-        .rotate([90, 0, 0])
-        .translate([0, -XT60_SPEC.front_length, 0])
-    )
-
-    collar_end = XT60_SPEC.front_length + XT60_SPEC.collar_length
-    rear = collar_end + XT60_SPEC.flange_length
-    return union(
-        front,
-        collar,
-        _xt60_section(XT60_SPEC.flange, collar_end, XT60_SPEC.flange_length),
-        _xt60_section(XT60_SPEC.cap, rear, XT60_SPEC.length - rear),
-    ).color("Gold")
+    """The XT60E-F in its own frame: the flange's front face at y = 0, the body toward -y, the
+    flange's long side along x, its short side along z."""
+    flange_w, flange_h = XT60_SPEC.flange
+    t = XT60_SPEC.flange_thickness
+    flange = box(-flange_w / 2, -t, -flange_h / 2, flange_w / 2, 0, flange_h / 2)
+    sink = (XT60_SPEC.countersink_dia - XT60_SPEC.hole_dia) / 2
+    for x in (-XT60_SPEC.hole_spacing / 2, XT60_SPEC.hole_spacing / 2):
+        hole = cylinder(d=XT60_SPEC.hole_dia, h=t + 2, fn=16).translate([0, 0, -1]) | cylinder(
+            d1=XT60_SPEC.hole_dia, d2=XT60_SPEC.countersink_dia + 0.02, h=sink + 0.01, fn=24
+        ).translate([0, 0, t - sink])
+        flange = flange - hole.rotate([-90, 0, 0]).translate([x, -t, 0])
+    body_w, body_h = XT60_SPEC.body
+    body = box(-body_w / 2, -t - XT60_SPEC.body_length, -body_h / 2, body_w / 2, -t + 0.01, body_h / 2)
+    cups_w, cups_h = XT60_SPEC.cups
+    back = t + XT60_SPEC.body_length
+    cups = box(-cups_w / 2, -back - XT60_SPEC.cups_length, -cups_h / 2, cups_w / 2, -back + 0.01, cups_h / 2)
+    return union(flange, body, cups).color("Gold")
 
 
 def _psu_handles() -> dict[str, HandleSet]:
@@ -310,11 +280,25 @@ C14_INLET = PurchasedPart(
     },
 )
 
-#: The DC connector. Handle ``collar``: the collar's front shoulder (it stops on a lip), x along
-#: the connector's width toward the chamfered side.
+#: The DC connector. Handles: ``holes`` (the flange's screw holes on its back face, on the
+#: panel) and ``countersinks`` (their 90° countersinks' entrances on its front face).
 XT60_FEMALE = PurchasedPart(
     name="xt60_female",
-    description="Amass XT60H-F female connector",
+    description="Amass XT60E-F flanged female connector",
     builder=xt60_female,
-    handles={"collar": Handle(face_handle([0, -XT60_SPEC.front_length, 0], (0, 1, 0)), "xt60_collar")},
+    handles={
+        "holes": tuple(
+            Handle(
+                face_handle([x, -XT60_SPEC.flange_thickness, 0], (0, -1, 0)),
+                "hole",
+                XT60_SPEC.hole_screw_size,
+                symmetric=True,
+            )
+            for x in (-XT60_SPEC.hole_spacing / 2, XT60_SPEC.hole_spacing / 2)
+        ),
+        "countersinks": tuple(
+            Handle(face_handle([x, 0, 0], (0, 1, 0)), "countersink", XT60_SPEC.hole_screw_size, symmetric=True)
+            for x in (-XT60_SPEC.hole_spacing / 2, XT60_SPEC.hole_spacing / 2)
+        ),
+    },
 )

@@ -579,54 +579,26 @@ class PsuMount:
     inlet_x: float = 64
     inlet_y: float = -16
     inlet_boss_thickness: float = 3.5  #: boss inside the wall for the inlet's M3 nuts
-    #: DESIGN (T3.31): XT60 in the board-side wall, low (under the board), in line with the controller,
-    #: close to the open end so it can be pushed in by hand from inside
+    #: DESIGN (T3.31): XT60E-F on the board-side wall's outer face, low (under the board), in line
+    #: with the controller; its flange's long side along y (across the hood's depth)
     xt60_x: float = 100
     xt60_y: float = -22
-    #: lip round the front section's window: the collar stops on it when the plug is pulled
-    xt60_lip: float = 0.8
-    #: the window's corner chamfers on one side, the connector's 2.2: keys the polarity
-    xt60_key: float = 2.2
-    #: the pocket's rounded corners on that side, a little under the collar's
-    xt60_pocket_radius: float = 1.2
-    #: DESIGN (T3.31): press fit, per side, tuned on test pieces. Negative: interference.
-    #: Across the connector's short side (its width), where the fit grips:
-    xt60_window_fit: float = -0.2  #: window 6.0 on the 6.4 front (it prints ~0.2 wide)
-    xt60_pocket_fit: float = -0.05  #: pocket 8.0 on the 8.1 collar (it prints to size)
-    #: along its long side:
-    xt60_window_long_fit: float = 0.0
-    xt60_pocket_long_fit: float = 0.05
-    #: extra room at the top of the print (+y) for the window's and pocket's bridges to sag
-    #: into; without it the collar stopped 0.9 short of the lip on that side
-    xt60_window_relief: float = 0.3
-    xt60_pocket_relief: float = 0.5
-    #: DESIGN (T3.31): how far behind the lip the pocket grips the collar: short of the rim
-    xt60_grip: float = 3.0
-    #: the male plug stands out round the female's front section by about this much (ASSUMED)
-    xt60_plug_margin: float = 5
+    #: the body's cutout through the wall, per side round the body
+    xt60_cutout_fit: float = 0.3
+    #: countersunk M3 supplied with the connector (user); plain nuts on the wall's inner face
+    xt60_screw_length: float = 8
 
     @property
-    def xt60_sleeve(self) -> float:
-        """Sleeve inside the board-side wall: ends within the collar, so nothing reaches the
-        rim behind it."""
-        return self.xt60_lip + self.xt60_grip - self.wall_thickness
+    def xt60_cutout(self) -> tuple[float, float]:
+        """The body's cutout: along x (the connector's height) and along y (its width)."""
+        width, height = XT60_SPEC.body
+        return height + 2 * self.xt60_cutout_fit, width + 2 * self.xt60_cutout_fit
 
     @property
-    def xt60_protrude(self) -> float:
-        """How far the mating face stands out of the wall."""
-        return XT60_SPEC.front_length - self.xt60_lip
-
-    @property
-    def xt60_window(self) -> tuple[float, float]:
-        """The lip's window: along x (the connector's height) and along y (its width)."""
-        width, height = XT60_SPEC.front
-        return height + 2 * self.xt60_window_fit, width + 2 * self.xt60_window_long_fit
-
-    @property
-    def xt60_pocket(self) -> tuple[float, float]:
-        """The pocket gripping the collar behind the lip: along x and along y."""
-        width, height = XT60_SPEC.collar
-        return height + 2 * self.xt60_pocket_fit, width + 2 * self.xt60_pocket_long_fit
+    def xt60_hole_ys(self) -> tuple[float, float]:
+        """The flange's screw holes in PSU y."""
+        half = XT60_SPEC.hole_spacing / 2
+        return self.xt60_y - half, self.xt60_y + half
 
     @property
     def terminal_y(self) -> float:
@@ -2060,35 +2032,41 @@ def design_checks() -> Iterator[tuple[bool, str]]:
         and PSU_MOUNT.inlet_y + flange_width / 2 <= PSU_MOUNT.sleeve_fan,
         "PSU hood: the inlet's flange runs off the outer wall",
     )
-    pocket_x, pocket_y = PSU_MOUNT.xt60_pocket
-    window_x, window_y = PSU_MOUNT.xt60_window
-    xt_x0 = PSU_MOUNT.xt60_x - pocket_x / 2 - PSU_MOUNT.wall_thickness
-    xt_x1 = PSU_MOUNT.xt60_x + pocket_x / 2 + PSU_MOUNT.wall_thickness
-    xt_y0 = PSU_MOUNT.xt60_y - pocket_y / 2 - PSU_MOUNT.wall_thickness - PSU_MOUNT.xt60_sleeve
-    xt_y1 = PSU_MOUNT.xt60_y + pocket_y / 2 + PSU_MOUNT.xt60_pocket_relief + PSU_MOUNT.wall_thickness
+    cut_x, cut_y = PSU_MOUNT.xt60_cutout
+    flange_w, flange_h = XT60_SPEC.flange
+    m3 = metric(XT60_SPEC.hole_screw_size)
     yield (
-        PSU_MOUNT.inlet_x + cutout_long / 2 + 2 <= xt_x0,
-        "PSU hood: the inlet is over the XT60, which reaches far into the hood",
+        PSU_MOUNT.inlet_x + cutout_long / 2 + 2 <= PSU_MOUNT.xt60_x - XT60_SPEC.body[1] / 2,
+        "PSU hood: the inlet is over the XT60's body, which reaches far into the hood",
     )
     yield (
-        ix0 <= xt_x0
-        and xt_x1 <= ix1
-        and -PSU_MOUNT.depth + PSU_MOUNT.wall_thickness <= xt_y0
-        and xt_y1 <= -(PSU_SPEC.crimp_reach + 2),
-        "PSU hood: the XT60's sleeve runs into a wall or the wire lugs",
+        ox0 <= PSU_MOUNT.xt60_x - flange_h / 2
+        and PSU_MOUNT.xt60_x + flange_h / 2 <= ox1
+        and -PSU_MOUNT.depth <= PSU_MOUNT.xt60_y - flange_w / 2
+        and PSU_MOUNT.xt60_y + flange_w / 2 <= 0
+        and PSU_MOUNT.xt60_y + XT60_SPEC.body[0] / 2 <= -(PSU_SPEC.crimp_reach + 2),
+        "PSU hood: the XT60's flange runs off the wall, or its body reaches the wire lugs",
+    )
+    hole_offset = XT60_SPEC.hole_spacing / 2
+    yield (
+        # the nuts, a flat toward the body, clear it; their corners clear the front wall
+        hole_offset - m3.nut_across_flats / 2 - XT60_SPEC.body[0] / 2 >= 0.2
+        and min(PSU_MOUNT.xt60_hole_ys) - m3.nut_across_flats / 2 / math.cos(math.radians(30))
+        >= -PSU_MOUNT.depth + PSU_MOUNT.wall_thickness
+        # wall left between each screw hole and the cutout
+        and hole_offset - TOL.bolt_hole_dia(XT60_SPEC.hole_screw_size) / 2 - cut_y / 2 >= 0.8
+        and cut_x < flange_h - 2,
+        "PSU hood: the XT60's nuts hit its body or the front wall, or its cutout comes too close to the screw holes",
     )
     yield (
-        (XT60_SPEC.collar[0] - window_y) / 2 - PSU_MOUNT.xt60_window_relief >= 0.4
-        and (XT60_SPEC.collar[1] - window_x) / 2 >= 0.5
-        and PSU_MOUNT.xt60_sleeve > 0
-        and PSU_MOUNT.xt60_grip <= XT60_SPEC.collar_length - 0.5,
-        "PSU hood: the XT60's collar does not stop on the lip, or the pocket reaches its rim",
+        PSU_MOUNT.xt60_screw_length - XT60_SPEC.flange_thickness - PSU_MOUNT.wall_thickness >= m3.nut_height,
+        "PSU hood: the XT60's screws are too short to go through their nuts",
     )
     yield (
-        PSU_MOUNT.xt60_x - XT60_SPEC.front[1] / 2 - PSU_MOUNT.xt60_plug_margin >= PSU_MOUNT.board_x[1] + 2
+        PSU_MOUNT.xt60_x - flange_h / 2 >= PSU_MOUNT.board_x[1] + 2
         and PSU_MOUNT.low_z - PSU_MOUNT.clearance - PSU_MOUNT.wall_thickness - table_z
         >= 0,  # the plug clears the table
-        "PSU hood: the XT60's plug would hit the board's underside",
+        "PSU hood: the XT60's flange or plug would hit the board's underside",
     )
     yield (
         PSU_MOUNT.sleeve_bottom <= PSU_SPEC.hole_y[0] - PSU_MOUNT.bracket_width / 2 - 1

@@ -468,7 +468,8 @@ next to the Python module that uses it. How to draw and use them:
 [`CODING_STANDARDS.md`](CODING_STANDARDS.md) §6.
 
 **Interactive preview:** open `preview.py` (repo root) in the PythonSCAD app, set the
-part or assembly name at the top, and render (F6). It adds `src/` to the path itself.
+part or assembly name at the top, and render (F6). It builds the geometry with the repository's
+`.venv` Python (`python -m plotzker csg NAME`) and shows the result, so run `uv sync` first.
 
 ---
 

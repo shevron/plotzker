@@ -203,7 +203,8 @@ Open:
   and being signed with the hardened runtime it can't load the venv's numpy ("different Team
   IDs"). `render` now builds the geometry in the venv and gives the app an OpenSCAD CSG file, so
   the project's code may use any native extension. Images are the same as before (`x_carriage`
-  byte for byte). `preview.py` still runs the project inside the app and fails the same way (follow-up).
+  byte for byte). `preview.py` works the same way: it runs `python -m plotzker csg NAME` with the
+  repository's `.venv` Python and shows the CSG with `scad()` (2026-12-02).
 - ⬜ **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom
   run, the PSU's XT60 position (D38) and `BASEBOARD.controller_center` were designed around the

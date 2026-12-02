@@ -82,6 +82,8 @@ PROJECT = Project(
     commands=_commands,
     all_steps=(_layout,),
     params_file="src/plotzker/params.py",
+    print_bed_mm=(250, 210),  # the printer's build volume: 250 × 210 × 210 mm
+    print_height_mm=210,
     # revisions before the cadder split (tag pre-cadder-split) and during it
     legacy_specs=(
         ("plotter_cad.parts:PRINTABLE_PARTS", "plotter_cad.assemblies:ASSEMBLIES"),

@@ -1,7 +1,7 @@
 # Common development commands. Setup details: README §6.
 
 .DEFAULT_GOAL := help
-.PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl layout render render-inspect freecad fem fem-status diff studio studio-run
+.PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl layout render render-inspect plates freecad fem fem-status diff studio studio-run
 
 PYTHON_VERSION := $(shell cat .python-version)
 UV_RUN := uv run --extra dev --extra diff --extra fem --extra photo --extra studio
@@ -17,8 +17,8 @@ develop:  ## Set up the development environment (.venv on pyenv's Python, all de
 	uv sync --extra dev --extra diff --extra fem --extra photo --extra studio
 	uv run --extra fem python -m plotzker fem-setup
 
-clean:  ## Remove all generated files (STLs, renders, FreeCAD assembly, caches, build output); keeps .venv
-	rm -rf stl renders fem/results freecad/*/ freecad/*.FCStd freecad/*.FCBak build dist .pytest_cache .ruff_cache .mypy_cache
+clean:  ## Remove all generated files (STLs, plates, renders, FreeCAD assembly, caches, build output); keeps .venv
+	rm -rf stl plates renders fem/results freecad/*/ freecad/*.FCStd freecad/*.FCBak build dist .pytest_cache .ruff_cache .mypy_cache
 	find . -path ./.venv -prune -o -name __pycache__ -type d -exec rm -rf {} +
 
 check: typecheck  ## Run the static code checks (ruff lint + formatting, mypy)
@@ -58,6 +58,10 @@ render:  ## Generate PNG renders of all parts and assemblies into renders/ (need
 
 render-inspect:  ## Render every view (iso, rear iso, front, rear, left, right, top) into renders/inspect/; NAMES="x_carriage gantry" limits it
 	$(UV_RUN) python -m plotzker render --inspect $(NAMES)
+
+ASSEMBLIES ?= machine
+plates:  ## Lay out the printed parts on print beds into plates/<assembly>/ (one STL per plate); ASSEMBLIES="carriage machine", BED=220x220
+	for name in $(ASSEMBLIES); do $(UV_RUN) python -m plotzker plates $$name $(if $(BED),--bed $(BED)) || exit 1; done
 
 freecad:  ## Build the FreeCAD Assembly (freecad/PenPlotter.FCStd; needs FreeCAD 1.x, see freecad/README.md)
 	$(UV_RUN) python -m plotzker freecad

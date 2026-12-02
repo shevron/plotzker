@@ -320,7 +320,16 @@ Open:
     Seen while trying it: `belt_clamp`, `loom_anchor`, `loom_rail` and `psu_hood` were plain
     `Part`s; they are `PrintedPart`s now (PETG, not structural; the clamp on the `fine` profile,
     the others on `default`; D46), geometry unchanged.
-  - ⬜ Then 6: downloads and `cadder plates`; 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8 are done (RFC §7).
+  - ✅ Phase 6 (2026-12-02): print plates. `cadder plates ASSEMBLY` (`make plates`) lays out an
+    assembly's printed parts on print beds (`cadder.layout`, packed with `rectpack`, turned 90°
+    where that packs better, 5 mm apart) into `plates/<assembly>/plate_N.stl` and `parts.txt`;
+    the studio shows the plates (bed, height and gap in its settings) and downloads them as a
+    zip, and a part's STL. Parts printed differently (material, print profile) get their own
+    plates, and parts taller than the printer are reported. The printer's build volume is
+    **250 × 210 × 210 mm** (user, 2026-12-02; `PROJECT.print_bed_mm`, `print_height_mm`): the
+    machine's 30 printed parts take three plates (two PETG default, one PETG fine with the six
+    belt clamps), the carriage two (x_carriage; the two clamps) (`tests/test_plates.py`).
+  - ⬜ Then 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8 are done (RFC §7).
 
 ### Phase 4 — Build
 

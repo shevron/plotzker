@@ -269,6 +269,9 @@ def _handles() -> dict[str, HandleSet]:
     stand_off_y = CARRIAGE.plate_back_y + ECCENTRIC_SPEC.stack
     nut_thickness = TOL.nut_trap_height(3)
     return {
+        # the beam's axis, facing -x like the beam's start face, which the carriage slides from
+        # (a reference handle: off the material)
+        "beam": Handle(face_handle([0, 0, BEAM.bottom_z + BEAM.height / 2], (-1, 0, 0), (0, 1, 0))),
         # the axle bolts' counterbores on the front face (bolt head and washer sit 2 mm in)
         "wheel_axles_top": tuple(Handle(m, "hole", 5, symmetric=True) for m in WHEEL_AXLES_TOP),
         "wheel_axles_bottom": tuple(Handle(m, "hole", 5, symmetric=True) for m in WHEEL_AXLES_BOTTOM),

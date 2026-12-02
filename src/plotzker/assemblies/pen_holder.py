@@ -53,7 +53,8 @@ def _define_pen_holder(asm: AssemblyBuilder, pen_up: float, pen_dia: float) -> N
     # the slide on the rod, from the rod's bottom end; the pen in its V, tip on the bed at contact
     slide = asm.add(pen_slide.PART, name="slide", color="Orange")
     rod_to_slide = PEN.slide_z0 - (PEN.upper_arm_top - PEN.rod_length)
-    slide.connect("sleeve", rod.handle("start"), Slider(aligned=True, value=rod_to_slide + lift))
+    travel = (rod_to_slide, rod_to_slide + PEN.lift)  # pen at contact .. lifted
+    slide.connect("sleeve", rod.handle("start"), Slider(aligned=True, value=rod_to_slide + lift, limits=travel))
     held_at = pen_slide.PEN_V[2][3] - FRAME.bed_top_z
     pen = Pen(dia=pen_dia, held_at=held_at)
     asm.add(pen, name="pen", color="Crimson").connect("v_block", slide.handle("pen_v"))

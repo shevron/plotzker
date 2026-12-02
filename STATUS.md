@@ -338,7 +338,17 @@ Open:
     tab as one self-contained HTML file (needs `make studio`); the hand-written viewer is gone.
     Tried with a temporary 1 mm loom-anchor recess: the tab and the report show the same part
     and five assemblies changed.
-  - ⬜ Then 8: FreeCAD from the model. *Done when:* phases 1–8 are done (RFC §7).
+  - ✅ Phase 8 (2026-12-02): FreeCAD from the model. `cadder.freecad.from_model.from_assembly`
+    derives the FreeCAD assembly from an assembly model: every part a component (labeled by its
+    path, equal parts sharing one STL), the moving connections (`Revolute`, `Slider` with
+    limits) as joints, the rest as rigid bodies. The machine model now says how the gantry
+    slides on its left shaft and the carriage on the beam (with their travel as limits; a
+    reference handle `beam` on `x_carriage`, the beam's `start` exposed by the gantry) and the
+    pen slide's lift; the design diff shows no change. `plotzker/freecad_assembly.py` went from
+    369 to about 45 lines. `PenPlotter.FCStd`: 271 components, 15 bodies, the same 14 joints
+    and limits as before; it solves and drags along its joints (checked in `freecadcmd`).
+    Handles without a kind are reference frames, not checked against the part's faces.
+  - *Done when:* phases 1–8 are done (RFC §7). ✅ The RFC is done.
 
 ### Phase 4 — Build
 

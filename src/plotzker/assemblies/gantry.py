@@ -191,6 +191,7 @@ def _define_gantry(asm: AssemblyBuilder, gantry_y: float) -> None:
     asm.expose("bore_left", left.handle("bore"))
     asm.expose("bore_right", right.handle("bore"))
     asm.expose("loom", right.handle("loom"))  # the loom anchor's groove end
+    asm.expose("beam_start", beam.handle("start"))  # the carriage slides from here
 
 
 GANTRY_UNIT = Assembly(

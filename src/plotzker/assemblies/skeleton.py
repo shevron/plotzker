@@ -11,10 +11,12 @@ beside the shafts; the carriage sits on the beam at its travel position. Not pri
 
 from typing import TYPE_CHECKING
 
+import numpy as np
 from cadder.assembly import Assembly, AssemblyBuilder, HandleRef, InstanceRef, Parameter, Slider
-from cadder.handles import handle
+from cadder.handles import compose, handle
 from cadder.hardware import Shaft, Sk10
 from cadder.part import PurchasedPart
+from cadder.types import Matrix
 from pythonscad import cube
 
 from plotzker.assemblies.carriage import CARRIAGE_UNIT
@@ -46,15 +48,38 @@ def moving_units(
     asm: AssemblyBuilder, shafts: dict[str, HandleRef], gantry_position: float, carriage_position: float
 ) -> tuple[InstanceRef, InstanceRef]:
     """The gantry on the Y ``shafts`` (their start handles, by side), both Y drives and the
-    carriage, at the given travel fractions (0..1); returns the gantry and the carriage. The gantry and the
-    carriage are set where the belts hold them: the gantry is checked on the shafts."""
+    carriage, at the given travel fractions (0..1); returns the gantry and the carriage. The
+    gantry slides on the left shaft (checked on the right one) and the carriage on the beam,
+    each within its travel; both units are modeled at their position in the machine frame, so
+    the slides only say how far along they are."""
     gantry_y = gantry_y_at(gantry_position)
-    gantry = asm.ground(GANTRY_UNIT, name="gantry", gantry_y=gantry_y)
-    for side, start in shafts.items():
-        gantry.connect(f"bore_{side}", start, Slider(aligned=True), check=True)
+    gantry = asm.add(GANTRY_UNIT, name="gantry", gantry_y=gantry_y)
+    shaft = asm.instance(shafts["left"].instance)
+    shaft_start = compose(shaft.placement, shaft.handle(shafts["left"].name).matrix)
+    depth = _depth(asm.instance("gantry").handle("bore_left").matrix, shaft_start)
+    along = -shaft_start[1][2]  # into the shaft per mm of y
+    travel = sorted(depth + (y - gantry_y) * along for y in Y_AXIS.gantry_y_range)
+    gantry.connect("bore_left", shafts["left"], Slider(aligned=True, value=depth, limits=(travel[0], travel[1])))
+    gantry.connect("bore_right", shafts["right"], Slider(aligned=True), check=True)
     asm.ground(Y_DRIVE_UNIT, name="y_drive", gantry_y=gantry_y)
-    at = handle([carriage_x_at(carriage_position), gantry_y, 0])
-    return gantry, asm.ground(CARRIAGE_UNIT, at=at, name="carriage")
+    carriage_x = carriage_x_at(carriage_position)
+    carriage = asm.add(CARRIAGE_UNIT, name="carriage")
+    seat = compose(handle([carriage_x, gantry_y, 0]), asm.instance("carriage").handle("beam").matrix)
+    beam_start = asm.instance("gantry").handle("beam_start").matrix
+    depth = _depth(seat, beam_start)
+    along = -beam_start[0][2]  # into the beam per mm of x
+    travel = sorted(depth + (x - carriage_x) * along for x in CARRIAGE.center_x_range)
+    carriage.connect(
+        "beam", gantry.handle("beam_start"), Slider(aligned=True, value=depth, limits=(travel[0], travel[1]))
+    )
+    return gantry, carriage
+
+
+def _depth(own: Matrix, target: Matrix) -> float:
+    """How far a Slider takes ``own`` into ``target`` (both frames in one frame): along the
+    target's -z."""
+    offset = np.subtract(np.array(own)[:3, 3], np.array(target)[:3, 3])
+    return float(np.dot(offset, -np.array(target)[:3, 2]))
 
 
 #: Plain boxes for the skeleton's bed, the thickest media and the tool plate's area

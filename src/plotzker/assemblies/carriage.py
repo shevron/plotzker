@@ -69,6 +69,7 @@ def _define_carriage(asm: AssemblyBuilder, ecc_rot: float) -> None:
         asm.expose(f"tool_plate_nuts[{i}]", nut)
     for i, hole in enumerate(carriage.handles("tool_plate_holes")):
         asm.expose(f"tool_plate_holes[{i}]", hole)
+    asm.expose("beam", carriage.handle("beam"))  # where it rides on the beam
 
 
 def _axle_bolt(asm: AssemblyBuilder, suffix: str, seat: HandleRef, joint: Fixed, wheel: InstanceRef) -> None:

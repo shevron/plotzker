@@ -140,8 +140,9 @@ software-driven CAD projects. Setup and commands are in README §6.
   hole) goes in with `asm.fasten(screw, seat, thread=...)`, which checks its length; a nut
   trap is a `nut_trap` handle on the wall its nut bears on (the one toward the screw's head),
   and a screw that joins two units is fastened in the assembly that holds both. The
-  FreeCAD assembly (rigid bodies
-  and joints) is defined in `freecad_assembly.py` (`cadder.freecad`).
+  FreeCAD assembly is derived from the machine's model (`freecad_assembly.py`,
+  `cadder.freecad.from_model`): a motion it should have is a moving joint in the model (a
+  `Revolute`, or a `Slider` with limits).
 - Print tolerances: `params.TOL`, a `cadder.printing.Tolerances` with cadder's defaults
   and the values measured on our prints (tune after a test print):
   - Bolt clearance holes: nominal + 0.3–0.4 mm (M3 → 3.4 mm, M5 → 5.4 mm)

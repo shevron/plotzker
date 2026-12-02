@@ -223,8 +223,14 @@ Open:
     hardware is `Hardware` classes (`SocketHeadScrew(5, 42)`, `B608`...) instead of functions;
     `handle_problems(part)`. plotzker moved over (13 parts, about 80 hardware calls). No part or
     assembly changed (design diff) and every FEM verdict is still current.
-  - ⬜ Phase 3: the assembly model and solver (fixture project first). Then 4: migrate
-    plotzker's assemblies (and its handles onto its parts); 5: studio, read-only; 6: downloads
+  - ✅ Phase 3 (2026-12-01): the assembly model and solver. `Assembly(define=...)` adds
+    instances and connects their handles (`Fixed`, `Revolute`, `Slider`; `check=True` for
+    redundant ones); `model(**values)` solves the joint tree into an `AssemblyModel` (placed
+    solids, BOM, problems, plain data); `cadder check` reports misaligned holes, joints out of
+    their limits and unregistered printed parts. Mating is always rigid (mirrored parts mate
+    without being mirrored back). The fixture project has a sled sub-assembly sliding on a
+    rail. plotzker unchanged (design diff).
+  - ⬜ Phase 4: migrate plotzker's assemblies (and its handles onto its parts; `fasten`); 5: studio, read-only; 6: downloads
     and `cadder plates`; 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8
     are done (RFC §7).
 

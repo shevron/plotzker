@@ -132,10 +132,12 @@ software-driven CAD projects. Setup and commands are in README §6.
 - Hardware is parts: `cadder.hardware` classes (`SocketHeadScrew(5, 20).solid()`), never
   functions returning bare solids. Code works with parts and reaches solids through
   `part.solid()`; don't set attributes on a part's solid (it is cached).
-- Assemblies in `assemblies/` return lists of colored solids (parts + hardware models)
-  for fit checks; register them in `assemblies.ASSEMBLIES` as `cadder.assembly.Assembly`
-  objects. The FreeCAD assembly (rigid bodies and joints) is defined in
-  `freecad_assembly.py` (`cadder.freecad`).
+- Assemblies in `assemblies/` are registered in `assemblies.ASSEMBLIES` as
+  `cadder.assembly.Assembly` objects. A new or reworked assembly is defined by connecting
+  handles (`define=`: ground one part, `add` the others and `connect` their handles; redundant
+  screws of a pattern are `check=True`; positions are `Parameter`s); the older ones return lists
+  of colored solids (`build=`) until they move over (T3.38). The FreeCAD assembly (rigid bodies
+  and joints) is defined in `freecad_assembly.py` (`cadder.freecad`).
 - Print tolerances: `params.TOL`, a `cadder.printing.Tolerances` with cadder's defaults
   and the values measured on our prints (tune after a test print):
   - Bolt clearance holes: nominal + 0.3–0.4 mm (M3 → 3.4 mm, M5 → 5.4 mm)

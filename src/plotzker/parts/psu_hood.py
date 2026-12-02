@@ -41,9 +41,11 @@ Hardware:
 
 Fit: print the XT60 test piece first when changing the fit (``params.PSU_MOUNT.xt60_*``).
 
-Print: default profile; front wall down; no supports: the walls are vertical, the XT60 sleeve
-has a 45° underside; the only bridges are the inlet cutout's top edge (48 mm), the XT60
-pocket's (10 mm) and the teardrop holes.
+Print: default profile (``profiles/default.toml``); front wall down; no supports: the walls
+are vertical, the XT60 sleeve has a 45° underside; the only bridges are the inlet cutout's top
+edge (48 mm), the XT60 pocket's (10 mm) and the teardrop holes.
+
+FEM: not structural (the brackets carry the supply; the hood only covers its terminal end).
 """
 
 from typing import TYPE_CHECKING
@@ -51,10 +53,11 @@ from typing import TYPE_CHECKING
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, box, teardrop
 from cadder.handles import Handle, face_handle, handle
-from cadder.part import Part
+from cadder.part import PrintedPart
 from pythonscad import circle, cylinder, hull, linear_extrude, polygon, square, union
 
 from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC
+from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import PSU_MOUNT, TOL
 
 if TYPE_CHECKING:
@@ -242,10 +245,15 @@ def psu_hood_installed() -> Solid:
     return body
 
 
-PART = Part(
+PART = PrintedPart(
     name="psu_hood",
     description="PSU terminal hood with the C14 inlet and the XT60 (×1)",
     builder=psu_hood_installed,
     print_pose=handle([0, 0, PSU_MOUNT.depth], [90, 0, 0]),  # front wall down
     handles=_handles(),
+    frame="installed",
+    build_direction=(0, 1, 0),
+    profile=DEFAULT_PRINT,
+    material=DEFAULT_MATERIAL,
+    structural=False,
 )

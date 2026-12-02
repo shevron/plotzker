@@ -9,15 +9,18 @@ Frame: x across (the wall's loom-side face at x = 0, wall toward -x, foot furthe
 y along the segment from 0, z up; printed foot down as modeled.
 
 Hardware: 2 × 4×25 countersunk wood screws.
-Print: PLA or PETG; 0.2 mm; 3 perimeters; 20 % infill; foot down; no supports.
+Print: default profile (``profiles/default.toml``); foot down; no supports.
+
+FEM: not structural (it only keeps the loom off the belt).
 """
 
 from typing import TYPE_CHECKING
 
 from cadder.handles import Handle, face_handle
-from cadder.part import Part
+from cadder.part import PrintedPart
 from pythonscad import cube
 
+from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import LOOM, WOOD_SCREW, YDrive
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
 
@@ -47,10 +50,14 @@ def loom_rail() -> Solid:
     return body
 
 
-PART = Part(
+PART = PrintedPart(
     name="loom_rail",
     description="Loom rail segment (×6)",
     builder=loom_rail,
     # the foot's underside at the wall's loom-side edge, on the board
     handles={"base": Handle(face_handle([0, 0, 0], (0, 0, -1)), "face")},
+    build_direction=(0, 0, 1),  # modeled in print orientation, foot down
+    profile=DEFAULT_PRINT,
+    material=DEFAULT_MATERIAL,
+    structural=False,
 )

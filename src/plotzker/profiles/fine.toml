@@ -1,0 +1,15 @@
+# Fine profile: small parts with fine detail, such as the belt clamp's tooth ridges.
+
+description = "PETG, 0.4 mm nozzle, 0.12 mm layers, 4 perimeters, 100 % infill"
+material = "petg"
+nozzle_mm = 0.4
+layer_height_mm = 0.12
+perimeters = 4
+infill_percent = 100
+infill_pattern = "rectilinear"
+
+# How the FEM turns the printed part into a solid model. ASSUMED: a solid print, so the material's
+# own values (strength_factor still below 1 for the voids between the lines).
+[fem]
+stiffness_factor = 1.0
+strength_factor = 0.9

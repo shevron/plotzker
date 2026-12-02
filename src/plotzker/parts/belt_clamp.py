@@ -15,8 +15,11 @@ orientation: rails and ridges up, no supports or bridges). In an assembly the ca
 below the flat underside, its rails touching it.
 
 Hardware per cap: 2 × M3×14 ISO 4762 into M3 nuts pressed into the bracket / carriage.
-Print: PETG or PLA; 0.12–0.16 mm layers (fine ridges); 4 perimeters; 100 % infill;
+Print: fine profile (``profiles/fine.toml``: 0.12 mm layers for the ridges, 100 % infill);
 flat side down; no supports.
+
+FEM: not structural (the screws and the nuts in the bracket or carriage take the belt pull; the
+cap is only squeezed).
 """
 
 import math
@@ -25,9 +28,10 @@ from typing import TYPE_CHECKING
 from cadder.geometry import EPS, FN_HOLE
 from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import GT2_SPEC
-from cadder.part import Part, PurchasedPart
+from cadder.part import PrintedPart, PurchasedPart
 from pythonscad import cube, cylinder
 
+from plotzker.materials import DEFAULT_MATERIAL, load_profile
 from plotzker.params import CLAMP, TOL
 
 if TYPE_CHECKING:
@@ -63,7 +67,7 @@ def belt_clamp() -> Solid:
 #: The cap; ``mount`` is on the rail tops, facing the flat underside it clamps against, x along
 #: the belt (in a mirrored part's mirror plane, so a clamp isn't turned round there); the
 #: screws' heads seat on the cap's bottom
-PART = Part(
+PART = PrintedPart(
     name="belt_clamp",
     description="Belt clamp cap: clamps a belt end (×4 for Y, ×2 for X)",
     builder=belt_clamp,
@@ -74,6 +78,10 @@ PART = Part(
             for sx in (-1, 1)
         ),
     },
+    build_direction=(0, 0, 1),  # modeled in print orientation, rails up
+    profile=load_profile("fine"),
+    material=DEFAULT_MATERIAL,
+    structural=False,
 )
 
 #: A belt's end under a clamp, its back (z = 0) against the flat underside the clamp presses on

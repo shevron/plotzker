@@ -11,8 +11,10 @@ z up with 0 at the SCS top-face plane; the block sits on the base top (z = base 
 
 Hardware: 2 × M3×16 ISO 4762 (heads sunk 0.5 mm in counterbores) into M3 nuts pressed into the
 bracket (see ``gantry_end_bracket.py``); 1 zip tie (≤ 3.6 mm wide).
-Print: PETG; 0.2 mm; 4 perimeters; 40 % infill; bottom down; no supports (the tie channel
+Print: default profile (``profiles/default.toml``); bottom down; no supports (the tie channel
 is a 2 mm bridge).
+
+FEM: not structural (it only holds the loom).
 """
 
 import itertools
@@ -20,9 +22,10 @@ from typing import TYPE_CHECKING
 
 from cadder.geometry import EPS, FN_HOLE
 from cadder.handles import Handle, face_handle, handle
-from cadder.part import Part
+from cadder.part import PrintedPart
 from pythonscad import cube, cylinder, hull, sphere
 
+from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import BRACKET, LOOM, TOL
 
 if TYPE_CHECKING:
@@ -80,7 +83,7 @@ def loom_anchor() -> Solid:
 #: The anchor; its seat and screws' holes on its underside (on the bracket), the screw heads' seats
 #: on its top. Modeled in the left bracket frame: on the (mirrored) right bracket it sits turned
 #: round, which for this block, symmetric across its groove, is its mirror image
-PART = Part(
+PART = PrintedPart(
     name="loom_anchor",
     description="Loom anchor on the right gantry bracket",
     builder=loom_anchor_installed,
@@ -109,4 +112,9 @@ PART = Part(
             for y in LOOM.anchor_screw_y
         ),
     },
+    frame="installed",
+    build_direction=(0, 0, 1),
+    profile=DEFAULT_PRINT,
+    material=DEFAULT_MATERIAL,
+    structural=False,
 )

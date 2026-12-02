@@ -132,7 +132,7 @@ Open:
     back knock 0.90 of the limit at the lower rod seat, as before; servo stall passes, 0.80,
     was 0.76), not yet printed and tested.
   `idler_slider` MARGINAL is accepted after its print test; `psu_bracket` is under T3.31.
-  `belt_clamp` has no FEM spec (to decide). *Done when:* each verdict is accepted or the part is
+  `belt_clamp` is not structural (D46). *Done when:* each verdict is accepted or the part is
   changed.
 - ⬜ **T3.8 Cable management** (D32: loose loom on printed rails). Moving cables: X motor and X
   endstop (move in Y), pen servo (moves in X and Y). The Y motors and endstops are static.
@@ -317,8 +317,9 @@ Open:
     changed" offers a Reload. Browses the fixture project and plotzker; the machine's gantry
     slides with `gantry_position` (a slider step's scene takes about 0.07 s; only the parts
     that change, such as the belts, are meshed again).
-    Seen while trying it: `belt_clamp`, `loom_anchor`, `loom_rail` and `psu_hood` are plain
-    `Part`s, not `PrintedPart`s (no print profile or build direction; drawn grey).
+    Seen while trying it: `belt_clamp`, `loom_anchor`, `loom_rail` and `psu_hood` were plain
+    `Part`s; they are `PrintedPart`s now (PETG, not structural; the clamp on the `fine` profile,
+    the others on `default`; D46), geometry unchanged.
   - ⬜ Then 6: downloads and `cadder plates`; 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8 are done (RFC §7).
 
 ### Phase 4 — Build
@@ -412,6 +413,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D43 | **Superseded hardware code is kept under `plotzker.legacy`**, outside the current machine: it may import the active code, never the reverse (a test checks it). Kept for possible reuse or a later choice of board at build time | ✅ | `src/plotzker/legacy/` |
 | D44 | **FEM tools without FreeCAD:** gmsh and VTK are Python packages (cadder's `fem` extra); CalculiX is conda-forge's build, installed by `cadder fem-setup` with py-rattler (no conda). A `ccx` of one's own (`CADDER_CCX`, `PATH`) takes precedence; FreeCAD's bundled tools are the last resort. Rejected: pygccx and PyCCX (wrappers that need a `ccx` anyway and duplicate cadder's deck writer; pygccx is GPL), a numpy/scipy solver (correct, but no pip solver on arm64 beats CalculiX), Homebrew's tap (builds from source with gcc) | ✅ | `cadder/docs/fem.md` |
 | D45 | **Assemblies by connected handles, and cadder studio:** cadder's model becomes parts, assemblies and handles (a part composes its geometry and carries its handles as data; hardware is `Part` subclasses; no booleans between parts); assemblies become a named tree; parts and hardware are placed by mating handles (z = the contact face's outward normal, mated faces opposite, overridable per connection), solved as a tree of joints with redundant connections as alignment checks; assembly parameters (joint values, build options) are changeable in a local web GUI, `cadder studio` (FastAPI on uvicorn; Lit, Web Awesome and three.js built with Vite, built files not committed), which also holds the design diff and downloads print-oriented STLs and packed print plates | ✅ | `cadder/docs/rfc/studio.md` |
+| D46 | **Belt clamp, loom parts and PSU hood are `PrintedPart`s, not structural** (PETG): the belt clamp's screws and the nuts in the bracket or carriage take the belt pull, the cap is only squeezed; the clamp prints on a new `fine` profile (0.4 mm nozzle, 0.12 mm layers, 4 perimeters, 100 % infill) for its tooth ridges, the others on `default` | ✅ | `docs/fem.md` |
 
 ---
 
@@ -492,6 +494,7 @@ brackets lift the beam ~24.5 mm above the blocks (table in `docs/hardware.md`).
 **Belts and clamps** (D27): the Y top run is cut and both ends clamp under the gantry bracket;
 the X lower run is cut and clamped on top of the carriage's rear block. One cap
 (`belt_clamp.py`) for all six, with the groove and tooth ridges, on M3×14 into pressed-in nuts.
+Printed on the `fine` profile (0.4 mm nozzle, 0.12 mm layers, 100 % infill) for the ridges.
 
 **X drive:** the motor sits behind the beam at the right end (`x_motor_mount.py`). At the left
 end the floating idler (`idler_slider.py`) hangs on an M3×25 screw from the bracket's tower, and

@@ -17,8 +17,7 @@ plotzker fem-status` (`make fem-status`), `python -m plotzker part NAME [--json]
 | `idler_slider` (X and both Y idlers), `y_idler_mount_left/right`, `x_motor_mount`, `y_motor_mount_left`, `gantry_end_bracket_left/right`, `x_carriage`, `pen_slide`, `pen_holder_body` | yes | defined, checked |
 | `psu_bracket` | yes | defined, checked (STATUS.md T3.31) |
 | `y_motor_mount_right` | exact mirror image | covered by the left part (`mirror_of`) |
-| `belt_clamp` | carries belt tension through two screws | to decide |
-| `x_endstop_mount`, `loom_anchor`, `loom_rail`, `psu_hood` | no | not structural |
+| `x_endstop_mount`, `belt_clamp`, `loom_anchor`, `loom_rail`, `psu_hood` | no (the belt clamp's screws and nuts take the belt pull) | not structural |
 
 ## Where things are
 
@@ -27,7 +26,8 @@ plotzker fem-status` (`make fem-status`), `python -m plotzker part NAME [--json]
 - **Loads** shared between parts: `src/plotzker/loads.py`.
 - **Materials:** `src/plotzker/materials.toml`; **print profiles:** `src/plotzker/profiles/`
   (`plotzker.materials.DEFAULT_PRINT`: `default.toml` is PETG, 0.6 mm nozzle, 0.3 mm layers, 3
-  perimeters, 20 % gyroid; stiffness and strength factors 0.6, `sustained_factor` 0.5). All
+  perimeters, 20 % gyroid; stiffness and strength factors 0.6, `sustained_factor` 0.5). `fine.toml`
+  (0.4 mm nozzle, 0.12 mm layers, 100 % infill) is for the belt clamp's ridges. All
   assumptions until measured; calibrating against a loaded printed part is postponed.
 - **Region check:** `tests/test_part_specs.py` checks each region touches its part.
 - **Verdicts:** `fem/verdicts.toml` (committed); results in `fem/results/` (git-ignored).

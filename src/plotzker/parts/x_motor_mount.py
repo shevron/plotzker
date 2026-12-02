@@ -28,8 +28,9 @@ held by the front M5 heads and rests on the bracket's base; see :data:`PART`.
 
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, teardrop_y
-from cadder.handles import compose, handle, mirror_matrix, set_handles
+from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC, SCS10UU_SPEC, metric
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, PrintedPart, Support
 from cadder.regions import Box, Cylinder, bond_zone
@@ -53,8 +54,6 @@ FOOT_X = (min(-SCS10UU_SPEC.width / 2 - 1, PLATE_X[0]), max(SCS10UU_SPEC.width /
 MOTOR_BOTTOM = AXIS_Z - NEMA17_SPEC.width / 2
 #: Motor: its face on the plate's front face, shaft axis along -y toward the beam
 MOTOR: Matrix = handle([X_DRIVE.motor_x, X_DRIVE.motor_face_y, AXIS_Z], [90, 0, 0])
-#: Pulley: hub on the shaft
-PULLEY_SPEC: Matrix = handle([X_DRIVE.motor_x, X_DRIVE.pulley_hub_y, AXIS_Z], [90, 0, 0])
 #: The 4 motor M3 screws: heads on the plate's beam side (rear face), shanks toward +y
 MOTOR_SCREWS: list[Matrix] = [
     handle(
@@ -68,6 +67,20 @@ MOTOR_SCREWS: list[Matrix] = [
     for dx in (-1, 1)
     for dz in (-1, 1)
 ]
+
+
+def _foot_holes(rows: tuple[float, ...], top_z: float) -> dict[str, HandleSet]:
+    """The foot's M5 holes over the rear SCS block's bolts: on its underside (where it sits on
+    the bracket) and at the bolt heads' seat."""
+    xs = [hx * SCS10UU_SPEC.hole_pitch_x / 2 for hx in (-1, 1)]
+    return {
+        "foot_holes": tuple(
+            Handle(face_handle([x, y, FOOT_Z0], (0, 0, -1)), "hole", 5, symmetric=True) for x in xs for y in rows
+        ),
+        "foot_seats": tuple(
+            Handle(face_handle([x, y, top_z], (0, 0, 1)), "hole", 5, symmetric=True) for x in xs for y in rows
+        ),
+    }
 
 
 def x_motor_mount_left() -> Solid:
@@ -112,7 +125,7 @@ def x_motor_mount_left() -> Solid:
         for dz in (-1, 1)
     ]
     mount = (foot | plate | rib) - bolts - recess - boss - screws
-    return set_handles(mount, motor=MOTOR, pulley=PULLEY_SPEC, motor_screws=MOTOR_SCREWS)
+    return mount
 
 
 # --- FEM definition (left bracket-local frame = installed frame) --------------------
@@ -167,6 +180,13 @@ PART = PrintedPart(
     name="x_motor_mount",
     description="X motor mount: plate for the NEMA17 (designed in the left bracket frame)",
     builder=x_motor_mount_left,
+    handles={
+        # the motor's face on the plate (z out of the plate's face, toward the motor)
+        "motor": Handle(compose(MOTOR, FLIP), "nema17_face"),
+        "motor_screws": tuple(Handle(m, "hole", 3, symmetric=True) for m in MOTOR_SCREWS),
+        # the foot clamps the rear SCS block's front bolt row; the heads sit in counterbores
+        **_foot_holes(X_DRIVE.bolt_rows[:1], FOOT_Z0 + X_DRIVE.foot_thickness - X_DRIVE.foot_head_recess),
+    },
     # printed as the right end: the mirror image, foot on the bed
     print_pose=compose(handle([0, 0, -FOOT_Z0]), mirror_matrix((1, 0, 0))),
     frame="installed",

@@ -39,12 +39,12 @@ at the PSU face under its weight, 1 mm when leant on (agreed with the user).
 
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import FN_HOLE, box, teardrop
-from cadder.handles import handle, set_handles
+from cadder.handles import Handle, face_handle, handle
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, Moment, PrintedPart, Support
 from cadder.part import Force as FemForce
 from cadder.regions import BOND_RADIUS, Box, Cylinder
-from cadder.types import Matrix
 from pythonscad import circle, cylinder, linear_extrude, square
 
 from plotzker.hardware import PSU_SPEC
@@ -83,15 +83,29 @@ def _corner_fillet() -> Solid:
     return linear_extrude(profile, height=width).rotate([90, 0, 0]).translate([0, width / 2, 0])
 
 
-def _handles() -> dict[str, Matrix | list[Matrix]]:
-    """Fastener handles (PSU frame, bracket at y = 0)."""
+def _handles() -> dict[str, HandleSet]:
+    """Where the PSU and the screws connect (PSU frame, bracket at y = 0)."""
+    m4 = PSU_SPEC.hole_screw_size
     return {
-        #: M4 heads on the counterbore floors, shanks toward +z (into the PSU)
-        "psu_screws": [
-            handle([x, 0, PSU_MOUNT.edge_z + PSU_MOUNT.counterbore[1]], [180, 0, 0]) for x in PSU_SPEC.bottom_hole_x
-        ],
-        #: wood screw heads flush with the flange's underside, shanks toward -x (up)
-        "wood_screws": [handle([PSU_MOUNT.upright_x[1], 0, z], [0, 90, 0]) for z in PSU_MOUNT.wood_screw_z],
+        # the upright's face at the M4 holes, where the PSU's bottom face lies
+        "psu_holes": tuple(
+            Handle(face_handle([x, 0, 0], (0, 0, 1)), "hole", m4, True) for x in PSU_SPEC.bottom_hole_x
+        ),
+        # the M4 heads' counterbore floors (shanks toward +z, into the PSU)
+        "psu_screws": tuple(
+            Handle(face_handle([x, 0, PSU_MOUNT.edge_z + PSU_MOUNT.counterbore[1]], (0, 0, -1)), "hole", m4, True)
+            for x in PSU_SPEC.bottom_hole_x
+        ),
+        # the wood screws' holes in the flange's top face, against the board's underside
+        "board_holes": tuple(
+            Handle(face_handle([PSU_MOUNT.board_x[1], 0, z], (-1, 0, 0), (0, 0, 1)), "hole", WOOD_SCREW.dia, True)
+            for z in PSU_MOUNT.wood_screw_z
+        ),
+        # the wood screws' countersinks, on the flange's underside (the heads flush with it)
+        "wood_screws": tuple(
+            Handle(face_handle([PSU_MOUNT.upright_x[1], 0, z], (1, 0, 0), (0, 0, -1)), "countersink", WOOD_SCREW.dia)
+            for z in PSU_MOUNT.wood_screw_z
+        ),
     }
 
 
@@ -116,7 +130,7 @@ def psu_bracket_installed() -> Solid:
             d1=WOOD_SCREW.hole_dia, d2=WOOD_SCREW.sink_dia, h=WOOD_SCREW.sink_height, fn=FN_HOLE
         ).rotate([0, 90, 0]).translate([x_bot - WOOD_SCREW.sink_height, 0, z])
         body = body - cylinder(d=WOOD_SCREW.sink_dia, h=1, fn=FN_HOLE).rotate([0, 90, 0]).translate([x_bot, 0, z])
-    return set_handles(body, **_handles())
+    return body
 
 
 # --- FEM (PSU frame, bracket at y = 0)
@@ -168,6 +182,7 @@ PART = PrintedPart(
     description="PSU bracket: hangs the supply beside the board's right edge (×2)",
     builder=psu_bracket_installed,
     print_pose=handle([0, 0, PSU_MOUNT.bracket_width / 2], [90, 0, 0]),  # on its side, the L flat on the bed
+    handles=_handles(),
     frame="installed",
     build_direction=(0, 1, 0),
     profile=DEFAULT_PRINT,

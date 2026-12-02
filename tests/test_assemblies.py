@@ -1,9 +1,10 @@
 """Assemblies build, and their parts actually meet: nothing floats in mid-air."""
 
 from functools import partial
+from typing import TYPE_CHECKING
 
 import pytest
-from cadder.handles import get_handle, get_handles, shift_handle
+from cadder.handles import mate, shift_handle
 from cadder.hardware import Sk10, SocketHeadScrew, VSlot
 from cadder.testing import bounding_box, connected_groups, flatten, touching, volume
 from pythonscad import cube, union
@@ -17,23 +18,21 @@ from plotzker.assemblies.gantry import (
     x_endstop_keepout,
 )
 from plotzker.assemblies.machine import pen_holder_at
-from plotzker.assemblies.pen_holder import pen_holder_assembly, pen_holder_items
-from plotzker.assemblies.psu_mount import (
-    brackets_local,
-    psu_mount_assembly,
-    psu_mount_fit_check,
-    psu_mount_local,
-)
+from plotzker.assemblies.pen_holder import PEN_HOLDER_UNIT, pen_holder_assembly
+from plotzker.assemblies.psu_mount import PSU_MOUNT_UNIT, psu_mount_assembly, psu_mount_fit_check
 from plotzker.assemblies.skeleton import carriage_x_at, gantry_y_at, moving_parts
 from plotzker.assemblies.y_drive import gantry_y_at as y_gantry_y_at
 from plotzker.assemblies.y_drive import y_drive_assembly, y_drive_fit_check, y_endstop_keepout
-from plotzker.hardware import C14_INLET_SPEC, xt60_female, y_shaft
+from plotzker.hardware import XT60_FEMALE, y_shaft
 from plotzker.params import BEAM, CARRIAGE, FRAME, X_DRIVE, Y_AXIS
+from plotzker.parts import gantry_end_bracket, psu_hood, x_motor_mount
 from plotzker.parts.gantry_end_bracket import Side, gantry_end_bracket_local
-from plotzker.parts.psu_hood import psu_hood_installed
 from plotzker.parts.x_motor_mount import x_motor_mount_left
 from plotzker.parts.y_idler_mount import y_idler_mount_installed
 from plotzker.parts.y_motor_mount import y_motor_mount_installed
+
+if TYPE_CHECKING:
+    from pythonscad import Solid
 
 
 @pytest.mark.parametrize("name", ASSEMBLIES)
@@ -135,6 +134,12 @@ def test_sk10_seats_in_the_mount_corner(mount, sk10_y, outward):
     assert overlap(0, -0.3 * outward) < 1e-6, "the side toward the other SK10 must be open"
 
 
+def pen_holder_items(pen_up: bool, pen_dia: float = 10.0) -> dict[str, Solid]:
+    """The pen holder's solids by instance name, in the carriage frame."""
+    model = PEN_HOLDER_UNIT.model(pen_up=float(pen_up), pen_dia=pen_dia)
+    return {item.path: item.part.solid().align(item.placement) for item in model.walk()}
+
+
 def test_pen_holder_is_connected_with_the_pen_up():
     """With the slide lifted, the pin carries it: the whole head hangs together."""
     groups = connected_groups(list(pen_holder_items(pen_up=True).values()))
@@ -172,13 +177,24 @@ XT60_PRESS_MM3 = 15
 def test_psu_mount_parts_do_not_collide():
     """PSU, brackets, hood, inlet, XT60 and screws clear each other (the screws sit in the
     PSU's holes), except the XT60's press fit in the hood."""
-    items = list(psu_mount_local())
-    hood = 1 + len(brackets_local())
-    xt60 = hood + 2 + 2 * len(C14_INLET_SPEC.hole_xy)  # after the inlet, its screws and nuts
-    for i, a in enumerate(items):
-        for j in range(i + 1, len(items)):
-            limit = XT60_PRESS_MM3 if (i, j) == (hood, xt60) else 0.05
-            assert volume(a & items[j]) < limit, (i, j)
+    model = PSU_MOUNT_UNIT.model()
+    items = [(item.path, item.part.solid().align(item.placement)) for item in model.walk()]
+    for i, (name_a, a) in enumerate(items):
+        for name_b, b in items[i + 1 :]:
+            limit = XT60_PRESS_MM3 if {name_a, name_b} == {"hood", "xt60"} else 0.05
+            assert volume(a & b) < limit, (name_a, name_b)
+
+
+def test_baseboard_unit_holds_together():
+    """Every fixing lines up with its hole: the second hole of each SK10, the other springs
+    under the bed panel, the PSU brackets' other wood screws on their pilot holes. The model is
+    the board's (no part placed mirrored, every printed part registered)."""
+    from cadder.assembly import handedness_problems, registration_problems
+
+    from plotzker.parts import PARTS
+
+    model = baseboard.BASEBOARD_UNIT.model()
+    assert [*model.problems(), *handedness_problems(model), *registration_problems(model, PARTS)] == []
 
 
 def test_psu_mount_clears_the_board_runners_and_loom():
@@ -197,13 +213,13 @@ def test_psu_mount_clears_the_board_runners_and_loom():
 def test_xt60_stops_on_the_lip_and_goes_in_one_way_only():
     """Seated, the XT60 clears the hood; pulled out (-z, as when unplugging) its collar meets
     the lip; turned over (180° about its axis) its square corners meet the keyed window."""
-    hood = psu_hood_installed()
-    seat = get_handle(hood, "xt60")
-    plug = xt60_female().align(seat)
+    hood = psu_hood.PART.solid()
+    seat, collar = psu_hood.PART.handle("xt60"), XT60_FEMALE.handle("collar")
+    plug = mate(XT60_FEMALE.solid(), collar, seat)
     press = volume(plug & hood)
     assert press < XT60_PRESS_MM3  # only the press fit's interference
     assert volume(plug.translate([0, 0, -0.5]) & hood) > press + 1
-    assert volume(xt60_female().rotate([0, 180, 0]).align(seat) & hood) > press + 2
+    assert volume(mate(XT60_FEMALE.solid(), collar, seat, angle=180) & hood) > press + 2
 
 
 # --- the whole machine (T3.7)
@@ -220,6 +236,18 @@ def test_machine_is_connected():
         [*baseboard.fixed_assembly(), *moving_parts(0.5, 0.5)],
     )
     assert len(groups) == 1, f"floating items (indices into the assembly list): {groups[1:]}"
+
+
+@pytest.mark.parametrize(("gantry", "carriage"), TRAVEL_CORNERS, ids=CORNER_IDS)
+def test_machine_connections_hold_at_the_travel_corners(gantry, carriage):
+    """The gantry stays on the shafts and the loom reaches the board's hole, pen up or down."""
+    from cadder.assembly import handedness_problems
+
+    from plotzker.assemblies.machine import MACHINE
+
+    for pen_up in (0.0, 1.0):
+        model = MACHINE.model(gantry_position=gantry, carriage_position=carriage, pen_up=pen_up)
+        assert [*model.problems(), *handedness_problems(model)] == []
 
 
 @pytest.mark.parametrize(("gantry", "carriage"), TRAVEL_CORNERS, ids=CORNER_IDS)
@@ -245,7 +273,7 @@ def test_bed_posts_clear_the_carriage_path():
 def test_y_loom_clears_the_machine(gantry):
     """The loom, along its whole path, touches nothing but the baseboard it lies on: it sits
     in the anchor's groove, outside the belt and rails, and clear of the Y motor mount."""
-    others = [*baseboard.fixed_assembly(), *loom.rails(), *moving_parts(gantry, 0.5)]
+    others = [*baseboard.fixed_assembly(), *moving_parts(gantry, 0.5)]  # the rails included
     for capsule in loom.y_loom(gantry_y_at(gantry)):
         for item in flatten(others):
             assert volume(capsule & item) < 0.5
@@ -261,13 +289,12 @@ def test_loom_anchor_is_held_by_its_screws():
 def test_x_motor_screws_clear_the_mount_bolts():
     """T3.11: the motor's M3 heads and the mount's M5 heads must both fit."""
     mount = x_motor_mount_left()
-    bracket = gantry_end_bracket_local(Side.RIGHT)
-    m3 = [SocketHeadScrew(3, 10).solid().align(h) for h in get_handles(mount, "motor_screws")]
+    m3 = [SocketHeadScrew(3, 10).solid().align(h) for h in x_motor_mount.MOTOR_SCREWS]
     m5 = [
         SocketHeadScrew(5, 25)
         .solid()
         .align(shift_handle(h, [0, 0, X_DRIVE.foot_thickness - X_DRIVE.foot_head_recess]))
-        for h in get_handles(bracket, "block_bolts_rear")
+        for h in gantry_end_bracket.BLOCK_BOLTS_REAR
         if h[1][3] < Y_AXIS.scs_pitch / 2
     ]
     assert len(m3) == 4 and len(m5) == 2
@@ -278,7 +305,6 @@ def test_x_motor_screws_clear_the_mount_bolts():
 
 def test_x_endstop_board_seats_flat_over_its_solder():
     """T3.14: solder joints stick out up to 1.8 mm under the board; only the lands touch it."""
-    from cadder.handles import get_handle
     from pythonscad import cube, cylinder
 
     from plotzker.hardware import ENDSTOP_SPEC
@@ -297,7 +323,6 @@ def test_x_endstop_board_seats_flat_over_its_solder():
         )
         for s in (-1, 1)
     ]
-    assert get_handle(mount, "board")
     assert volume((solder - union(*lands)) & mount) < 1e-3
     # and the board's underside still rests on the lands
     pad = cylinder(d=X_ENDSTOP.land_dia - 1, h=0.4, fn=24).translate(
@@ -375,14 +400,14 @@ def test_x_idler_slider_rides_free_over_its_whole_travel(shift):
 def test_x_idler_axle_bolt_and_nut_clear_the_tower_walls(shift):
     """T3.22: the axle bolt's head, its shank's tip and the nut stick out of the slider's arms; over
     the whole travel they touch neither the tower's walls nor anything else of the bracket."""
-    from cadder.handles import get_handle, shift_handle
+    from cadder.handles import shift_handle
     from cadder.hardware import HexNut, SocketHeadScrew
 
     from plotzker.params import X_BELT, X_DRIVE, X_IDLER
-    from plotzker.parts.idler_slider import x_idler_slider_installed
+    from plotzker.parts import idler_slider
 
     dx = shift * X_IDLER.travel / 2
-    axle = shift_handle(get_handle(x_idler_slider_installed(), "axle"), [dx, 0, 0])
+    axle = shift_handle(idler_slider.AXLE, [dx, 0, 0])
     nut = (
         HexNut(X_IDLER.axle_screw_size)
         .solid()
@@ -401,20 +426,34 @@ def test_y_idler_slider_rides_free_over_its_whole_travel(side, shift):
     """T3.23: along the whole tension travel the floating slider neither touches its mount (the
     tower's plate and walls, a loose fit) nor reaches into the endstop's plug space or the front
     SK10."""
-    from cadder.handles import frame_axes, get_handle, place_in_frame
+    from cadder.handles import frame_axes, place_in_frame
 
     from plotzker.hardware import endstop_keepout
     from plotzker.params import Y_IDLER
     from plotzker.parts.idler_slider import y_idler_slider_installed
+    from plotzker.parts.y_idler_mount import board_frame
 
     moved = y_idler_slider_installed(side).translate([0, shift * Y_IDLER.travel / 2, 0])
     assert not touching(moved, y_idler_mount_installed(side))
     keepout = place_in_frame(
         endstop_keepout(),
-        *frame_axes(get_handle(y_idler_mount_installed(side), "board")),
+        *frame_axes(board_frame(side)),
     )
     assert volume(moved & keepout) < 1e-3
     assert volume(moved & Sk10().solid().translate([0, Y_AXIS.sk10_y[0], 0])) < 1e-3
+
+
+def y_axle_seat(side: Side):
+    """The Y idler's axle bolt seat with the slider at mid-travel, in the left side frame: on
+    the head arm, shank toward the other arm."""
+    from cadder.handles import handle
+
+    from plotzker.params import Y_DRIVE
+    from plotzker.parts.y_idler_mount import AXIS_Z, T, idler_for
+
+    head_side = idler_for(side).head_side
+    head_x = Y_AXIS.belt_x - head_side * T.width / 2  # tensioner y → side -x
+    return handle([head_x, Y_DRIVE.idler_y, AXIS_Z], [0, -90 * head_side, 0])
 
 
 @pytest.mark.parametrize("side", [Side.LEFT, Side.RIGHT])
@@ -422,7 +461,7 @@ def test_y_idler_slider_rides_free_over_its_whole_travel(side, shift):
 def test_y_idler_axle_bolt_and_nut_clear_the_tower_walls(side, shift):
     """T3.23: the axle bolt's head, its tip and the nut stick out of the slider's arms; over the
     whole travel they touch nothing of the mount."""
-    from cadder.handles import get_handle, shift_handle
+    from cadder.handles import shift_handle
     from cadder.hardware import HexNut, SocketHeadScrew, metric
 
     from plotzker.params import Y_DRIVE
@@ -431,7 +470,7 @@ def test_y_idler_axle_bolt_and_nut_clear_the_tower_walls(side, shift):
     idler = idler_for(side)
     dy = shift * idler.travel / 2
     mount = y_idler_mount_installed(side)
-    axle = shift_handle(get_handle(mount, "axle"), [0, dy, 0])
+    axle = shift_handle(y_axle_seat(side), [0, dy, 0])
     nut = (
         HexNut(idler.axle_screw_size)
         .solid()

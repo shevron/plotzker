@@ -40,14 +40,15 @@ see :data:`PART`. It is checked in the X idler's frame; the Y idlers carry the s
 
 from typing import TYPE_CHECKING
 
-from cadder.handles import compose, handle, set_handles
+from cadder.handles import Handle, compose, face_handle, frame_handle, handle
+from cadder.hardware import IDLER_SPEC, metric
 from cadder.part import PrintedPart
 from cadder.regions import Placement
 from cadder.types import Matrix
 
 from plotzker.loads import X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
-from plotzker.params import X_IDLER
+from plotzker.params import TOL, X_IDLER
 from plotzker.parts.floating_idler import slider_fem, slider_local
 from plotzker.parts.y_idler_mount import idler_for, to_side_frame
 from plotzker.types import Side
@@ -66,7 +67,7 @@ PLACEMENT = Placement(0, (X.tower_s0, X.belt_position, 0.0))
 
 def x_idler_slider_installed() -> Solid:
     """The slider in the left bracket-local frame, at mid-travel."""
-    return set_handles(slider_local(X).translate([X.slider_s0, X.belt_position, 0]), axle=AXLE)
+    return slider_local(X).translate([X.slider_s0, X.belt_position, 0])
 
 
 def y_idler_slider_installed(side: Side = Side.LEFT) -> Solid:
@@ -80,6 +81,39 @@ PART = PrintedPart(
     name="idler_slider",
     description="Idler slider (×3: X and both Y): floating U-shaped carrier of the idler axle",
     builder=x_idler_slider_installed,
+    handles={
+        "axle": Handle(AXLE, "hole", X.axle_screw_size, symmetric=True),
+        # the rear face, on the tension screw's axis (it faces the tower plate); x up
+        "rear": Handle(
+            face_handle([X.slider_s0, X.belt_position, X.screw_z], (-1, 0, 0), (0, 0, 1)), "hole", X.screw_size, True
+        ),
+        # the head-side arm's inner face, on the axle: the idler's flange faces it
+        "idler_seat": Handle(
+            face_handle(
+                [X.axle_position, X.belt_position + X.head_side * X.gap_y / 2, X.axle_z], (0, -X.head_side, 0)
+            ),
+            "bearing_face",
+            IDLER_SPEC.bore,
+            True,
+        ),
+        # the nut traps: the axle nut's top face bears on its pocket's wall in the other arm (the
+        # bolt pulls it toward the head), the tension nut's bottom face on the thrust wall
+        "axle_nut": Handle(
+            frame_handle(
+                [X.axle_position, X.belt_position + X.nut_seat_y + metric(X.axle_screw_size).nut_height, X.axle_z],
+                (0, 0, -1),
+                (1, 0, 0),
+                (0, -1, 0),
+            ),
+            "nut_trap",
+            X.axle_screw_size,
+        ),
+        "tension_nut": Handle(
+            frame_handle([X.slider_s0 + TOL.nut_wall, X.belt_position, X.screw_z], (0, 1, 0), (0, 0, 1), (1, 0, 0)),
+            "nut_trap",
+            X.screw_size,
+        ),
+    },
     # upside down, the top on the bed (as slider_for_print)
     print_pose=compose(handle([0, 0, X.arm_top], [180, 0, 0]), handle([-X.slider_s0, -X.belt_position, 0])),
     frame="installed",

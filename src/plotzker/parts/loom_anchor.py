@@ -9,8 +9,8 @@ Frame: left bracket-local frame (the assembly mirrors the right end): x inboard,
 z up with 0 at the SCS top-face plane; the block sits on the base top (z = base thickness).
 :func:`loom_anchor` is the same part in print orientation (bottom on z = 0).
 
-Hardware: 2 × M3×16 ISO 4762 into M3 nuts pressed into the bracket (see
-``gantry_end_bracket.py``); 1 zip tie (≤ 3.6 mm wide).
+Hardware: 2 × M3×16 ISO 4762 (heads sunk 0.5 mm in counterbores) into M3 nuts pressed into the
+bracket (see ``gantry_end_bracket.py``); 1 zip tie (≤ 3.6 mm wide).
 Print: PETG; 0.2 mm; 4 perimeters; 40 % infill; bottom down; no supports (the tie channel
 is a 2 mm bridge).
 """
@@ -19,6 +19,8 @@ import itertools
 from typing import TYPE_CHECKING
 
 from cadder.geometry import EPS, FN_HOLE
+from cadder.handles import Handle, face_handle, handle
+from cadder.part import Part
 from pythonscad import cube, cylinder, hull, sphere
 
 from plotzker.params import BRACKET, LOOM, TOL
@@ -53,10 +55,14 @@ def loom_anchor_installed() -> Solid:
     channel = cube([tie_length, 2 * TIE_SLOT_DY + tie_width, CHANNEL_H + EPS]).translate(
         [center_x - tie_length / 2, center_y - TIE_SLOT_DY - tie_width / 2, z0 - EPS]
     )
+    # M3 holes, the heads sunk in counterbores (they open the block's ends a little at the top)
     holes = [
-        cylinder(d=TOL.bolt_hole_dia(3), h=LOOM.anchor_height + 2, fn=FN_HOLE).translate(
-            [LOOM.anchor_screw_x, y, z0 - 1]
-        )
+        (
+            cylinder(d=TOL.bolt_hole_dia(3), h=LOOM.anchor_height + 2, fn=FN_HOLE).translate([0, 0, z0 - 1])
+            | cylinder(d=TOL.counterbore_dia(3), h=LOOM.anchor_head_recess + 1, fn=FN_HOLE).translate(
+                [0, 0, z1 - LOOM.anchor_head_recess]
+            )
+        ).translate([LOOM.anchor_screw_x, y, 0])
         for y in LOOM.anchor_screw_y
     ]
     # the loom starts to bend down inside the block: carve its path
@@ -69,3 +75,38 @@ def loom_anchor_installed() -> Solid:
 def loom_anchor() -> Solid:
     """The anchor in print orientation."""
     return loom_anchor_installed().translate([0, 0, -BRACKET.base_thickness])
+
+
+#: The anchor; its seat and screws' holes on its underside (on the bracket), the screw heads' seats
+#: on its top. Modeled in the left bracket frame: on the (mirrored) right bracket it sits turned
+#: round, which for this block, symmetric across its groove, is its mirror image
+PART = Part(
+    name="loom_anchor",
+    description="Loom anchor on the right gantry bracket",
+    builder=loom_anchor_installed,
+    print_pose=handle([0, 0, -BRACKET.base_thickness]),
+    handles={
+        # the underside's center (x along the groove): where it sits on the bracket
+        "base": Handle(
+            face_handle([sum(LOOM.anchor_x) / 2, LOOM.anchor_cy, BRACKET.base_thickness], (0, 0, -1)), "loom_anchor"
+        ),
+        # the groove's end on the bracket's inboard side, where the loom leaves along it
+        "loom": Handle(face_handle([LOOM.anchor_x[1], LOOM.anchor_cy, LOOM.groove_z], (1, 0, 0), (0, 0, 1)), "loom"),
+        "screw_holes": tuple(
+            Handle(face_handle([LOOM.anchor_screw_x, y, BRACKET.base_thickness], (0, 0, -1)), "hole", 3, True)
+            for y in LOOM.anchor_screw_y
+        ),
+        "screw_seats": tuple(
+            Handle(
+                face_handle(
+                    [LOOM.anchor_screw_x, y, BRACKET.base_thickness + LOOM.anchor_height - LOOM.anchor_head_recess],
+                    (0, 0, 1),
+                ),
+                "hole",
+                3,
+                True,
+            )
+            for y in LOOM.anchor_screw_y
+        ),
+    },
+)

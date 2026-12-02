@@ -13,8 +13,9 @@ key rib on the plate face keeps the slide from turning on the rod.
        ▒▒▒▒▒▒▒▒▒   lower arm ──── rod seat──┘     servo wall ┃ servo →
 
 Frame: the head frame of ``params.PenHolder`` (x across, d forward from the carriage face,
-z absolute); :func:`pen_holder_body_head` returns the part there; ``PART.print_pose``
-turns it onto the bed.
+z absolute); :func:`pen_holder_body_head` returns the part there. The head frame is the
+carriage frame's mirror image, so the real part is the model's mirror image (``PART`` is a
+mirror-image model: its ``print_pose`` mirrors it as it turns it onto the bed).
 
 Hardware:
   1 × Ø6 rod, ``PEN.rod_length`` long, pressed into the arms (a drop of glue if loose)
@@ -32,7 +33,7 @@ twists the servo wall; the plate's back face is held; see :data:`PART`.
 from typing import TYPE_CHECKING
 
 from cadder.geometry import FN_HOLE, teardrop
-from cadder.handles import handle, set_handles
+from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import FT90M_SPEC
 from cadder.part import FemSpec, Force, LoadCase, Moment, PrintedPart, Support
 from cadder.regions import Box, Cylinder
@@ -48,22 +49,27 @@ if TYPE_CHECKING:
 
 PILOT_D = 1.6  #: pilot hole for the servo's self-tapping screws. ASSUMED
 
-#: Rod: bottom end (seated in the lower arm), axis along +z
-ROD: Matrix = handle([PEN.rod_x, PEN.rod_depth, PEN.upper_arm_top - PEN.rod_length])
-#: Servo: output facing the plate, in the window (its own model is turned into place)
-SERVO: Matrix = handle([PEN.servo_x, PEN.servo_front_depth, PEN.servo_center_z], [0, 90, 270])
-#: Horn: on the servo shaft, in the gap behind the wall; the model is turned about its own
-#: axis by the pen-lift angle before it is aligned
-HORN: Matrix = handle([PEN.servo_x, PEN.horn_depth[0], PEN.shaft_z], [-90, 0, 0])
-#: Clamp screws (tool plate to carriage): at the counterbore floors, along +d into the carriage
+#: The plate's back face at the M3 holes, toward the carriage's tool-plate holes
+SCREW_HOLES = [
+    face_handle(
+        [sx * TOOL_PLATE.screw_pitch / 2, PEN.plate_depth[0], TOOL_PLATE.bottom_z + TOOL_PLATE.screw_z], (0, -1, 0)
+    )
+    for sx in (-1, 1)
+]
+#: The same holes' counterbore floors, where the clamp screws' heads sit
 CLAMP_SCREWS = [
-    handle(
-        [
-            sx * TOOL_PLATE.screw_pitch / 2,
-            PEN.plate_depth[1] - 3,
-            TOOL_PLATE.bottom_z + TOOL_PLATE.screw_z,
-        ],
-        [-90, 0, 0],
+    face_handle(
+        [sx * TOOL_PLATE.screw_pitch / 2, PEN.plate_depth[1] - 3, TOOL_PLATE.bottom_z + TOOL_PLATE.screw_z], (0, 1, 0)
+    )
+    for sx in (-1, 1)
+]
+#: The rod's seat in the lower arm: its floor, under the rod's bottom end
+ROD_SEAT: Matrix = face_handle([PEN.rod_x, PEN.rod_depth, PEN.upper_arm_top - PEN.rod_length], (0, 0, 1))
+#: The servo wall's front face at the servo's pilot holes, where the servo's tabs sit (x along
+#: the servo toward its output shaft, which is down: the tabs in the servo's own order)
+SERVO_HOLES = [
+    face_handle(
+        [PEN.servo_x, PEN.wall_depth, PEN.servo_center_z - sx * FT90M_SPEC.hole_pitch / 2], (0, 1, 0), (0, 0, -1)
     )
     for sx in (-1, 1)
 ]
@@ -197,7 +203,7 @@ def pen_holder_body_head() -> Solid:
     cuts = [*_screw_holes(), *arm_cuts, *bracket_cuts]
     for cut in cuts:
         body = body - cut
-    return set_handles(body, rod=ROD, servo=SERVO, horn=HORN, clamp_screws=CLAMP_SCREWS)
+    return body
 
 
 # --- FEM definition (head frame = installed frame; build direction +x) -----------------
@@ -275,8 +281,15 @@ PART = PrintedPart(
     name="pen_holder_body",
     description="Pen holder body: plate on the carriage, rod arms and the servo wall",
     builder=pen_holder_body_head,
-    # on its left side (x = −25), lip toward the bed edge
-    print_pose=handle([0, 0, TOOL_PLATE.width / 2], [0, -90, 0]),
+    # the head frame is the carriage frame's mirror image (d = −y), so the real part is the
+    # model's mirror image; on its left side (x = −25), lip toward the bed edge
+    print_pose=compose(handle([0, 0, TOOL_PLATE.width / 2], [0, -90, 0]), mirror_matrix((0, 1, 0))),
+    handles={
+        "screw_holes": tuple(Handle(m, "hole", TOOL_PLATE.screw_size, symmetric=True) for m in SCREW_HOLES),
+        "clamp_screws": tuple(Handle(m, "hole", TOOL_PLATE.screw_size, symmetric=True) for m in CLAMP_SCREWS),
+        "rod_seat": Handle(ROD_SEAT, "bore", PEN.rod_dia, symmetric=True),
+        "servo_holes": tuple(Handle(m, "servo_tab") for m in SERVO_HOLES),
+    },
     frame="installed",
     build_direction=(1, 0, 0),
     profile=DEFAULT_PRINT,

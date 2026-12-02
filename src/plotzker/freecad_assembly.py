@@ -12,24 +12,11 @@ from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from cadder.freecad import Body, Components, FreeCadAssembly, Joint
-from cadder.handles import get_handles
-from cadder.hardware import VSlot
-from pythonscad import translate
 
 from plotzker import params
-from plotzker.assemblies import baseboard
-from plotzker.assemblies.carriage import carriage_assembly
-from plotzker.assemblies.gantry import gantry_end_local
-from plotzker.assemblies.pen_holder import pen_holder_items
-from plotzker.assemblies.psu_mount import brackets_local, hood_local, placed
+from plotzker.assemblies.machine import MACHINE
 from plotzker.assemblies.skeleton import carriage_x_at, gantry_y_at
-from plotzker.assemblies.y_drive import (
-    y_belt_runs,
-    y_endstop_board,
-    y_idler_end_local,
-    y_motor_end_local,
-)
-from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC, psu
+from plotzker.hardware import PSU_SPEC
 from plotzker.params import (
     BEAM,
     BRACKET,
@@ -41,7 +28,6 @@ from plotzker.params import (
     Y_AXIS,
     Y_DRIVE,
 )
-from plotzker.parts import gantry_end_bracket
 from plotzker.parts.x_carriage import WHEEL_X
 from plotzker.types import Side
 
@@ -70,244 +56,142 @@ RED = (220, 20, 60)
 BOARD = (0, 100, 60)
 
 
-def _mirror_x(items: list[Solid], x: float) -> list[Solid]:
-    """Mirror items about x = 0, then move them by ``x`` (the right side of a symmetric pair)."""
-    return [translate(item.mirror([1, 0, 0]), [x, 0, 0]) for item in items]
-
-
-def _shift(items: list[Solid], offset: list[float]) -> list[Solid]:
-    return [translate(item, offset) for item in items]
-
-
-def _fixed_parts(components: Components) -> None:
-    """Baseboard and everything screwed to it."""
-    board_assembly = baseboard
-    items = board_assembly.fixed_assembly()
-    components.add("baseboard", board_assembly.baseboard(), "base", WOOD, transparency=60)
-
-    runners = board_assembly.runners()
-    per_runner = 1 + 2 * len(params.BASEBOARD.runner_screw_x)
-    assert len(runners) == per_runner * len(params.BASEBOARD.runner_y)
+def _fixed_parts(components: Components, solids: Mapping[str, Solid]) -> None:
+    """Baseboard and everything screwed to it (the loom rails aside); ``solids``: the
+    baseboard unit's, by path."""
+    components.add("baseboard", solids["board"], "base", WOOD, transparency=60)
     for i in range(len(params.BASEBOARD.runner_y)):
-        components.add(f"runner_{i}", runners[i * per_runner], "base", ALU, shape="vslot_2040")
-    components.add(
-        "runner_fasteners",
-        [s for i, s in enumerate(runners) if i % per_runner],
-        "base",
-        FASTENER,
-    )
-
-    shafts = board_assembly.shafts_and_supports()
-    per_shaft = 1 + len(Y_AXIS.sk10_y) * (1 + 4 * len(params.BASEBOARD.sk10_hole_x))
-    assert len(shafts) == 2 * per_shaft
-    fasteners: list[Solid] = []
-    for side, label in enumerate("LR"):
-        chunk = shafts[side * per_shaft : (side + 1) * per_shaft]
-        components.add(f"y_shaft_{label}", chunk[0], "base", SILVER)
-        step = 1 + 4 * len(params.BASEBOARD.sk10_hole_x)
+        components.add(f"runner_{i}", solids[f"runner_{i}"], "base", ALU, shape="vslot_2040")
+    components.add("runner_fasteners", _starting(solids, "runner_screw_", "runner_tnut_"), "base", FASTENER)
+    for label, side in (("L", "left"), ("R", "right")):
+        components.add(f"y_shaft_{label}", solids[f"shaft_{side}"], "base", SILVER)
         for j in range(len(Y_AXIS.sk10_y)):
-            block = chunk[1 + j * step : 1 + (j + 1) * step]
-            components.add(f"sk10_{label}{j}", block[0], "base", STEEL)
-            fasteners += block[1:]
-    components.add("sk10_fasteners", fasteners, "base", FASTENER)
-
-    bed = board_assembly.bed()
-    components.add("bed_panel", bed[0], "base", BED, transparency=60)
-    components.add("bed_steel", bed[1], "base", STEEL)
-    components.add("bed_posts", bed[2:], "base", FASTENER)
-
-    n_psu = _psu_parts(components)
-    assert len(items) == 1 + len(runners) + len(shafts) + len(bed) + n_psu
+            components.add(f"sk10_{label}{j}", solids[f"sk10_{side}_{j}"], "base", STEEL)
+    sk10_fasteners = _starting(solids, "sk10_washer_", "sk10_bolt_", "sk10_under_washer_", "sk10_nut_")
+    components.add("sk10_fasteners", sk10_fasteners, "base", FASTENER)
+    components.add("bed_panel", solids["bed_panel"], "base", BED, transparency=60)
+    components.add("bed_steel", solids["steel_sheet"], "base", STEEL)
+    components.add("bed_posts", _starting(solids, "post_"), "base", FASTENER)
+    _psu_parts(components, _under(solids, "psu_mount/"), _starting(solids, "psu_wood_screw_"))
 
 
-def _psu_parts(components: Components) -> int:
-    """The PSU, its brackets and its hood with the inlet and the XT60; returns the number of
-    solids (as in ``psu_mount.psu_mount_assembly``)."""
-    components.add("psu", placed(psu()), "base", SILVER)
-    brackets = [placed(item) for item in brackets_local()]
-    per_bracket = 1 + len(PSU_SPEC.bottom_hole_x) + len(params.PSU_MOUNT.wood_screw_z)
-    assert len(brackets) == per_bracket * len(PSU_SPEC.hole_y)
+def _under(solids: Mapping[str, Solid], prefix: str) -> dict[str, Solid]:
+    """The solids under ``prefix`` (a sub-assembly's path), by their paths there."""
+    return {path.removeprefix(prefix): solid for path, solid in solids.items() if path.startswith(prefix)}
+
+
+def _starting(solids: Mapping[str, Solid], *prefixes: str) -> list[Solid]:
+    """The solids whose path starts with one of ``prefixes``, in the model's order."""
+    return [solid for path, solid in solids.items() if path.startswith(prefixes)]
+
+
+def _psu_parts(components: Components, solids: Mapping[str, Solid], wood_screws: list[Solid]) -> None:
+    """The PSU, its brackets and its hood with the inlet and the XT60 (``solids``: the PSU
+    mount's, by path), and the brackets' ``wood_screws``."""
+    named = {
+        "psu": ("psu", SILVER),
+        "hood": ("psu_hood", PRINTED),
+        "inlet": ("c14_inlet", DARK),
+        "xt60": ("xt60", GOLD),
+    }
     for i in range(len(PSU_SPEC.hole_y)):
-        components.add(f"psu_bracket_{i}", brackets[i * per_bracket], "base", PRINTED_PEN)
-    # hood_local: hood, inlet, inlet screws, inlet nuts, XT60, hood screws
-    hood = [placed(item) for item in hood_local()]
-    xt60 = 2 + 2 * len(C14_INLET_SPEC.hole_xy)
-    components.add("psu_hood", hood[0], "base", PRINTED)
-    components.add("c14_inlet", hood[1], "base", DARK)
-    components.add("xt60", hood[xt60], "base", GOLD)
-    components.add(
-        "psu_fasteners",
-        [s for i, s in enumerate(brackets) if i % per_bracket]
-        + [s for i, s in enumerate(hood) if i not in (0, 1, xt60)],
-        "base",
-        FASTENER,
-    )
-    return 1 + len(brackets) + len(hood)
+        named[f"bracket_{i}"] = (f"psu_bracket_{i}", PRINTED_PEN)
+    for path, (name, color) in named.items():
+        components.add(name, solids[path], "base", color)
+    fasteners = [s for path, s in solids.items() if path not in named] + wood_screws
+    components.add("psu_fasteners", fasteners, "base", FASTENER)
 
 
-def _place_side(items: list[Solid], x: float, mirrored: bool) -> list[Solid]:
-    """Items of a left-hand end moved to the shaft at ``x``, mirrored for the right-hand one."""
-    return _mirror_x(items, x) if mirrored else _shift(items, [x, 0, 0])
+def _y_drive_parts(components: Components, solids: Mapping[str, Solid]) -> None:
+    """Y motor and idler ends, endstops and the static lower belt run on each side
+    (``solids``: the Y drive unit's, by path)."""
+    for side, label in ((Side.LEFT, "L"), (Side.RIGHT, "R")):
+        s = f"_{side.name.lower()}"
+        fasteners = [f"axle_screw{s}", f"axle_nut{s}", f"tension_screw{s}", f"tension_nut{s}"]
+        components.add(f"y_idler_mount_{label}", solids[f"idler_mount{s}"], "base", PRINTED)
+        components.add(f"y_idler_slider_{label}", solids[f"idler_slider{s}"], "base", PRINTED)
+        components.add(f"y_idler_{label}", solids[f"idler{s}"], "base", ALU, shape="gt2_idler")
+        components.add(f"y_idler_fasteners_{label}", [solids[n] for n in fasteners], "base", FASTENER)
+        components.add(f"y_motor_mount_{label}", solids[f"motor_mount{s}"], "base", PRINTED)
+        components.add(f"y_motor_{label}", solids[f"motor{s}"], "base", MOTOR, shape="nema17")
+        components.add(f"y_pulley_{label}", solids[f"pulley{s}"], "base", SILVER, shape="gt2_pulley")
+        screws = [solids[f"motor_screw{s}_{i}"] for i in range(4)]
+        components.add(f"y_motor_screws_{label}", screws, "base", FASTENER)
+        components.add(f"y_belt_lower_{label}", solids[f"belt_lower{s}"], "base", DARK)
+        components.add(f"y_endstop_{label}", solids[f"endstop{s}"], "base", BOARD, shape="endstop_board")
 
 
-def _y_drive_parts(components: Components, gantry_y: float) -> None:
-    """Y motor and idler ends, endstops and the static lower belt run on each side."""
-    sides = ((Side.LEFT, "L", Y_AXIS.shaft_x[0], False), (Side.RIGHT, "R", Y_AXIS.shaft_x[1], True))
-    for side, label, shaft_x, mirrored in sides:
-        idler = y_idler_end_local(side)
-        motor = y_motor_end_local()
-        runs = y_belt_runs(gantry_y)
-
-        place = partial(_place_side, x=shaft_x, mirrored=mirrored)
-
-        i = place(idler)
-        placed_motor = place(motor)
-        components.add(f"y_idler_mount_{label}", i[0], "base", PRINTED)
-        components.add(f"y_idler_slider_{label}", i[1], "base", PRINTED)
-        components.add(f"y_idler_{label}", i[2], "base", ALU, shape="gt2_idler")
-        components.add(f"y_idler_fasteners_{label}", i[3:], "base", FASTENER)
-        components.add(f"y_motor_mount_{label}", placed_motor[0], "base", PRINTED)
-        components.add(f"y_motor_{label}", placed_motor[1], "base", MOTOR, shape="nema17")
-        components.add(f"y_pulley_{label}", placed_motor[2], "base", SILVER, shape="gt2_pulley")
-        components.add(f"y_motor_screws_{label}", placed_motor[3:], "base", FASTENER)
-        components.add(f"y_belt_lower_{label}", place(runs[:1])[0], "base", DARK)
-        components.add(f"y_endstop_{label}", y_endstop_board(side), "base", BOARD, shape="endstop_board")
-
-
-def _gantry_parts(components: Components, gantry_y: float) -> None:
-    """Both gantry ends, the beam, and the X belt's upper run."""
-    left_x, right_x = Y_AXIS.shaft_x
-    n_front = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "block_bolts_front"))
-    n_rear = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "block_bolts_rear"))
-    n_beam = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "beam_bolts"))
-    n_clamps = len(get_handles(gantry_end_bracket.PART_LEFT.solid(), "belt_clamps"))
-
-    for side, label, shaft_x, mirrored, n_drive in (
-        (Side.LEFT, "L", left_x, False, 8),
-        (Side.RIGHT, "R", right_x, True, 3),
-    ):
-        local = gantry_end_local(side)
-        origin = [0, gantry_y, Y_AXIS.scs_top_z]
-        items = [translate(item, origin) for item in local]
-        items = _mirror_x(items, shaft_x) if mirrored else _shift(items, [shaft_x, 0, 0])
-        cursor = 0
-
-        def take(count: int, items: list[Solid] = items) -> list[Solid]:
-            nonlocal cursor
-            chunk = items[cursor : cursor + count]
-            cursor += count
-            return chunk
-
-        components.add(f"gantry_bracket_{label}", take(1)[0], "gantry", PRINTED)
-        blocks = take(2)
-        components.add(f"scs10uu_{label}0", blocks[0], "gantry", STEEL)
-        components.add(f"scs10uu_{label}1", blocks[1], "gantry", STEEL)
-        fasteners = take(n_front + n_rear)
-        drive = take(n_drive)
-        fasteners += take(n_beam)
-        clamps = take(2 * n_clamps)
-        fasteners += take(1)  # endstop trigger screw
-        anchor: list[Solid] = []
-        if side is Side.RIGHT:  # the Y loom anchor block and its screws
-            anchor = take(1)
-            fasteners += take(len(items) - cursor)
-        assert cursor == len(items), (cursor, len(items))
-        components.add(f"gantry_fasteners_{label}", fasteners, "gantry", FASTENER)
-        if anchor:
-            components.add("loom_anchor", anchor[0], "gantry", PRINTED)
-        components.add(f"y_belt_clamps_{label}", clamps[0::2], "gantry", GOLD)
-        components.add(f"y_belt_clamped_{label}", clamps[1::2], "gantry", DARK)
-        names: tuple[str, ...]
-        colors: tuple[tuple[int, int, int], ...]
+def _gantry_parts(components: Components, solids: Mapping[str, Solid]) -> None:
+    """Both gantry ends, the beam, and the X belt's upper run (``solids``: the gantry unit's, by
+    path)."""
+    named: dict[str, tuple[str, tuple[int, int, int]]]
+    for side, label in ((Side.LEFT, "L"), (Side.RIGHT, "R")):
+        end = _under(solids, f"end_{side.value}/")
+        named = {
+            f"gantry_end_bracket_{side.value}": (f"gantry_bracket_{label}", PRINTED),
+            "scs_front": (f"scs10uu_{label}0", STEEL),
+            "scs_rear": (f"scs10uu_{label}1", STEEL),
+        }
         if side is Side.LEFT:
-            names = (
-                "x_endstop_mount",
-                "x_idler_slider",
-                "x_idler",
-                "x_idler_bolt",
-                "x_idler_nut",
-                "x_idler_tension_screw",
-                "x_idler_tension_nut",
-                "x_endstop",
-            )
-            colors = (PRINTED, PRINTED, ALU, FASTENER, FASTENER, FASTENER, FASTENER, BOARD)
+            named |= {
+                "x_endstop_mount": ("x_endstop_mount", PRINTED),
+                "idler_slider": ("x_idler_slider", PRINTED),
+                "idler": ("x_idler", ALU),
+                "axle_screw": ("x_idler_bolt", FASTENER),
+                "axle_nut": ("x_idler_nut", FASTENER),
+                "tension_screw": ("x_idler_tension_screw", FASTENER),
+                "tension_nut": ("x_idler_tension_nut", FASTENER),
+                "x_endstop": ("x_endstop", BOARD),
+            }
         else:
-            names = ("x_motor_mount", "x_motor", "x_pulley")
-            colors = (PRINTED, MOTOR, SILVER)
-        for name, solid, color in zip(names, drive, colors, strict=True):
-            components.add(name, solid, "gantry", color)
-
-    belt = _x_belt_return(gantry_y)
-    components.add("x_belt_upper", belt, "gantry", DARK)
-    beam = (
-        VSlot(BEAM.length, BEAM.size)
-        .solid()
-        .translate([left_x + BEAM.end_offset, gantry_y - BEAM.depth / 2, BEAM.bottom_z])
-    )
-    components.add("gantry_beam", beam, "gantry", ALU)
-
-
-def _x_belt_return(gantry_y: float) -> Solid:
-    """The X belt's upper (free) run, as ``gantry_assembly`` draws it."""
-    from cadder.hardware import GT2_SPEC, PULLEY_SPEC
-    from pythonscad import cube
-
-    left_x, _ = Y_AXIS.shaft_x
-    return cube(
-        [Y_AXIS.shaft_spacing - X_DRIVE.idler_x - X_DRIVE.motor_x, GT2_SPEC.width, GT2_SPEC.thickness]
-    ).translate(
-        [
-            left_x + X_DRIVE.idler_x,
-            gantry_y + X_BELT.y - GT2_SPEC.width / 2,
-            X_BELT.pulley_axis_z + PULLEY_SPEC.pitch_dia / 2 - GT2_SPEC.pitch_line_from_back,
-        ]
-    )
+            named |= {
+                "x_motor_mount": ("x_motor_mount", PRINTED),
+                "x_motor": ("x_motor", MOTOR),
+                "x_pulley": ("x_pulley", SILVER),
+                "loom_anchor": ("loom_anchor", PRINTED),
+            }
+        for path, (name, color) in named.items():
+            components.add(name, end[path], "gantry", color)
+        clamps = [path for path in end if path.startswith("belt_clamp_") and "nut" not in path]
+        belts = [path for path in end if path.startswith("belt_end_")]
+        components.add(f"y_belt_clamps_{label}", [end[path] for path in clamps], "gantry", GOLD)
+        components.add(f"y_belt_clamped_{label}", [end[path] for path in belts], "gantry", DARK)
+        fasteners = [solid for path, solid in end.items() if path not in {*named, *clamps, *belts}]
+        fasteners += _starting(solids, f"beam_bolt_{side.value}_")
+        components.add(f"gantry_fasteners_{label}", fasteners, "gantry", FASTENER)
+    components.add("x_belt_upper", solids["x_belt_return"], "gantry", DARK)
+    components.add("gantry_beam", solids["beam"], "gantry", ALU)
 
 
-def _place_head(solid: Solid, carriage_x: float, gantry_y: float) -> Solid:
-    """A pen holder item, turned to the carriage's front face at the carriage's position."""
-    turned = solid.mirror([0, 1, 0]).translate([0, CARRIAGE.plate_front_y, 0])
-    return translate(turned, [carriage_x, gantry_y, 0])
-
-
-def _carriage_parts(components: Components, gantry_y: float, carriage_x: float) -> None:
-    """X carriage with wheels, fasteners and the pen holder."""
-    items = _shift(carriage_assembly(), [carriage_x, gantry_y, 0])
-    assert len(items) == 17
-    components.add("x_carriage", items[0], "carriage", GREEN)
-    fasteners: list[Solid] = []
+def _carriage_parts(components: Components, solids: Mapping[str, Solid]) -> None:
+    """X carriage with wheels, fasteners and the pen holder (``solids``: the machine's, by path)."""
+    carriage = _under(solids, "carriage/")
+    named = {"x_carriage": "x_carriage"}
+    components.add("x_carriage", carriage["x_carriage"], "carriage", GREEN)
     for k, label in enumerate(("L", "R")):
-        chunk = items[1 + 5 * k : 6 + 5 * k]
-        components.add(f"vwheel_{label}_top", chunk[0], "carriage", (40, 40, 40))
-        components.add(f"vwheel_{label}_bottom", chunk[2], "carriage", (40, 40, 40))
-        fasteners += [chunk[1], chunk[3], chunk[4]]
+        for pos in ("top", "bottom"):
+            named[f"wheel_{pos}_{k}"] = f"vwheel_{label}_{pos}"
+            components.add(f"vwheel_{label}_{pos}", carriage[f"wheel_{pos}_{k}"], "carriage", (40, 40, 40))
+    groups = {
+        "x_belt_clamps": ([f"belt_clamp_{k}" for k in range(2)], GOLD),
+        "x_belt_clamped": ([f"belt_end_{k}" for k in range(2)], DARK),
+        "x_trigger": (["trigger_lock_nut", "trigger_nut", "trigger_screw"], FASTENER),
+    }
+    for name, (paths, color) in groups.items():
+        components.add(name, [carriage[path] for path in paths], "carriage", color)
+        named |= dict.fromkeys(paths, name)
+    fasteners = [solid for path, solid in carriage.items() if path not in named]
     components.add("carriage_fasteners", fasteners, "carriage", FASTENER)
-    components.add("x_belt_clamps", [items[11], items[13]], "carriage", GOLD)
-    components.add("x_belt_clamped", [items[12], items[14]], "carriage", DARK)
-    components.add("x_trigger", items[15:17], "carriage", FASTENER)
 
-    head = pen_holder_items(pen_up=True)
-
-    place = partial(_place_head, carriage_x=carriage_x, gantry_y=gantry_y)
-
-    components.add("pen_body", place(head["body"]), "carriage", PRINTED_PEN)
-    components.add("pen_servo", place(head["servo"]), "carriage", MOTOR)
-    components.add(
-        "pen_clamp_screws",
-        [place(head["clamp_screw_0"]), place(head["clamp_screw_1"])],
-        "carriage",
-        FASTENER,
-    )
-    components.add("pen_horn", [place(head["horn"]), place(head["pin"])], "carriage", SILVER)
-    components.add("pen_slide", place(head["slide"]), "slide", PRINTED)
-    components.add("pen_rod", place(head["rod"]), "slide", SILVER)
-    components.add("pen", place(head["pen"]), "slide", RED)
-    components.add(
-        "pen_thumbscrew",
-        [place(head["thumbscrew"]), place(head["thumbscrew_nut"])],
-        "slide",
-        FASTENER,
-    )
+    head = _under(solids, "pen_holder/")
+    components.add("pen_body", head["body"], "carriage", PRINTED_PEN)
+    components.add("pen_servo", head["servo"], "carriage", MOTOR)
+    components.add("pen_clamp_screws", _starting(solids, "tool_plate_screw_"), "carriage", FASTENER)
+    components.add("pen_horn", [head["horn"], head["pin"]], "carriage", SILVER)
+    components.add("pen_slide", head["slide"], "slide", PRINTED)
+    components.add("pen_rod", head["rod"], "slide", SILVER)
+    components.add("pen", head["pen"], "slide", RED)
+    components.add("pen_thumbscrew", [head["thumbscrew"], head["thumbscrew_nut"]], "slide", FASTENER)
 
 
 def _axes(gantry_y: float, carriage_x: float) -> dict[str, Any]:
@@ -363,13 +247,13 @@ def _axes(gantry_y: float, carriage_x: float) -> dict[str, Any]:
 def build_components() -> Components:
     """The machine's components at the reference pose."""
     params.check_design()
-    gantry_y = gantry_y_at(GANTRY_POS)
-    carriage_x = carriage_x_at(CARRIAGE_POS)
+    model = MACHINE.model(gantry_position=GANTRY_POS, carriage_position=CARRIAGE_POS, pen_up=1.0)
+    solids = {item.path: item.part.solid().align(item.placement) for item in model.walk()}
     collected = Components()
-    _fixed_parts(collected)
-    _y_drive_parts(collected, gantry_y)
-    _gantry_parts(collected, gantry_y)
-    _carriage_parts(collected, gantry_y, carriage_x)
+    _fixed_parts(collected, _under(solids, "base/"))
+    _y_drive_parts(collected, _under(solids, "y_drive/"))
+    _gantry_parts(collected, _under(solids, "gantry/"))
+    _carriage_parts(collected, solids)
     return collected
 
 

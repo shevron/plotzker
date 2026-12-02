@@ -12,7 +12,9 @@ slide's weight (plus the pen) sets the pen pressure; the pin lifts the slot's ce
       ▔▔▔▔▔▔▔▔ back face (touches nothing; 0.6 mm from the plate)  ━━━ thumbscrew bar
 
 Frame: the head frame of ``params.PenHolder``; :func:`pen_slide_head` returns the slide at
-its contact position (pen on the bed, no lift); ``PART.print_pose`` turns it onto the bed.
+its contact position (pen on the bed, no lift). The head frame is the carriage frame's mirror
+image, so the real part is the model's mirror image (``PART`` is a mirror-image model: its
+``print_pose`` mirrors it as it turns it onto the bed).
 
 Hardware:
   1 × M5×20 ISO 4762 + 1 × M5 nut (pressed into the bar's front face) — pen thumbscrew
@@ -27,7 +29,7 @@ No supports. Ream the two bores with a 6.2 mm drill if they print tight.
 from typing import TYPE_CHECKING
 
 from cadder.geometry import FN_HOLE, lever_couple, teardrop
-from cadder.handles import handle, set_handles
+from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, Moment, PrintedPart, Support
 from cadder.regions import Box, Cylinder
 from cadder.types import Matrix, Vec3
@@ -41,12 +43,17 @@ if TYPE_CHECKING:
     from pythonscad import Solid
 
 
-#: Thumbscrew: on the yoke bar's front face (pen side), along +d toward the pen
-THUMBSCREW: Matrix = handle([PEN.pen_x, PEN.yoke_bar_depth[1], sum(PEN.yoke_z) / 2], [-90, 0, 0])
-#: Its nut: pressed into the yoke bar from the front, same axis
-THUMBSCREW_NUT: Matrix = handle(
-    [PEN.pen_x, PEN.yoke_bar_depth[1] - TOL.nut_trap_height(5), sum(PEN.yoke_z) / 2], [-90, 0, 0]
+_YOKE_MID_Z = sum(PEN.yoke_z) / 2
+#: Thumbscrew: the yoke bar's front face (pen side) at its hole
+THUMBSCREW: Matrix = face_handle([PEN.pen_x, PEN.yoke_bar_depth[1], _YOKE_MID_Z], (0, 1, 0))
+#: Its nut: the floor of the nut trap pressed into the yoke bar from the front, same axis
+THUMBSCREW_NUT: Matrix = face_handle(
+    [PEN.pen_x, PEN.yoke_bar_depth[1] - TOL.nut_trap_height(5), _YOKE_MID_Z], (0, 1, 0)
 )
+#: The lower sleeve's bottom face on the rod axis (x across, so the slide keeps its clocking)
+SLEEVE: Matrix = face_handle([PEN.rod_x, PEN.rod_depth, PEN.slide_z0], (0, 0, -1))
+#: The V-block's apex line at the block's middle, z out of the V toward the pen, x up along it
+PEN_V: Matrix = face_handle([PEN.pen_x, PEN.apex_depth, _YOKE_MID_Z], (0, 1, 0), (0, 0, 1))
 
 
 def _box(x0: float, x1: float, d0: float, d1: float, z0: float, z1: float) -> Solid:
@@ -141,7 +148,7 @@ def pen_slide_head() -> Solid:
     slide = _body()
     for cut in _cuts():
         slide = slide - cut
-    return set_handles(slide, thumbscrew=THUMBSCREW, thumbscrew_nut=THUMBSCREW_NUT)
+    return slide
 
 
 # --- FEM definition (head frame = installed frame; build direction +d) ----------------
@@ -211,7 +218,14 @@ PART = PrintedPart(
     name="pen_slide",
     description="Pen slide: sleeves on the rod, V-block for the pen, lug for the servo horn",
     builder=pen_slide_head,
-    print_pose=handle([0, 0, -PEN.slide_depth_start], [90, 0, 0]),  # back face down, V open upward
+    # the real part is the model's mirror image (see above); back face down, V open upward
+    print_pose=compose(handle([0, 0, -PEN.slide_depth_start], [90, 0, 0]), mirror_matrix((1, 0, 0))),
+    handles={
+        "sleeve": Handle(SLEEVE, "bore", PEN.rod_dia, symmetric=True),
+        "pen_v": Handle(PEN_V, "v_block"),
+        "thumbscrew": Handle(THUMBSCREW, "hole", 5, symmetric=True),
+        "thumbscrew_nut": Handle(THUMBSCREW_NUT, "nut_trap", 5, symmetric=True),
+    },
     frame="installed",
     build_direction=(0, 1, 0),
     profile=DEFAULT_PRINT,

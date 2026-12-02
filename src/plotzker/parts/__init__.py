@@ -30,22 +30,10 @@ from plotzker.types import Side
 _PLAIN: dict[str, Part] = {
     part.name: part
     for part in (
-        Part(
-            name="belt_clamp",
-            description="Belt clamp cap: clamps a belt end (×4 for Y, ×2 for X)",
-            builder=belt_clamp.belt_clamp,
-        ),
-        Part(
-            name="loom_anchor",
-            description="Loom anchor on the right gantry bracket",
-            builder=loom_anchor.loom_anchor,
-        ),
-        Part(name="loom_rail", description="Loom rail segment (×6)", builder=loom_rail.loom_rail),
-        Part(
-            name="psu_hood",
-            description="PSU terminal hood with the C14 inlet and the XT60 (×1)",
-            builder=psu_hood.psu_hood,
-        ),
+        belt_clamp.PART,
+        loom_anchor.PART,
+        loom_rail.PART,
+        psu_hood.PART,
     )
 }
 

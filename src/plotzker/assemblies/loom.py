@@ -1,4 +1,5 @@
-"""Y loom (T3.8, D32): the loom as a chain of capsules, and the rail segments beside the belt.
+"""Y loom (T3.8, D32): the loom as a chain of capsules (:class:`YLoom`), and the rail segments
+beside the belt.
 
 The loom runs from the anchor on the right bracket, out and down to the baseboard, along the
 moving leg to the U fold, back along the static leg and through the baseboard hole to the controller.
@@ -8,9 +9,13 @@ Machine frame (``params``). Not printable.
 import itertools
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from pythonscad import hull, sphere
+from cadder.component import HandleSet
+from cadder.handles import Handle, face_handle
+from cadder.hardware.model import Hardware
+from pythonscad import hull, sphere, union
 
 from plotzker.params import LOOM, Y_AXIS
 
@@ -68,8 +73,37 @@ def y_loom(gantry_y: float) -> list[Solid]:
     return [hull(ball.translate(a), ball.translate(b)).color("#333") for a, b in itertools.pairwise(path)]
 
 
-def rails() -> list[Solid]:
-    """The six inner rail segments on the baseboard, wall face 42 mm from the shaft."""
-    from plotzker.parts.loom_rail import loom_rail
+@dataclass(frozen=True)
+class YLoom(Hardware):
+    """The Y loom for the gantry at ``gantry_y``: its shape follows the gantry. Model frame:
+    the machine frame.
 
-    return [loom_rail().translate([LOOM.rail_x, y0, 0]).color("SteelBlue") for y0 in LOOM.rail_starts]
+    Handles: ``anchor`` (its end in the anchor's groove, flush with the groove's inboard end;
+    z along the loom out of that end), ``board`` (its end under the baseboard, z down).
+    """
+
+    CATEGORY = "cable"
+
+    gantry_y: float
+
+    def designation(self) -> str:
+        return f"Y loom Ø{LOOM.dia:g}"
+
+    def standard_handles(self) -> dict[str, HandleSet]:
+        path = y_loom_path(self.gantry_y)
+        x, y, z = path[-1]
+        return {
+            "anchor": Handle(face_handle(path[0], (-1, 0, 0), (0, 0, 1)), "loom"),
+            "board": Handle(face_handle([x, y, z - LOOM.dia / 2], (0, 0, -1)), "loom"),
+        }
+
+    def build(self) -> Solid:
+        return union(*y_loom(self.gantry_y)).color("#333")
+
+
+def rails() -> list[Solid]:
+    """The six inner rail segments on the baseboard, wall face 42 mm from the shaft (they are
+    part of :data:`~plotzker.assemblies.baseboard.BASEBOARD_UNIT`)."""
+    from plotzker.assemblies.baseboard import loom_rails
+
+    return loom_rails()

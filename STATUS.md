@@ -114,7 +114,7 @@ Open:
     (*assumed* at 75 % of the lever travel), plug fit;
   - the mounts' feet and wood-screw positions on the baseboard.
 - ⬜ **Pen holder test print** (follow-ups of T3.3, T3.6). Print `pen_holder_body` and
-  `pen_slide`, and check: hook-groove fit on the carriage; sleeve fit (ream to 6.2 mm) and
+  `pen_slide` (STLs from 2026-12-02 or later: earlier ones were mirror images), and check: hook-groove fit on the carriage; sleeve fit (ream to 6.2 mm) and
   friction; key groove; the horn's M2 pin (use M2×5, head on the servo side: it reaches 3.5
   behind the arm, the CAD has 3.0); the horn's raised center passes the lug (0.3 beside it, 0.2
   in front; its Ø7 is *assumed*); the horn screw (head height not measured) goes in and clears;
@@ -230,9 +230,84 @@ Open:
     their limits and unregistered printed parts. Mating is always rigid (mirrored parts mate
     without being mirrored back). The fixture project has a sled sub-assembly sliding on a
     rail. plotzker unchanged (design diff).
-  - ⬜ Phase 4: migrate plotzker's assemblies (and its handles onto its parts; `fasten`); 5: studio, read-only; 6: downloads
-    and `cadder plates`; 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8
-    are done (RFC §7).
+  - 🔄 Phase 4: migrate plotzker's assemblies (and its handles onto its parts; `fasten`).
+    Done: the carriage (`carriage_unit`, `carriage`: handles on `x_carriage.PART` and
+    `belt_clamp.PART`, connected). The bottom wheels and their bolts now sit on the eccentric
+    spacers' bore (`EccentricSpacer.bore`), 0.7 mm along the beam at `ecc_rot` = 0 (design
+    height, mid-adjustment), where the old model drew them on the boss axis; the only render
+    change (2026-12-02, user's decision: connections follow the real hardware). The gantry
+    (`gantry_end_left`/`_right`, `gantry_unit`, `gantry`): handles on both brackets, the X motor
+    and endstop mounts, the idler slider, the loom anchor and the endstop board
+    (`plotzker.hardware.endstop.ENDSTOP`). Checks now verify the SCS hole patterns, the mount
+    feet on the rear block's bolts, the beam between the ends and the blocks on the shafts.
+    The Y drive (`y_drive_unit`, `y_drive`): handles on the Y idler and motor mounts; one
+    floating-idler helper for the X and both Y idlers; SK10s and the gantry checked on the
+    shafts. Right sides are built directly (user's decision, 2026-12-02): the right-hand printed
+    parts (gantry bracket, Y idler and motor mounts; `model_mirrored`) are placed mirrored,
+    everything else connects to them unmirrored; `cadder check` reports mirrored hardware. The
+    right Y motor mount is now modeled in the left frame and printed mirrored (same STL).
+    Render changes: the right gantry end's close-up shows the real right end; the right X and Y
+    motors and the right Y endstop board are no longer mirror images (the board turns over, as
+    its mount's land is drawn for). The pen holder (`pen_holder_unit`, `pen_holder`): the body
+    screwed to the carriage's tool-plate holes (checked), the rod in its seat, the slide on the
+    rod (a slider; `pen_up` 0..1 lifts it once the pin has taken up the slot's float), the servo
+    by its tabs on the wall (checked), the horn on the spline, the pin in its horn hole, the pen
+    (`plotzker.hardware.pen.Pen`, any size) in the V and the thumbscrew on it. **Fixed: the pen
+    holder STLs were mirror images of the design** (the head frame is the carriage frame's
+    mirror image, d = −y, and the print poses didn't mirror): `pen_holder_body` and
+    `pen_slide` are now mirror-image models whose print poses mirror them; the new STLs are the
+    old ones' exact mirror images, the renders and FEM are unchanged. The PSU mount
+    (`psu_mount_unit`, `psu_mount`): the PSU (`plotzker.hardware.PSU`, with the inlet and XT60 as
+    parts too) grounded in the machine frame; the brackets on its bottom holes and the hood on
+    its side holes (both checked), the inlet on the hood (checked), the XT60's collar on the
+    lip, and all screws and nuts in their seats; the hood is now a `Part` with a print pose.
+    The baseboard (`baseboard.BASEBOARD_UNIT`): the board (a `Part` with the drilling
+    layout's holes as handles, no STL) grounded; runners on their seats under the board with
+    their countersunk screws and T-nuts; each SK10 on its two holes (the second checked), bolts,
+    washers and nuts on them, the shaft in the first SK10's bore and checked in the others;
+    the bed panel on its four springs (three checked), studs, washers and nuts; the PSU mount
+    by its brackets' flanges on the pilot holes (one connected, three checked); the loom rails
+    on their marks (`loom_rail.PART` gained a handle). `Sk10` gained `base_holes` and `VSlot`
+    a `top` handle. The FreeCAD export reads the base from the model. All 115 solids match
+    the committed version; renders unchanged. The loom cable itself moves with the gantry and
+    joins the machine. The skeleton (`skeleton.SKELETON`) and the machine (`machine.MACHINE`,
+    parameters gantry_position, carriage_position, pen_up): the gantry checked on the shafts
+    (the baseboard unit's in the machine), both Y drives and the carriage (placed on the beam
+    at its travel position: there is no handle along the beam to slide on), the pen holder on
+    the tool plate, and the Y loom (`loom.YLoom`, a cable shaped for the gantry's position)
+    from the anchor's groove (the anchor gained a `loom` handle) to the board's hole (checked).
+    Both are now in the design checks (at their default pose). Identical to the list code they
+    replace. Legacy paths removed: no part sets handles on its solid any more (they were
+    duplicates of the parts' declared handles; the tests, the FreeCAD export and the ZRIB
+    legacy read the parts' handles or the modules' matrices), and cadder dropped
+    `set_handles`/`get_handle(s)` and `Assembly(build=)` (the hardware gallery places its parts;
+    the design diff still reads `build` from old revisions). Parts and the gallery unchanged
+    (design diff). `fasten` (RFC §4.7): `asm.fasten(screw, seat, thread=...)` checks that a
+    screw reaches far enough past its thread (a nut's height, a threaded hole's `engage`, else
+    its diameter) and not past a hole's `depth`. Every plotzker screw with a modeled thread
+    uses it: the motor screws, SCS block bolts, idler axle and tension screws, the
+    thumbscrew, the PSU's screws (the case's M4 holes: 2.5–5 mm, `PSU_SPEC.min/max_screw_depth`),
+    the inlet screws, the runner screws, SK10 bolts and bed studs. It found the 8
+    NEMA17 M3×10 reaching 5.0 mm into holes modeled 4.5 deep (assumed); measured 5 mm, so
+    they fit (Q14). The remaining screws now have their nuts and threads modeled and are
+    checked too: the printed parts' nut traps are `nut_trap` handles (on the wall the nut bears
+    on), and the units press `HexNut`s into them (`assemblies/nuts.py`); the carriage's axle
+    bolts (nuts on the wheels' backs), belt clamp screws (the cap has `screw_seats`), trigger
+    screw and the tool plate's nuts; the brackets' belt clamp, trigger and loom anchor screws;
+    the beam bolts into the beam's tapped end bores (`VSlot` `start_bores`/`end_bores`; the
+    bolts moved to the gantry unit, which holds both); the PSU's wood screws into the board's
+    pilots (no deeper than `WOOD_SCREW.tip_margin` short of the top; they moved to where the
+    board is, `psu_mount.fasten_to_board`); the tool head's screws into the carriage's nuts
+    (`pen_holder.mount_on_carriage`). A screw reaching into a sub-assembly's nut finds the nut
+    behind the exposed handle (`AssemblyModel.exposed_refs`). The FreeCAD export takes its
+    components from the machine model by path (it had the loom anchor, the right Y clamps and
+    a carriage wheel mixed up by index). Findings: the loom anchor's 2 × M3×16 ended 0.25 mm
+    short of the nut's far face (2.00 mm into a 2.25 mm nut); their heads now sit in 0.5 mm
+    counterbores (`LOOM.anchor_head_recess`, Q15), so they reach through with 0.25 mm spare; the carriage's M5×42 axle
+    bolts stick out 12 mm past their nuts (the M5×35 they replaced: 5 mm);
+    nothing else is short or too long.
+  - ⬜ Then 5: studio, read-only; 6: downloads and `cadder plates`; 7: the diff tab; 8: FreeCAD
+    from the model. *Done when:* phases 1–8 are done (RFC §7).
 
 ### Phase 4 — Build
 
@@ -284,7 +359,8 @@ Open:
 Answered, and recorded where the answer lives: Q1 controller (D41), Q2 inventory (§4), Q3 work
 area (README §2, §3.2), Q4 kinematics (D5), Q5 gantry squaring (D13), Q7 firmware (README §3.5),
 Q8 tool plate and pen holder (README §3.4, D37), Q9 frame and bed (README §3.8), Q11 wheel
-preload (D21), Q12 beam end bores (all tapped M5).
+preload (D21), Q12 beam end bores (all tapped M5), Q14 NEMA17 hole depth (measured 5 mm: the
+M3×10 motor screws fit, `NEMA17_SPEC.hole_depth`), Q15 loom anchor screws (heads sunk 0.5 mm, 2026-12-02).
 
 ---
 

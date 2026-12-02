@@ -70,3 +70,11 @@ def test_one_slider_serves_all_three_idlers():
     other = slider_for_print(Y_IDLER)
     assert volume(other - reference) < 1e-3 and volume(reference - other) < 1e-3
     assert idler_for(Side.RIGHT).head_side == -idler_for(Side.LEFT).head_side
+
+
+@pytest.mark.parametrize("name", [n for n, p in PARTS.items() if p.handles])
+def test_part_handles_sit_on_its_faces(name):
+    """Handles declared on a part follow the convention (D45) and sit on its geometry."""
+    from cadder.testing import handle_problems
+
+    assert handle_problems(PARTS[name]) == []

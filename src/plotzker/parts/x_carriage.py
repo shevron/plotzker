@@ -45,8 +45,9 @@ pen knock act on the tool-plate face, and the wheel axle bolts' head seats hold 
 
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, lever_couple, teardrop_x
-from cadder.handles import handle, set_handles
+from cadder.handles import FLIP, Handle, compose, face_handle, handle
 from cadder.hardware import ECCENTRIC_SPEC, metric
 from cadder.part import (
     DisplacementLimit,
@@ -84,7 +85,21 @@ WHEEL_AXLES_BOTTOM = [
 #: X belt clamps (left, right): upside down on the rear block's flat top, belt center, along x
 BELT_CLAMPS = [handle([sx * CLAMP_X - CLAMP.length / 2, X_BELT.y, X_BELT.back_z], [180, 0, 90]) for sx in (-1, 1)]
 #: X endstop trigger screw: on the rear block's left end, along +x into the block
+TOOL_PLATE_HOLES = [
+    face_handle(
+        [sx * TOOL_PLATE.screw_pitch / 2, CARRIAGE.plate_front_y, TOOL_PLATE.bottom_z + TOOL_PLATE.screw_z], (0, -1, 0)
+    )
+    for sx in (-1, 1)
+]
 TRIGGER_SCREW: Matrix = handle([-CARRIAGE.rear_width / 2, CARRIAGE.trig_y, CARRIAGE.trig_z], [0, -90, 0])
+#: The X belt clamps' nuts (left front, left rear, right front, right rear): x, y and the
+#: direction of a corner of the hex (the rear ones are pressed in along y, the front ones along x)
+_BELT_CLAMP_NUTS = [
+    (sx * CLAMP_X, X_BELT.y + sy * CLAMP.screw_dx, (1, 0, 0) if sy > 0 else (0, 1, 0))
+    for sx in (-1, 1)
+    for sy in (-1, 1)
+]
+_TRIGGER_NUT_X = -CARRIAGE.rear_width / 2 + 3.5  #: the trigger's captive nut's center
 
 
 def _body() -> Solid:
@@ -212,22 +227,19 @@ def _belt_clamp_cutouts() -> list[Solid]:
     """Belt clamp screw holes and nut slots (the rear block's top is flat)."""
     nut_z = X_BELT.back_z - CLAMP.nut_z - TOL.nut_trap_height(3) / 2  #: nut center (roof above it)
     cuts = []
-    for sign_x in (-1, 1):
-        x = sign_x * CLAMP_X
-        for sign_y in (-1, 1):
-            y = X_BELT.y + sign_y * CLAMP.screw_dx
-            cuts.append(
-                cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.nut_z + 1, fn=FN_HOLE).translate(
-                    [x, y, X_BELT.back_z + EPS - CLAMP.nut_z - 1]
-                )
+    for x, y, _ in _BELT_CLAMP_NUTS:
+        cuts.append(
+            cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.nut_z + 1, fn=FN_HOLE).translate(
+                [x, y, X_BELT.back_z + EPS - CLAMP.nut_z - 1]
             )
-            # each nut has its own pocket: the rear one is pressed in from the back face, the
-            # front one from the block's end (the nearer one), flat-first (T3.13)
-            if sign_y > 0:
-                slot = nut_slot(3, REAR_Y1 + 1 - y, "z", "+y", tol=TOL)
-            else:
-                slot = nut_slot(3, CARRIAGE.rear_width / 2 + 1 - CLAMP_X, "z", "+x" if sign_x > 0 else "-x", tol=TOL)
-            cuts.append(slot.translate([x, y, nut_z]))
+        )
+        # each nut has its own pocket: the rear one is pressed in from the back face, the
+        # front one from the block's end (the nearer one), flat-first (T3.13)
+        if y > X_BELT.y:
+            slot = nut_slot(3, REAR_Y1 + 1 - y, "z", "+y", tol=TOL)
+        else:
+            slot = nut_slot(3, CARRIAGE.rear_width / 2 + 1 - CLAMP_X, "z", "+x" if x > 0 else "-x", tol=TOL)
+        cuts.append(slot.translate([x, y, nut_z]))
     return cuts
 
 
@@ -240,7 +252,7 @@ def _endstop_trigger_cutouts() -> list[Solid]:
     )
     # the nut is pressed in from the underside (the belt bears on the top face)
     nut = nut_slot(3, CARRIAGE.trig_z - CARRIAGE.block_z + 1, "x", "-z", tol=TOL).translate(
-        [-CARRIAGE.rear_width / 2 + 3.5, CARRIAGE.trig_y, CARRIAGE.trig_z]
+        [_TRIGGER_NUT_X, CARRIAGE.trig_y, CARRIAGE.trig_z]
     )
     return [screw, nut]
 
@@ -249,13 +261,56 @@ def x_carriage_installed() -> Solid:
     """The carriage in its installed position (carriage-local frame)."""
     cuts = _wheel_axle_holes() + _tool_plate_interface() + _top_tab_cutouts()
     cuts += _belt_clamp_cutouts() + _endstop_trigger_cutouts()
-    return set_handles(
-        _body() - cuts,
-        wheel_axles_top=WHEEL_AXLES_TOP,
-        wheel_axles_bottom=WHEEL_AXLES_BOTTOM,
-        belt_clamps=BELT_CLAMPS,
-        trigger_screw=TRIGGER_SCREW,
-    )
+    return _body() - cuts
+
+
+def _handles() -> dict[str, HandleSet]:
+    """Where the wheels, spacers, bolts, belt clamps, the endstop trigger and the nuts connect."""
+    stand_off_y = CARRIAGE.plate_back_y + ECCENTRIC_SPEC.stack
+    nut_thickness = TOL.nut_trap_height(3)
+    return {
+        # the axle bolts' counterbores on the front face (bolt head and washer sit 2 mm in)
+        "wheel_axles_top": tuple(Handle(m, "hole", 5, symmetric=True) for m in WHEEL_AXLES_TOP),
+        "wheel_axles_bottom": tuple(Handle(m, "hole", 5, symmetric=True) for m in WHEEL_AXLES_BOTTOM),
+        # the top wheels' stand-offs, where the wheel's bearing face sits
+        "wheel_seats_top": tuple(
+            Handle(face_handle([sx * WHEEL_X, stand_off_y, CARRIAGE.wheel_z[0]], (0, 1, 0)), "bearing_face", 5, True)
+            for sx in (-1, 1)
+        ),
+        # the bottom wheels' eccentric spacers: their bosses in the plate's back face
+        "spacer_holes": tuple(
+            Handle(
+                face_handle([sx * WHEEL_X, CARRIAGE.plate_back_y, CARRIAGE.wheel_z[1]], (0, 1, 0)),
+                "hole",
+                ECCENTRIC_SPEC.boss_dia,
+                True,
+            )
+            for sx in (-1, 1)
+        ),
+        # the X belt clamps on the rear block's flat top (z up, x along the belt)
+        "belt_clamps": tuple(
+            Handle(compose(m, handle([0, 0, 0], [0, 0, 90]), FLIP), "belt_clamp") for m in BELT_CLAMPS
+        ),
+        # the endstop trigger screw's hole in the rear block's left end (the lock nut's seat)
+        "trigger_screw": Handle(TRIGGER_SCREW, "threaded_hole", 3, symmetric=True),
+        # the tool plate's two M3 holes (captive nuts behind them) on the front face
+        "tool_plate_holes": tuple(Handle(m, "hole", TOOL_PLATE.screw_size, symmetric=True) for m in TOOL_PLATE_HOLES),
+        # the nut traps: each on the wall its nut bears on (the one toward the screw's head),
+        # z into the pocket, x toward a corner of the hex
+        "tool_plate_nuts": tuple(
+            Handle(face_handle([m[0][3], CARRIAGE.plate_front_y + TOL.nut_wall, m[2][3]], (0, 1, 0)), "nut_trap", 3)
+            for m in TOOL_PLATE_HOLES
+        ),
+        "belt_clamp_nuts": tuple(
+            Handle(face_handle([x, y, X_BELT.back_z - CLAMP.nut_z], (0, 0, -1), corner), "nut_trap", 3)
+            for x, y, corner in _BELT_CLAMP_NUTS
+        ),
+        "trigger_nut": Handle(
+            face_handle([_TRIGGER_NUT_X - nut_thickness / 2, CARRIAGE.trig_y, CARRIAGE.trig_z], (1, 0, 0), (0, 1, 0)),
+            "nut_trap",
+            3,
+        ),
+    }
 
 
 # --- FEM definition (carriage-local frame = installed frame) -------------------------
@@ -359,6 +414,7 @@ PART = PrintedPart(
     name="x_carriage",
     description="X carriage: wheels on the beam, belt clamps, tool-plate hook",
     builder=x_carriage_installed,
+    handles=_handles(),
     print_pose=handle([0, 0, -CARRIAGE.plate_front_y], [90, 0, 0]),  # front face down
     frame="installed",
     build_direction=(0, 1, 0),

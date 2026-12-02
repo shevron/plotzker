@@ -2,22 +2,32 @@
 
 Quick layout check of the height stack-up, travel and clearances, with plain boxes for the
 baseboard and the bed. The full machine (drilled board, runners, bed posts, pen holder)
-is ``machine.py`` (T3.7). Not printable.
+is ``machine.py`` (T3.7).
+
+Defined by connecting handles (:mod:`cadder.assembly`), in the machine frame (``params``): the
+shafts lie in their SK10s and the gantry rides on them (both checked); the Y drives stand
+beside the shafts; the carriage sits on the beam at its travel position. Not printable.
 """
 
 from typing import TYPE_CHECKING
 
-from cadder.hardware import Sk10
-from pythonscad import cube, translate
+from cadder.assembly import Assembly, AssemblyBuilder, HandleRef, InstanceRef, Parameter, Slider
+from cadder.handles import handle
+from cadder.hardware import Shaft, Sk10
+from cadder.part import PurchasedPart
+from pythonscad import cube
 
-from plotzker.assemblies.carriage import carriage_assembly
-from plotzker.assemblies.gantry import gantry_assembly
-from plotzker.assemblies.y_drive import y_drive_assembly
-from plotzker.hardware import y_shaft
+from plotzker.assemblies.carriage import CARRIAGE_UNIT
+from plotzker.assemblies.gantry import GANTRY_UNIT
+from plotzker.assemblies.y_drive import BOARD_STAND_IN, Y_DRIVE_UNIT
+from plotzker.hardware import Y_SHAFT
 from plotzker.params import CARRIAGE, FRAME, REQ, TOOL_PLATE, Y_AXIS
 
 if TYPE_CHECKING:
     from pythonscad import Solid
+
+#: Paths (prefixes) of the moving parts in the skeleton and the machine
+MOVING = ("gantry/", "y_drive/", "carriage/")
 
 
 def gantry_y_at(position: float) -> float:
@@ -32,61 +42,96 @@ def carriage_x_at(position: float) -> float:
     return left + position * (right - left)
 
 
+def moving_units(
+    asm: AssemblyBuilder, shafts: dict[str, HandleRef], gantry_position: float, carriage_position: float
+) -> tuple[InstanceRef, InstanceRef]:
+    """The gantry on the Y ``shafts`` (their start handles, by side), both Y drives and the
+    carriage, at the given travel fractions (0..1); returns the gantry and the carriage. The gantry and the
+    carriage are set where the belts hold them: the gantry is checked on the shafts."""
+    gantry_y = gantry_y_at(gantry_position)
+    gantry = asm.ground(GANTRY_UNIT, name="gantry", gantry_y=gantry_y)
+    for side, start in shafts.items():
+        gantry.connect(f"bore_{side}", start, Slider(aligned=True), check=True)
+    asm.ground(Y_DRIVE_UNIT, name="y_drive", gantry_y=gantry_y)
+    at = handle([carriage_x_at(carriage_position), gantry_y, 0])
+    return gantry, asm.ground(CARRIAGE_UNIT, at=at, name="carriage")
+
+
+#: Plain boxes for the skeleton's bed, the thickest media and the tool plate's area
+BED_STAND_IN = PurchasedPart(
+    name="bed_panel_stand_in",
+    description="The bed panel's outline",
+    builder=lambda: cube([*FRAME.bed_size, FRAME.bed_panel_thickness]).color("Tan", 0.8),
+)
+STEEL_STAND_IN = PurchasedPart(
+    name="steel_sheet_stand_in",
+    description="The steel sheet's outline (as large as the bed)",
+    builder=lambda: cube([*FRAME.bed_size, FRAME.bed_steel_thickness]).color("SlateGray"),
+)
+MEDIA_ENVELOPE = PurchasedPart(
+    name="media_envelope",
+    description="The thickest media at A3",
+    builder=lambda: cube([*REQ.media_a3, REQ.media_max_thickness]).color("Orange", 0.25),
+)
+TOOL_PLATE_AREA = PurchasedPart(
+    name="tool_plate_area",
+    description="The tool plate's area on the carriage's front face",
+    builder=lambda: cube([TOOL_PLATE.width, 1, TOOL_PLATE.height]).color("Crimson", 0.5),
+)
+
+
+def _define_skeleton(asm: AssemblyBuilder, gantry_position: float, carriage_position: float) -> None:
+    """Board, shafts in their SK10s, bed, media envelope, the moving parts and the tool plate."""
+    board_x, board_y, _ = FRAME.board_size
+    asm.place(BOARD_STAND_IN, at=handle([0, 0, 0]), name="baseboard")
+    shafts = {}
+    for side, x in zip(("left", "right"), Y_AXIS.shaft_x, strict=True):
+        shaft = asm.place(
+            Shaft(Y_SHAFT.length, Y_SHAFT.dia), at=handle([x, Y_AXIS.shaft_y0, Y_AXIS.shaft_z]), name=f"shaft_{side}"
+        )
+        shafts[side] = shaft.handle("start")
+        for i, y in enumerate(Y_AXIS.sk10_y):
+            support = asm.place(Sk10(), at=handle([x, y, 0]), name=f"sk10_{side}_{i}")
+            support.connect("bore_front", shaft.handle("start"), Slider(aligned=True), check=True)
+    bed_x0, bed_y0 = FRAME.bed_origin
+    asm.place(BED_STAND_IN, at=handle([bed_x0, bed_y0, FRAME.bed_adjust_gap]), name="bed_panel")
+    steel_z = FRAME.bed_adjust_gap + FRAME.bed_panel_thickness
+    asm.place(STEEL_STAND_IN, at=handle([bed_x0, bed_y0, steel_z]), name="steel_sheet")
+    a3_x, a3_y = REQ.media_a3
+    media_at = handle([(board_x - a3_x) / 2, (board_y - a3_y) / 2, FRAME.bed_top_z])
+    asm.place(MEDIA_ENVELOPE, at=media_at, name="media")
+    moving_units(asm, shafts, gantry_position, carriage_position)
+    # the tool plate's area marked in red, on the carriage's front face
+    plate_x = carriage_x_at(carriage_position) - TOOL_PLATE.width / 2
+    plate_y = gantry_y_at(gantry_position) + CARRIAGE.plate_front_y - 1
+    asm.place(TOOL_PLATE_AREA, at=handle([plate_x, plate_y, TOOL_PLATE.bottom_z]), name="tool_plate_area")
+
+
+SKELETON = Assembly(
+    name="skeleton",
+    description="Frame, Y axis, gantry and carriage",
+    parameters=(
+        Parameter("gantry_position", 0.5, "", (0, 1), "the gantry's travel: 0 front end, 1 back end"),
+        Parameter("carriage_position", 0.5, "", (0, 1), "the carriage's travel: 0 left end, 1 right end"),
+    ),
+    define=_define_skeleton,
+)
+
+
 def moving_parts(gantry_position: float = 0.5, carriage_position: float = 0.5) -> list[Solid]:
     """Gantry, Y drive and X carriage at the given travel fractions (0..1)."""
-    gantry_y = gantry_y_at(gantry_position)
-    return [
-        *gantry_assembly(gantry_y),
-        *y_drive_assembly(gantry_y),
-        translate(carriage_assembly(), [carriage_x_at(carriage_position), gantry_y, 0]),
-    ]
+    model = SKELETON.model(gantry_position=gantry_position, carriage_position=carriage_position)
+    items = []
+    for placed in model.walk():
+        if placed.path.startswith(MOVING):
+            solid = placed.part.solid().align(placed.placement)
+            items.append(solid.color(placed.color) if placed.color else solid)
+    return items
 
 
 def skeleton(gantry_position: float = 0.5, carriage_position: float = 0.5) -> list[Solid]:
     """Frame, Y axis, gantry and carriage at the given travel fractions (0..1)."""
-    gantry_y = gantry_y_at(gantry_position)
-    carriage_x = carriage_x_at(carriage_position)
-    board_x, board_y, board_thickness = FRAME.board_size
-    bed_x, bed_y = FRAME.bed_size
-    a3_x, a3_y = REQ.media_a3
-
-    items = [cube(list(FRAME.board_size)).translate([0, 0, -board_thickness]).color("BurlyWood", 0.5)]
-    for x in Y_AXIS.shaft_x:
-        items.append(y_shaft().translate([x, Y_AXIS.shaft_y0, Y_AXIS.shaft_z]))
-        items += [Sk10().solid().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
-    # bed panel, steel sheet, thickest-media envelope (centered on the board)
-    bed_origin = [*FRAME.bed_origin, 0]
-    items.append(
-        cube([bed_x, bed_y, FRAME.bed_panel_thickness])
-        .translate([0, 0, FRAME.bed_adjust_gap])
-        .translate(bed_origin)
-        .color("Tan", 0.8)
-    )
-    items.append(
-        cube([bed_x, bed_y, FRAME.bed_steel_thickness])
-        .translate([0, 0, FRAME.bed_adjust_gap + FRAME.bed_panel_thickness])
-        .translate(bed_origin)
-        .color("SlateGray")
-    )
-    items.append(
-        cube([a3_x, a3_y, REQ.media_max_thickness])
-        .translate([(board_x - a3_x) / 2, (board_y - a3_y) / 2, FRAME.bed_top_z])
-        .color("Orange", 0.25)
-    )
-    items += moving_parts(gantry_position, carriage_position)
-    # tool-plate area marked in red
-    items.append(
-        cube([TOOL_PLATE.width, 1, TOOL_PLATE.height])
-        .translate(
-            [
-                carriage_x - TOOL_PLATE.width / 2,
-                gantry_y + CARRIAGE.plate_front_y - 1,
-                TOOL_PLATE.bottom_z,
-            ]
-        )
-        .color("Crimson", 0.5)
-    )
-    return items
+    return SKELETON.solids(gantry_position=gantry_position, carriage_position=carriage_position)
 
 
 def clearance_report() -> str:

@@ -14,6 +14,8 @@ Print: PLA or PETG; 0.2 mm; 3 perimeters; 20 % infill; foot down; no supports.
 
 from typing import TYPE_CHECKING
 
+from cadder.handles import Handle, face_handle
+from cadder.part import Part
 from pythonscad import cube
 
 from plotzker.params import LOOM, WOOD_SCREW, YDrive
@@ -43,3 +45,12 @@ def loom_rail() -> Solid:
     for y in screw_y():
         body = body - wood_screw_hole(screw_x, y)
     return body
+
+
+PART = Part(
+    name="loom_rail",
+    description="Loom rail segment (×6)",
+    builder=loom_rail,
+    # the foot's underside at the wall's loom-side edge, on the board
+    handles={"base": Handle(face_handle([0, 0, 0], (0, 0, -1)), "face")},
+)

@@ -38,8 +38,9 @@ mount has its own part (its endstop tower differs), with the same load path.
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import FN_HOLE
-from cadder.handles import frame_handle, handle, mirror_matrix, set_handles
+from cadder.handles import Handle, compose, face_handle, frame_handle, handle, mirror_matrix
 from cadder.part import PrintedPart, Support
 from cadder.regions import Box, Cylinder, Placement, bond_zone
 from cadder.types import Matrix
@@ -69,13 +70,6 @@ def idler_for(side: Side) -> FloatingIdler:
     mirror image, so to put the axle bolt's head on the same arm of the one (unmirrored) slider
     its tower has the head on the other wall in that frame."""
     return T if side is Side.LEFT else replace(T, head_side=-T.head_side)
-
-
-def axle_handle(side: Side) -> Matrix:
-    """Idler axle: bolt head seat on the head arm, shank toward the other arm (slider at
-    mid-travel)."""
-    head_x = Y_AXIS.belt_x - idler_for(side).head_side * T.width / 2  # tensioner y → side -x
-    return handle([head_x, Y_DRIVE.idler_y, AXIS_Z], [0, -90 * idler_for(side).head_side, 0])
 
 
 #: Tension screw: head seat on the tower plate's front face, shank toward +y
@@ -143,10 +137,30 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
     mount = (
         (foot | endstop_tower | pocket_frame) - pocket_cut - holes - board_holes - (relief - union(*lands))
     ) | idler_tower
-    board = frame_handle(
-        [Y_ENDSTOP.board_x0, Y_ENDSTOP.board_front_y, center_z], [0, 0, u_z], [0, 1, 0], [1, 0, 0]
-    )  #: the endstop board's frame (the board is chiral: its u axis follows the side)
-    return set_handles(mount, axle=axle_handle(side), tension_screw=TENSION_SCREW, board=board)
+    return mount
+
+
+def board_frame(side: Side) -> Matrix:
+    """The endstop board's frame on its land (the board is chiral: its u axis follows the side,
+    so on the right mount, the mirror image, it is right-handed again)."""
+    u_z = -1 if side is Side.LEFT else 1
+    center_z = Y_ENDSTOP.board_z_center(u_z)
+    return frame_handle([Y_ENDSTOP.board_x0, Y_ENDSTOP.board_front_y, center_z], [0, 0, u_z], [0, 1, 0], [1, 0, 0])
+
+
+#: The tensioner frame (x along the slide, y along the axle) in the left side frame
+TENSIONER: Matrix = handle([Y_AXIS.belt_x, Y_DRIVE.idler_block_y, 0], [0, 0, 90])
+
+
+def _handles(side: Side) -> dict[str, HandleSet]:
+    """The idler tower's tension screw and slot (x up: in the mirror plane, so the slider sits
+    the same way on both sides) and the endstop board's land."""
+    slot = face_handle([T.plate_thickness, 0, T.screw_z], (1, 0, 0), (0, 0, 1))
+    return {
+        "tension_screw": Handle(TENSION_SCREW, "hole", T.screw_size, symmetric=True),
+        "tension_slot": Handle(compose(TENSIONER, slot), "hole", T.screw_size, symmetric=True),
+        "board": Handle(board_frame(side), "endstop_board"),
+    }
 
 
 # --- FEM definition (left mount, left side frame = print frame) -----------------------
@@ -178,6 +192,7 @@ PART_LEFT = PrintedPart(
     name="y_idler_mount_left",
     description="Y idler mount (left): foot on the baseboard with the floating idler's tower",
     builder=y_idler_mount_installed,
+    handles=_handles(Side.LEFT),
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,
@@ -206,6 +221,7 @@ PART_RIGHT = PrintedPart(
     name="y_idler_mount_right",
     description="Y idler mount (right): foot on the baseboard (other-hand endstop tower)",
     builder=lambda: y_idler_mount_installed(Side.RIGHT),
+    handles=_handles(Side.RIGHT),
     print_pose=mirror_matrix((1, 0, 0)),  # printed as the mirror image
     frame="installed",
     build_direction=(0, 0, 1),

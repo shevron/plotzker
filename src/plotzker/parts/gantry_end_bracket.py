@@ -40,8 +40,9 @@ apart; held by the 8 block bolts; see :data:`PART`.
 
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, teardrop_x, teardrop_y
-from cadder.handles import handle, mirror_matrix, set_handles
+from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import SCS10UU_SPEC, VSLOT_SPEC, metric
 from cadder.part import (
     DisplacementLimit,
@@ -105,6 +106,86 @@ BELT_CLAMPS = [handle([Y_AXIS.belt_x, y0, 0]) for y0 in (-BRACKET.length_y / 2, 
 LOOM_ANCHOR = [handle([LOOM.anchor_screw_x, y, BRACKET.base_thickness]) for y in LOOM.anchor_screw_y]
 #: Y endstop trigger screw: head behind the boss, axis along +y (tip forward, -y)
 TRIGGER_SCREW = handle([BRACKET.trig_x, -BRACKET.length_y / 2 + BRACKET.trig_boss[1], BRACKET.trig_z], [-90, 0, 0])
+_TRIGGER_NUT_Y = -BRACKET.length_y / 2 + BRACKET.trig_boss[1] / 2  #: the trigger's captive nut's center
+_LOOM_NUT_TOP = BRACKET.base_thickness - TOL.nut_wall  #: the loom anchor nuts' top (plastic above takes the pull)
+
+
+def _handles(side: Side) -> dict[str, HandleSet]:
+    """Where the SCS blocks, bolts, belt clamps, beam, idler tower parts and the loom anchor
+    connect (bracket-local frame)."""
+
+    def holes(matrices: list[Matrix], size: float) -> tuple[Handle, ...]:
+        return tuple(Handle(m, "hole", size, symmetric=True) for m in matrices)
+
+    tower_face = X_IDLER.tower_s0 + X_IDLER.plate_thickness  #: the tower plate's inner face
+    nut_thickness = TOL.nut_trap_height(3)
+    handles: dict[str, HandleSet] = {
+        # the SCS blocks' top holes, on the base's underside
+        **{
+            f"scs_holes_{row}": tuple(
+                Handle(face_handle([m[0][3], m[1][3], 0], (0, 0, -1)), "hole", 5, symmetric=True) for m in bolts
+            )
+            for row, bolts in (("front", BLOCK_BOLTS_FRONT), ("rear", BLOCK_BOLTS_REAR))
+        },
+        # the SCS blocks' top faces (x along the shafts)
+        "scs_seats": tuple(
+            Handle(face_handle([0, block * Y_AXIS.scs_pitch / 2, 0], (0, 0, -1), (0, 1, 0)), "scs_top")
+            for block in (-1, 1)
+        ),
+        "block_bolts_front": holes(BLOCK_BOLTS_FRONT, 5),
+        "block_bolts_rear": holes(BLOCK_BOLTS_REAR, 5),
+        "beam_bolts": holes(BEAM_BOLTS, BRACKET.beam_bolt_size),
+        # the Y belt clamps on the flat underside (z down, x along the belt)
+        "belt_clamps": tuple(
+            Handle(compose(m, handle([0, 0, 0], [0, 0, 90]), FLIP), "belt_clamp") for m in BELT_CLAMPS
+        ),
+        "trigger_screw": Handle(TRIGGER_SCREW, "hole", 3, symmetric=True),
+        # the nut traps: each on the wall its nut bears on (the one toward the screw's head),
+        # z into the pocket, x toward a corner of the hex
+        "belt_clamp_nuts": tuple(
+            Handle(
+                compose(clamp, face_handle([sx * CLAMP.screw_dx, CLAMP.length / 2, CLAMP.nut_z], (0, 0, 1))),
+                "nut_trap",
+                3,
+            )
+            for clamp in BELT_CLAMPS
+            for sx in (-1, 1)
+        ),
+        "trigger_nut": Handle(
+            face_handle([BRACKET.trig_x, _TRIGGER_NUT_Y + nut_thickness / 2, BRACKET.trig_z], (0, -1, 0)),
+            "nut_trap",
+            3,
+        ),
+        # the beam's end on the face plate's pocket floor (the profile's center)
+        "beam_seat": Handle(
+            face_handle([_SEAT_X, 0, BEAM_BOTTOM + BEAM.height / 2], (1, 0, 0), (0, 1, 0)), "vslot_end"
+        ),
+    }
+    if side is Side.LEFT:  # the X idler's tower
+        # the tension screw: its head on the tower's outer face, and the hole's exit on the
+        # inner face, which the slider faces
+        handles["tension_screw"] = Handle(
+            handle([X_IDLER.tower_s0, X_IDLER.belt_position, X_IDLER.screw_z], [0, -90, 0]),
+            "hole",
+            X_IDLER.screw_size,
+            symmetric=True,
+        )
+        handles["tension_slot"] = Handle(
+            face_handle([tower_face, X_IDLER.belt_position, X_IDLER.screw_z], (1, 0, 0), (0, 0, 1)),
+            "hole",
+            X_IDLER.screw_size,
+            symmetric=True,
+        )
+    else:
+        handles["loom_anchor_seat"] = Handle(  # the anchor's seat: on the mirrored bracket it sits turned round
+            face_handle([sum(LOOM.anchor_x) / 2, LOOM.anchor_cy, BRACKET.base_thickness], (0, 0, 1)), "loom_anchor"
+        )
+        handles["loom_anchor"] = holes(LOOM_ANCHOR, 3)
+        handles["loom_anchor_nuts"] = tuple(
+            Handle(face_handle([m[0][3], m[1][3], _LOOM_NUT_TOP], (0, 0, -1), (0, 1, 0)), "nut_trap", 3)
+            for m in LOOM_ANCHOR
+        )
+    return handles
 
 
 def _tower() -> Solid:
@@ -146,7 +227,7 @@ def _body(side: Side) -> Solid:
 def _loom_cutouts() -> list[Solid]:
     """M3 holes from the top and nut slots from the outboard edge for the loom anchor."""
     nut_thickness = TOL.nut_trap_height(3)
-    top = BRACKET.base_thickness - TOL.nut_wall  #: plastic above the nut takes the pull
+    top = _LOOM_NUT_TOP
     cuts = []
     for h in LOOM_ANCHOR:
         x, y = h[0][3], h[1][3]
@@ -197,7 +278,7 @@ def _cutouts() -> list[Solid]:
         for sx in (-1, 1)
     ]
     # Y endstop trigger: M3 along -y through the boss, captive nut from the top
-    boss_mid_y = -BRACKET.length_y / 2 + BRACKET.trig_boss[1] / 2
+    boss_mid_y = _TRIGGER_NUT_Y
     cuts.append(
         teardrop_y(TOL.bolt_hole_dia(3), BRACKET.trig_boss[1] + 2).translate(
             [BRACKET.trig_x, boss_mid_y, BRACKET.trig_z]
@@ -213,25 +294,12 @@ def _cutouts() -> list[Solid]:
 
 def gantry_end_bracket_local(side: Side = Side.LEFT) -> Solid:
     """The bracket in the left bracket-local frame, with the features of ``side`` (the right
-    one carries the loom anchor holes); the assembly mirrors the whole right end.
-
-    Handles for the hardware and parts that meet it: ``block_bolts_front`` and
-    ``block_bolts_rear`` (4 each), ``beam_bolts`` (2), ``belt_clamps`` (front, rear, lists),
-    ``trigger_screw`` and, on the right bracket, ``loom_anchor`` (2); read them with
-    ``geometry.get_handle(s)``.
-    """
-    handles: dict[str, Matrix | list[Matrix]] = {
-        "block_bolts_front": BLOCK_BOLTS_FRONT,
-        "block_bolts_rear": BLOCK_BOLTS_REAR,
-        "beam_bolts": BEAM_BOLTS,
-        "belt_clamps": BELT_CLAMPS,
-        "trigger_screw": TRIGGER_SCREW,
-    }
+    one carries the loom anchor holes); the assembly mirrors the whole right end. Its handles
+    are on ``PART_LEFT`` and ``PART_RIGHT``."""
     cuts = _cutouts()
     if side is Side.RIGHT:
-        handles["loom_anchor"] = LOOM_ANCHOR
         cuts += _loom_cutouts()
-    return set_handles(_body(side) - cuts, **handles)
+    return _body(side) - cuts
 
 
 # --- FEM definition (left bracket, bracket-local frame = print frame) ----------------
@@ -379,6 +447,7 @@ PART_LEFT = PrintedPart(
     name="gantry_end_bracket_left",
     description="Gantry end bracket, left: SCS blocks, beam face plate, Y belt clamps",
     builder=gantry_end_bracket_local,
+    handles=_handles(Side.LEFT),
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,
@@ -389,6 +458,7 @@ PART_RIGHT = PrintedPart(
     name="gantry_end_bracket_right",
     description="Gantry end bracket, right (shown in the left frame): carries the X motor mount",
     builder=lambda: gantry_end_bracket_local(Side.RIGHT),
+    handles=_handles(Side.RIGHT),
     print_pose=mirror_matrix((1, 0, 0)),  # printed as the mirror image
     frame="installed",
     build_direction=(0, 0, 1),

@@ -1,83 +1,123 @@
 """v1 pen holder on the carriage: body, slide, rod, servo, horn, screws and a pen (T3.6).
+The tool plate's screws join it to the carriage: :func:`mount_on_carriage` adds them.
 
-:func:`pen_holder_items` builds the head in the head frame of ``params.PenHolder``;
-:func:`pen_holder_assembly` places it in the carriage-local frame. Not printable.
+Defined by connecting handles (:mod:`cadder.assembly`), in the carriage-local frame. The two
+printed parts are modeled in the head frame of ``params.PenHolder``, the carriage frame's
+mirror image (d = −y), and printed mirrored: the body is grounded mirrored, and everything
+else connects to it as it is. Not printable.
 """
 
 import math
 from typing import TYPE_CHECKING
 
-from cadder.geometry import FN
-from cadder.handles import get_handle, get_handles, shift_handle
-from cadder.hardware import FT90M_SPEC, HexNut, ServoFt90m, ServoHorn, SocketHeadScrew, VSlot
-from pythonscad import cylinder
+from cadder.assembly import Assembly, AssemblyBuilder, Fixed, InstanceRef, Parameter, Revolute, Slider
+from cadder.handles import compose, handle, mirror_matrix
+from cadder.hardware import HexNut, ServoFt90m, ServoHorn, Shaft, SocketHeadScrew, horn_hole_radii
 
-from plotzker.assemblies.carriage import carriage_assembly
-from plotzker.params import BEAM, CARRIAGE, FRAME, PEN
-from plotzker.parts.pen_holder_body import pen_holder_body_head
-from plotzker.parts.pen_slide import pen_slide_head
+from plotzker.assemblies.carriage import CARRIAGE_UNIT, carriage_beam
+from plotzker.hardware.pen import HORN_PIN, Pen
+from plotzker.params import CARRIAGE, FRAME, PEN, REQ, TOOL_PLATE
+from plotzker.parts import pen_holder_body, pen_slide
 
 if TYPE_CHECKING:
     from pythonscad import Solid
 
-PEN_LENGTH = 120.0  #: pen model length
+#: The horn hole the pin goes through (``PEN.horn_radius`` from the shaft)
+PIN_HOLE = min(range(len(horn_hole_radii())), key=lambda i: abs(horn_hole_radii()[i] - PEN.horn_radius))
 
 
-def pen_holder_items(pen_up: bool = False, pen_dia: float = 10.0) -> dict[str, Solid]:
-    """The pen holder in the head frame, by name. ``pen_up`` lifts the slide and the pen."""
-    lift = PEN.lift if pen_up else 0.0
-    pin_z = PEN.pin_up_z if pen_up else PEN.pin_down_z
-    angle = math.degrees(math.asin((pin_z - PEN.shaft_z) / PEN.horn_radius))
-    body = pen_holder_body_head()
-    slide = pen_slide_head().translate([0, 0, lift])
-    horn = get_handle(body, "horn")
-    items = {
-        "body": body.color("SteelBlue"),
-        "slide": slide.color("Orange"),
-        "rod": cylinder(d=PEN.rod_dia, h=PEN.rod_length, fn=32).align(get_handle(body, "rod")).color("Silver"),
-        "servo": ServoFt90m().solid().align(get_handle(body, "servo")),
-        "horn": ServoHorn().solid().rotate([0, 0, -angle]).align(horn),
-        "pin": cylinder(d=PEN.pin_dia, h=PEN.pin_reach + FT90M_SPEC.horn_thickness, fn=16)
-        .rotate([-90, 0, 0])
-        .translate(
-            [
-                PEN.servo_x + PEN.horn_radius * math.cos(math.radians(angle)),
-                horn[1][3] - PEN.pin_reach,
-                PEN.shaft_z + PEN.horn_radius * math.sin(math.radians(angle)),
-            ]
-        )
-        .color("DimGray"),
-    }
-    for i, screw in enumerate(get_handles(body, "clamp_screws")):
-        items[f"clamp_screw_{i}"] = SocketHeadScrew(3, 10).solid().align(screw)
+def horn_angle(pin_z: float) -> float:
+    """The horn arm's angle above the horizontal (toward +x) with the pin at height ``pin_z``."""
+    return math.degrees(math.asin((pin_z - PEN.shaft_z) / PEN.horn_radius))
+
+
+def _define_pen_holder(asm: AssemblyBuilder, pen_up: float, pen_dia: float) -> None:
+    """The pen holder with the servo ``pen_up`` of its way from pen down (0) to pen up (1): the
+    pin first takes up the slot's float, then lifts the slide."""
+    pin_travel = pen_up * PEN.pin_travel
+    lift = max(0.0, pin_travel - PEN.float_travel)
+    # the head frame's origin is on the carriage's front face, d = −y
+    head_frame = compose(handle([0, CARRIAGE.plate_front_y, 0]), mirror_matrix((0, 1, 0)))
+    body = asm.ground(pen_holder_body.PART, at=head_frame, name="body", color="SteelBlue")
+    rod = asm.add(Shaft(PEN.rod_length, PEN.rod_dia), name="rod", color="Silver")
+    rod.connect("start", body.handle("rod_seat"))
+    # the servo's tabs on the wall's front face; the horn on its spline, the pin in a hole
+    servo = asm.add(ServoFt90m(), name="servo")
+    servo.connect(servo.handle("tab_tops", 0), body.handle("servo_holes", 0))
+    servo.connect(servo.handle("tab_tops", 1), body.handle("servo_holes", 1), check=True)
+    horn = asm.add(ServoHorn(), name="horn")
+    # the arm turned from along the servo (down) to its angle (the mirrored frame turns it the
+    # other way round the axis)
+    horn.connect("servo", servo.handle("horn"), Revolute(value=-(90 + horn_angle(PEN.pin_down_z + pin_travel))))
+    asm.add(HORN_PIN, name="pin", color="DimGray").connect("horn", horn.handle("holes", PIN_HOLE))
+    # the slide on the rod, from the rod's bottom end; the pen in its V, tip on the bed at contact
+    slide = asm.add(pen_slide.PART, name="slide", color="Orange")
+    rod_to_slide = PEN.slide_z0 - (PEN.upper_arm_top - PEN.rod_length)
+    slide.connect("sleeve", rod.handle("start"), Slider(aligned=True, value=rod_to_slide + lift))
+    held_at = pen_slide.PEN_V[2][3] - FRAME.bed_top_z
+    pen = Pen(dia=pen_dia, held_at=held_at)
+    asm.add(pen, name="pen", color="Crimson").connect("v_block", slide.handle("pen_v"))
+    # the thumbscrew's tip on the pen, through the nut in the yoke bar
+    nut = asm.add(HexNut(5), name="thumbscrew_nut")
+    nut.connect("bottom", slide.handle("thumbscrew_nut"))
     pen_front = PEN.pen_axis_depth(pen_dia) + pen_dia / 2
-    thumbscrew = get_handle(slide, "thumbscrew")
-    items["pen"] = (
-        cylinder(d=pen_dia, h=PEN_LENGTH, fn=FN)
-        .translate([PEN.pen_x, PEN.pen_axis_depth(pen_dia), FRAME.bed_top_z + lift])
-        .color("Crimson")
+    head_out = pen_front + PEN.clamp_screw_length - PEN.yoke_bar_depth[1]
+    thumbscrew = SocketHeadScrew(5, PEN.clamp_screw_length)
+    asm.fasten(
+        thumbscrew,
+        slide.handle("thumbscrew"),
+        thread=nut.handle("bottom"),
+        joint=Fixed(offset=head_out),
+        name="thumbscrew",
     )
-    items["thumbscrew"] = (
-        SocketHeadScrew(5, PEN.clamp_screw_length)
-        .solid()
-        .align(shift_handle(thumbscrew, [0, pen_front + PEN.clamp_screw_length - thumbscrew[1][3], 0]))
-    )
-    items["thumbscrew_nut"] = HexNut(5).solid().align(get_handle(slide, "thumbscrew_nut"))
-    return items
+    for i, hole in enumerate(body.handles("screw_holes")):
+        asm.expose(f"screw_holes[{i}]", hole)
+    for i, seat in enumerate(body.handles("clamp_screws")):
+        asm.expose(f"clamp_screws[{i}]", seat)
+
+
+def mount_on_carriage(asm: AssemblyBuilder, head: InstanceRef, carriage: InstanceRef) -> None:
+    """The pen holder on the carriage's tool plate (its plate's back ``PEN.plate_depth[0]`` off
+    the carriage's face), screwed into the carriage's captive nuts."""
+    gap = Fixed(offset=PEN.plate_depth[0])
+    head.connect(head.handle("screw_holes", 0), carriage.handle("tool_plate_holes", 0), gap)
+    head.connect(head.handle("screw_holes", 1), carriage.handle("tool_plate_holes", 1), gap, check=True)
+    nuts = carriage.handles("tool_plate_nuts")
+    for i, seat in enumerate(head.handles("clamp_screws")):
+        screw = SocketHeadScrew(TOOL_PLATE.screw_size, TOOL_PLATE.screw_length)
+        asm.fasten(screw, seat, thread=nuts, name=f"tool_plate_screw_{i}")
+
+
+PEN_HOLDER_UNIT = Assembly(
+    name="pen_holder_unit",
+    description="The v1 pen holder: body, rod, slide, servo and horn, screws and a pen",
+    parameters=(
+        Parameter("pen_up", 0.0, "", (0, 1), "the servo's travel: 0 pen down, 1 pen up"),
+        Parameter("pen_dia", 10.0, "mm", REQ.pen_dia_range, "the pen's diameter"),
+    ),
+    define=_define_pen_holder,
+)
+
+
+def _define_fit_check(asm: AssemblyBuilder) -> None:
+    """The carriage on its beam, the pen holder screwed to its tool plate, pen up."""
+    carriage = asm.ground(CARRIAGE_UNIT)
+    carriage_beam(asm)
+    mount_on_carriage(asm, asm.add(PEN_HOLDER_UNIT, name="pen_holder", pen_up=1), carriage)
+
+
+PEN_HOLDER_FIT_CHECK = Assembly(
+    name="pen_holder",
+    description="The carriage with its pen holder on a piece of the beam, pen up",
+    define=_define_fit_check,
+)
 
 
 def pen_holder_assembly(pen_up: bool = False, pen_dia: float = 10.0) -> list[Solid]:
     """The pen holder in the carriage-local frame (carriage front face at y = plate_front_y)."""
-    return [
-        item.mirror([0, 1, 0]).translate([0, CARRIAGE.plate_front_y, 0])
-        for item in pen_holder_items(pen_up, pen_dia).values()
-    ]
+    return PEN_HOLDER_UNIT.solids(pen_up=float(pen_up), pen_dia=pen_dia)
 
 
 def pen_holder_fit_check() -> list[Solid]:
     """The carriage with its pen holder on a piece of the beam, pen up."""
-    beam = VSlot(240, BEAM.size).solid().translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
-    return [*carriage_assembly(), beam, *pen_holder_assembly(pen_up=True)]
-
-
-__all__ = ["FT90M_SPEC", "pen_holder_assembly", "pen_holder_fit_check", "pen_holder_items"]
+    return PEN_HOLDER_FIT_CHECK.solids()

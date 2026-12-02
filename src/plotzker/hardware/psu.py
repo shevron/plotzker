@@ -18,7 +18,10 @@ mating face, the body along -y (toward the wires).
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import box
+from cadder.handles import Handle, face_handle
+from cadder.part import PurchasedPart
 from pythonscad import circle, cube, cylinder, hull, linear_extrude, polygon, square, union
 
 if TYPE_CHECKING:
@@ -39,6 +42,8 @@ class PsuSpec:
     switch_hole_z: tuple[float, float] = (11.5, 36.5)  #: switch wall (x = 113)
     #: DESIGN: how deep a screw may enter the case past the sheet (parts sit behind it)
     max_screw_depth: float = 5
+    #: DESIGN: the least a screw must enter the case to hold (the hood screws' 2.5 mm)
+    min_screw_depth: float = 2.5
     # Terminal end (photo except where marked)
     terminal_count: int = 9  #: +V ×3, -V ×3, PE, N, L from the label wall
     terminal_x0: float = 27.4  #: first screw's x
@@ -246,3 +251,70 @@ def xt60_female() -> Solid:
         _xt60_section(XT60_SPEC.flange, collar_end, XT60_SPEC.flange_length),
         _xt60_section(XT60_SPEC.cap, rear, XT60_SPEC.length - rear),
     ).color("Gold")
+
+
+def _psu_handles() -> dict[str, HandleSet]:
+    """The M4 holes on the bottom face and the side walls, line by line (y), PSU frame."""
+    size_x = PSU_SPEC.size[0]
+    m4 = PSU_SPEC.hole_screw_size
+    # the screws must bite into the case, but not reach the parts behind its walls
+    depths = {"engage": PSU_SPEC.min_screw_depth, "depth": PSU_SPEC.max_screw_depth}
+    return {
+        "bottom_holes": tuple(
+            Handle(face_handle([x, y, 0], (0, 0, -1)), "threaded_hole", m4, True, depths)
+            for y in PSU_SPEC.hole_y
+            for x in PSU_SPEC.bottom_hole_x
+        ),
+        "label_holes": tuple(
+            Handle(
+                face_handle([0, y, PSU_SPEC.label_hole_z], (-1, 0, 0), (0, 0, 1)), "threaded_hole", m4, True, depths
+            )
+            for y in PSU_SPEC.hole_y
+        ),
+        "switch_holes": tuple(
+            Handle(face_handle([size_x, y, z], (1, 0, 0), (0, 0, -1)), "threaded_hole", m4, True, depths)
+            for y in PSU_SPEC.hole_y
+            for z in PSU_SPEC.switch_hole_z
+        ),
+    }
+
+
+#: The supply. Handles: ``bottom_holes`` (4), ``label_holes`` (2), ``switch_holes`` (4).
+PSU = PurchasedPart(
+    name="psu",
+    description="Cheng Liang P360W24V: 24 V, 360 W supply",
+    builder=psu,
+    handles=_psu_handles(),
+)
+
+#: The inlet. Handles: ``holes`` (the flange's screw holes on its underside, on the panel) and
+#: ``screw_seats`` (the same holes on the flange's top face).
+C14_INLET = PurchasedPart(
+    name="c14_inlet",
+    description="C14 mains inlet with fuse drawer and lighted switch",
+    builder=c14_inlet,
+    handles={
+        "holes": tuple(
+            Handle(face_handle([x, y, 0], (0, 0, -1)), "hole", C14_INLET_SPEC.hole_screw_size, symmetric=True)
+            for x, y in C14_INLET_SPEC.hole_xy
+        ),
+        "screw_seats": tuple(
+            Handle(
+                face_handle([x, y, C14_INLET_SPEC.flange_thickness], (0, 0, 1)),
+                "hole",
+                C14_INLET_SPEC.hole_screw_size,
+                symmetric=True,
+            )
+            for x, y in C14_INLET_SPEC.hole_xy
+        ),
+    },
+)
+
+#: The DC connector. Handle ``collar``: the collar's front shoulder (it stops on a lip), x along
+#: the connector's width toward the chamfered side.
+XT60_FEMALE = PurchasedPart(
+    name="xt60_female",
+    description="Amass XT60H-F female connector",
+    builder=xt60_female,
+    handles={"collar": Handle(face_handle([0, -XT60_SPEC.front_length, 0], (0, 1, 0)), "xt60_collar")},
+)

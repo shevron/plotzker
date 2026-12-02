@@ -23,8 +23,9 @@ import math
 from typing import TYPE_CHECKING
 
 from cadder.geometry import EPS, FN_HOLE
-from cadder.handles import handle, set_handles
+from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import GT2_SPEC
+from cadder.part import Part, PurchasedPart
 from pythonscad import cube, cylinder
 
 from plotzker.params import CLAMP, TOL
@@ -56,5 +57,31 @@ def belt_clamp() -> Solid:
         )
         for sx in (-1, 1)
     ]
-    # "mount": the rail tops, where the cap meets the flat underside it clamps against
-    return set_handles((plate | rails | ridges) - holes, mount=handle([0, 0, CLAMP.total_thickness]))
+    return (plate | rails | ridges) - holes
+
+
+#: The cap; ``mount`` is on the rail tops, facing the flat underside it clamps against, x along
+#: the belt (in a mirrored part's mirror plane, so a clamp isn't turned round there); the
+#: screws' heads seat on the cap's bottom
+PART = Part(
+    name="belt_clamp",
+    description="Belt clamp cap: clamps a belt end (×4 for Y, ×2 for X)",
+    builder=belt_clamp,
+    handles={
+        "mount": Handle(handle([0, 0, CLAMP.total_thickness], [0, 0, 90]), "belt_clamp"),  # x along the belt
+        "screw_seats": tuple(
+            Handle(face_handle([sx * CLAMP.screw_dx, CLAMP.length / 2, 0], (0, 0, -1)), "hole", 3, symmetric=True)
+            for sx in (-1, 1)
+        ),
+    },
+)
+
+#: A belt's end under a clamp, its back (z = 0) against the flat underside the clamp presses on
+BELT_END = PurchasedPart(
+    name="belt_end",
+    description="A GT2 belt's end under a clamp",
+    builder=lambda: cube([GT2_SPEC.width, CLAMP.length, GT2_SPEC.thickness]).translate(
+        [-GT2_SPEC.width / 2, 0, -GT2_SPEC.thickness]
+    ),
+    handles={"back": Handle(handle([0, 0, 0], [0, 0, 90]))},  # x along the belt
+)

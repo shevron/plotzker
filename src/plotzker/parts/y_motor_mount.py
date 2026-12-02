@@ -26,8 +26,9 @@ the plate's motor face; held by the two wood screws and the baseboard; see :data
 
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import EPS, teardrop_x
-from cadder.handles import handle, set_handles
+from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, PrintedPart, Support
 from cadder.regions import Box, Cylinder, bond_zone
@@ -62,8 +63,13 @@ MOTOR_SCREWS = [
 ]
 #: Motor: its face on the plate's inboard face, shaft axis along -x (outboard)
 MOTOR: Matrix = handle([Y_DRIVE.motor_plate_x[1], Y_DRIVE.motor_y, AXIS_Z], [0, -90, 0])
-#: Pulley: hub on the shaft just outboard of the plate, same axis
-PULLEY_SPEC: Matrix = handle([Y_DRIVE.pulley_hub_x, Y_DRIVE.motor_y, AXIS_Z], [0, -90, 0])
+
+
+#: The motor's face on the plate (z out of the plate's face, toward the motor) and its screws
+HANDLES: dict[str, HandleSet] = {
+    "motor": Handle(compose(MOTOR, FLIP), "nema17_face"),
+    "motor_screws": tuple(Handle(m, "hole", 3, symmetric=True) for m in MOTOR_SCREWS),
+}
 
 
 def y_motor_mount_installed() -> Solid:
@@ -102,7 +108,7 @@ def y_motor_mount_installed() -> Solid:
     holes = [wood_screw_hole(foot_x, y) for y in screw_ys]
     foot = foot | bosses[0] | bosses[1]
     mount = (foot | plate | gussets | pocket_frame) - pocket_cut - boss - screws - holes
-    return set_handles(mount, motor_screws=MOTOR_SCREWS, motor=MOTOR, pulley=PULLEY_SPEC)
+    return mount
 
 
 # --- FEM definition (left side frame = installed frame) ---------------------------------
@@ -153,6 +159,7 @@ PART_LEFT = PrintedPart(
     name="y_motor_mount_left",
     description="Y motor mount (left): plate for the NEMA17 behind the rear SK10",
     builder=y_motor_mount_installed,
+    handles=HANDLES,
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,
@@ -181,7 +188,9 @@ PART_LEFT = PrintedPart(
 PART_RIGHT = PrintedPart(
     name="y_motor_mount_right",
     description="Y motor mount (right): mirror image of the left one",
-    builder=lambda: y_motor_mount_installed().mirror([1, 0, 0]),
+    builder=y_motor_mount_installed,
+    handles=HANDLES,
+    print_pose=mirror_matrix((1, 0, 0)),  # the left one's mirror image
     frame="installed",
     build_direction=(0, 0, 1),
     profile=DEFAULT_PRINT,

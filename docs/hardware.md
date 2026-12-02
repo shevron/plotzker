@@ -105,7 +105,7 @@ Design rules: mounts are face-mounted, so body length only matters for clearance
 | Item | Value |
 |------|-------|
 | Body | 42.3 × 42.3 mm |
-| Mounting holes | 4 × M3 on a 31 mm square, ~4.5 deep |
+| Mounting holes | 4 × M3 on a 31 mm square, 5 deep (measured) |
 | Pilot boss | Ø22 × 2 mm |
 | Shaft | Ø5, D-cut 0.5 mm *(assumed)* |
 | Mass | ~280 g *(assumed)* |

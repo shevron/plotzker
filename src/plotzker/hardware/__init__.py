@@ -10,7 +10,17 @@ from typing import TYPE_CHECKING
 from cadder.hardware import Shaft
 
 from plotzker.hardware.endstop import ENDSTOP_SPEC, endstop, endstop_keepout, endstop_placed
-from plotzker.hardware.psu import C14_INLET_SPEC, PSU_SPEC, XT60_SPEC, c14_inlet, psu, xt60_female
+from plotzker.hardware.psu import (
+    C14_INLET,
+    C14_INLET_SPEC,
+    PSU,
+    PSU_SPEC,
+    XT60_FEMALE,
+    XT60_SPEC,
+    c14_inlet,
+    psu,
+    xt60_female,
+)
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -25,9 +35,12 @@ def y_shaft(length: float = Y_SHAFT.length) -> Solid:
 
 
 __all__ = [
+    "C14_INLET",
     "C14_INLET_SPEC",
     "ENDSTOP_SPEC",
+    "PSU",
     "PSU_SPEC",
+    "XT60_FEMALE",
     "XT60_SPEC",
     "Y_SHAFT",
     "c14_inlet",

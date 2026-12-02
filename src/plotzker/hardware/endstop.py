@@ -20,11 +20,13 @@ board's bottom face; the components are on the +w side). ``u × v = w``.
 """
 
 import math
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-from cadder.handles import place_in_frame
+from cadder.component import HandleSet
+from cadder.handles import FLIP, Handle, place_in_frame
+from cadder.part import PurchasedPart
 from pythonscad import cube, cylinder
 
 if TYPE_CHECKING:
@@ -179,3 +181,22 @@ def endstop_placed(
     """The board with its model-frame axes ``u``, ``v``, ``w`` (right-handed) along the given
     directions of the destination frame and its origin at ``origin``."""
     return place_in_frame(endstop(pressed), origin, u, v, w)
+
+
+@dataclass(frozen=True, kw_only=True)
+class EndstopBoard(PurchasedPart):
+    """The endstop board as a part. ``bottom`` is its bottom face's front edge (the model
+    origin), facing away from the components."""
+
+    name: str = "endstop_board"
+    description: str = "Endstop board with a lever microswitch"
+    handles: Mapping[str, HandleSet] = field(
+        default_factory=lambda: {"bottom": Handle(FLIP, "endstop_board")}, compare=False
+    )
+    pressed: bool = False  #: the lever pressed (the gantry at the end of its travel)
+
+    def build(self) -> Solid:
+        return endstop(self.pressed)
+
+
+ENDSTOP = EndstopBoard()

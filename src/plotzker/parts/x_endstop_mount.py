@@ -25,8 +25,9 @@ FEM: not structural (the board's loads are a few newtons at most).
 
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE
-from cadder.handles import frame_handle, handle, set_handles
+from cadder.handles import Handle, face_handle, frame_handle, handle
 from cadder.hardware import SCS10UU_SPEC, metric
 from cadder.part import PrintedPart
 from cadder.types import Matrix
@@ -52,6 +53,20 @@ BOARD: Matrix = frame_handle(
     [1, 0, 0],
     [0, 0, 1],
 )
+
+
+def _foot_holes(rows: tuple[float, ...], top_z: float) -> dict[str, HandleSet]:
+    """The foot's M5 holes over the rear SCS block's bolts: on its underside (where it sits on
+    the bracket) and at the bolt heads' seat."""
+    xs = [hx * SCS10UU_SPEC.hole_pitch_x / 2 for hx in (-1, 1)]
+    return {
+        "foot_holes": tuple(
+            Handle(face_handle([x, y, FOOT_Z0], (0, 0, -1)), "hole", 5, symmetric=True) for x in xs for y in rows
+        ),
+        "foot_seats": tuple(
+            Handle(face_handle([x, y, top_z], (0, 0, 1)), "hole", 5, symmetric=True) for x in xs for y in rows
+        ),
+    }
 
 
 def x_endstop_mount_installed() -> Solid:
@@ -125,13 +140,18 @@ def x_endstop_mount_installed() -> Solid:
     ]
     relief = relief - union(*lands)
     mount = foot - bolts - board_holes - relief
-    return set_handles(mount, board=BOARD)
+    return mount
 
 
 PART = PrintedPart(
     name="x_endstop_mount",
     description="X endstop mount: foot under the endstop board, clamped by the rear bolts",
     builder=x_endstop_mount_installed,
+    handles={
+        "board": Handle(BOARD, "endstop_board"),  # the board's bottom face on the land
+        # the foot clamps the rear SCS block's rear bolt row (the front row's heads pass through)
+        **_foot_holes(X_DRIVE.bolt_rows[1:], FOOT_Z0 + X_DRIVE.foot_thickness),
+    },
     print_pose=handle([0, 0, -FOOT_Z0]),  # foot on the bed
     frame="installed",
     build_direction=(0, 0, 1),

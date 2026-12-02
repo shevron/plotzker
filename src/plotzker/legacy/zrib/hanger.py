@@ -32,7 +32,7 @@ Print: PETG; 0.2 mm layers; 4 perimeters; 40 % infill; outer face (v) down; no s
 from typing import TYPE_CHECKING
 
 from cadder.geometry import FN_HOLE, teardrop
-from cadder.handles import handle, set_handles
+from cadder.handles import handle
 from cadder.printing import nut_slot
 from cadder.types import Matrix
 from pythonscad import cube, cylinder, linear_extrude
@@ -45,7 +45,7 @@ if TYPE_CHECKING:
     from pythonscad import Solid
 
 
-def _handles() -> dict[str, Matrix | list[Matrix]]:
+def hanger_handles() -> dict[str, Matrix | list[Matrix]]:
     """Handles of the negative-v hanger for the hardware that meets it (mount frame)."""
     board_bottom = ZMOUNT.board_z - ZRIB_SPEC.pcb_thickness
     sides = (-1, 1)
@@ -130,7 +130,7 @@ def zrib_hanger_mount() -> Solid:
         body = body - nut_slot(3, ZMOUNT.strap_screw_v - v0 + 1, "z", "-y", tol=TOL).translate(
             [screw_u, ZMOUNT.strap_screw_v, ZMOUNT.strap_nut_z + nut_thickness / 2]
         )
-    return set_handles(body, **_handles())
+    return body
 
 
 def zrib_hanger() -> Solid:

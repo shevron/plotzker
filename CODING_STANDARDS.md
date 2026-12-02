@@ -133,10 +133,14 @@ software-driven CAD projects. Setup and commands are in README §6.
   functions returning bare solids. Code works with parts and reaches solids through
   `part.solid()`; don't set attributes on a part's solid (it is cached).
 - Assemblies in `assemblies/` are registered in `assemblies.ASSEMBLIES` as
-  `cadder.assembly.Assembly` objects. A new or reworked assembly is defined by connecting
-  handles (`define=`: ground one part, `add` the others and `connect` their handles; redundant
-  screws of a pattern are `check=True`; positions are `Parameter`s); the older ones return lists
-  of colored solids (`build=`) until they move over (T3.38). The FreeCAD assembly (rigid bodies
+  `cadder.assembly.Assembly` objects, defined by connecting handles (`define=`: ground one
+  part, `add` the others and `connect` their handles; redundant screws of a pattern are
+  `check=True`; positions are `Parameter`s; `place` only for what has no natural handle, such
+  as a stand-in box or a gallery). A screw whose thread is modeled (a nut, a T-nut, a threaded
+  hole) goes in with `asm.fasten(screw, seat, thread=...)`, which checks its length; a nut
+  trap is a `nut_trap` handle on the wall its nut bears on (the one toward the screw's head),
+  and a screw that joins two units is fastened in the assembly that holds both. The
+  FreeCAD assembly (rigid bodies
   and joints) is defined in `freecad_assembly.py` (`cadder.freecad`).
 - Print tolerances: `params.TOL`, a `cadder.printing.Tolerances` with cadder's defaults
   and the values measured on our prints (tune after a test print):
@@ -145,11 +149,10 @@ software-driven CAD projects. Setup and commands are in README §6.
   - Nut traps: across-flats + 0.3 mm
   - Minimum wall: 1.6 mm (4 perimeters at 0.4 mm nozzle)
 - **Handles:** a part that hardware or other parts attach to exposes named handles, and
-  assemblies place things by them (`.align(handle)`, `mate_placement`) rather than repeating the
-  part's coordinates (D28). New handles are declared on the part (`Part(handles=...)`, as
-  `cadder.handles.Handle`: kind, size, symmetry) and follow the convention of D45 (z = the
-  contact face's outward normal); `cadder.testing.handle_problems(part)` checks them. Handles
-  still set on solids (`set_handles` / `get_handle`) move onto their parts with T3.38.
+  assemblies connect things by them rather than repeating the part's coordinates (D28).
+  Handles are declared on the part (`Part(handles=...)`, as `cadder.handles.Handle`: kind,
+  size, symmetry) and follow the convention of D45 (z = the contact face's outward normal);
+  `cadder.testing.handle_problems(part)` checks them.
 - **Nut slots pressed in from an edge** (a nut slid in sideways): use
   `cadder.printing.nut_slot(size, reach, axis, entrance, tol=TOL)`. The nut goes in **flat-first** (a flat faces the pressing
   direction, so a thumb pushes straight onto it instead of rotating a pointy nut), and the

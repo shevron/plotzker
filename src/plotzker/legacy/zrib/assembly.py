@@ -6,13 +6,14 @@ z up with 0 at the baseboard underside). Shown with a piece of the baseboard. No
 
 from typing import TYPE_CHECKING
 
-from cadder.handles import get_handle, get_handles
+from cadder.handles import compose, handle, mirror_matrix
 from cadder.hardware import CountersunkScrew, HexNut, SocketHeadScrew
+from cadder.types import Matrix
 from pythonscad import cube
 
 from plotzker.legacy.zrib.board import zrib
 from plotzker.legacy.zrib.guard import zrib_guard
-from plotzker.legacy.zrib.hanger import zrib_hanger_mount
+from plotzker.legacy.zrib.hanger import hanger_handles, zrib_hanger_mount
 from plotzker.legacy.zrib.params import ZMOUNT, ZRIB_POSITION
 from plotzker.params import FRAME, WOOD_SCREW
 
@@ -22,23 +23,27 @@ if TYPE_CHECKING:
 
 def zrib_mount_assembly() -> list[Solid]:
     """Hangers, straps, board and fasteners in the mount frame (without the baseboard)."""
-    hanger = zrib_hanger_mount()
+    hanger, handles = zrib_hanger_mount(), hanger_handles()
     items: list[Solid] = []
-    for side in (hanger, hanger.mirror([0, 1, 0])):
+    for side, mirror in ((hanger, handle([0, 0, 0])), (hanger.mirror([0, 1, 0]), mirror_matrix((0, 1, 0)))):
+
+        def group(name: str, mirror: Matrix = mirror) -> list[Matrix]:
+            return [compose(mirror, h) for h in handles[name]]  # type: ignore[arg-type]
+
         items.append(side.color("SteelBlue"))
-        items += [SocketHeadScrew(3, 12).solid().align(h) for h in get_handles(side, "board_screws")]
-        items += [HexNut(3).solid().align(h) for h in get_handles(side, "post_nuts")]
+        items += [SocketHeadScrew(3, 12).solid().align(h) for h in group("board_screws")]
+        items += [HexNut(3).solid().align(h) for h in group("post_nuts")]
         items += [
             CountersunkScrew(WOOD_SCREW.dia, WOOD_SCREW.length, WOOD_SCREW.head_dia).solid().align(h)
-            for h in get_handles(side, "wood_screws")
+            for h in group("wood_screws")
         ]
-        items += [
-            SocketHeadScrew(3, ZMOUNT.strap_screw_length).solid().align(h) for h in get_handles(side, "strap_screws")
-        ]
-        items += [HexNut(3).solid().align(h) for h in get_handles(side, "strap_nuts")]
-        items.append(zrib_guard().align(get_handle(side, "strap")).color("Orange"))
+        items += [SocketHeadScrew(3, ZMOUNT.strap_screw_length).solid().align(h) for h in group("strap_screws")]
+        items += [HexNut(3).solid().align(h) for h in group("strap_nuts")]
+        strap: Matrix = handles["strap"]  # type: ignore[assignment]
+        items.append(zrib_guard().align(compose(mirror, strap)).color("Orange"))
     # components down: flip the board about the v axis (y stays toward the rear edge)
-    items.append(zrib().align(get_handle(hanger, "board")))
+    board: Matrix = handles["board"]  # type: ignore[assignment]
+    items.append(zrib().align(board))
     return items
 
 

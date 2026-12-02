@@ -196,6 +196,7 @@ class BeltClamp:
     thickness: float = 4  #: cap plate thickness (under the groove)
     width: float = 16  #: cap width (across the belt)
     screw_dx: float = 5.5  #: M3 offset from the belt center
+    screw_length: float = 14  #: the cap's 2 × M3 ISO 4762, into nuts in the bracket / carriage
     ridge_width: float = 0.9  #: GT2 tooth gap ≈ 1.0
     #: nut underside above the flat underside it clamps against (the floor below takes the pull)
     nut_z: float = 4.0
@@ -253,6 +254,7 @@ class ToolPlate:
     screw_size: float = 3
     screw_pitch: float = 36  #: DESIGN: M3 center to center (X)
     screw_z: float = 7  #: DESIGN: M3 centers above the interface bottom edge
+    screw_length: float = 10  #: the tool head's M3 ISO 4762, into the carriage's captive nuts
     plate_thickness: float = 5  #: DESIGN: minimum tool-plate thickness at the interface
     #: DESIGN: tool-head connector window in the carriage's top tab (3-pin servo now,
     #: room for 6-pin)
@@ -986,6 +988,7 @@ class GantryBracket:
     #: Rib start positions (y); y -10…+5 kept clear for hex-key access to the beam bolts
     rib_y0: tuple[float, ...] = (-28, -16, 5)
     beam_bolt_size: float = 5  #: 2 × M5 into the beam's tapped end bores
+    beam_bolt_length: float = 20  #: M5 ISO 4762
     # Y endstop trigger: M3 screw (+ lock nut) pointing forward from a boss on the
     # front-outboard corner; adjusts each side's home position (gantry squaring).
     trig_x: float = -30  #: screw axis, bracket-local x
@@ -1414,6 +1417,9 @@ class Loom:
     anchor_screw_x: float = -30.5
     anchor_screw_y: tuple[float, float] = (15, 39)  #: M3 pair, either side of the groove
     anchor_screw_length: float = 16
+    #: DESIGN: the screw heads sit in counterbores this deep in the anchor's top, so that the
+    #: M3×16 reach through their nuts (Q15)
+    anchor_head_recess: float = 0.5
     # Path (offsets from the right shaft axis x; machine y)
     moving_dx: float = 48  #: lying leg that follows the gantry
     static_dx: float = 80  #: lying leg that stays

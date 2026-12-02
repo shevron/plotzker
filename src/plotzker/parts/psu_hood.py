@@ -30,7 +30,7 @@ tuned on test pieces; add a drop of hot glue behind it if plugging in pushes it 
      └────────────────────────────┘ x = 115 (switch wall, down)
 
 Frame: the PSU frame (``hardware/psu.py``). :func:`psu_hood_installed` returns the hood there;
-:func:`psu_hood` in print orientation (front wall down).
+``PART.print_pose`` turns it front wall down.
 
 Hardware:
   3 × M4×6 ISO 4762 through the tabs into the case (they enter 4 mm): 1 in the label wall,
@@ -48,9 +48,10 @@ pocket's (10 mm) and the teardrop holes.
 
 from typing import TYPE_CHECKING
 
+from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, box, teardrop
-from cadder.handles import handle, set_handles
-from cadder.types import Matrix
+from cadder.handles import Handle, face_handle, handle
+from cadder.part import Part
 from pythonscad import circle, cylinder, hull, linear_extrude, polygon, square, union
 
 from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC
@@ -108,19 +109,38 @@ def _xt60_collar_pocket(z0: float, z1: float) -> Solid:
     return linear_extrude(outline, height=z1 - z0).translate([PSU_MOUNT.xt60_x, PSU_MOUNT.xt60_y, z0])
 
 
-def _handles() -> dict[str, Matrix | list[Matrix]]:
-    """Handles for the hardware (PSU frame)."""
-    ox0, _, _, ox1 = PSU_MOUNT.hood_x
+def _handles() -> dict[str, HandleSet]:
+    """Where the PSU and the hardware connect (PSU frame)."""
+    ox0, ix0, ix1, ox1 = PSU_MOUNT.hood_x
     oz0, _, iz1, oz1 = PSU_MOUNT.hood_z
+    m3, m4 = C14_INLET_SPEC.hole_screw_size, PSU_SPEC.hole_screw_size
+    y, label_z, switch_z = HOOD_SCREW_Y, PSU_SPEC.label_hole_z, PSU_SPEC.switch_hole_z
     return {
-        "inlet": handle([PSU_MOUNT.inlet_x, PSU_MOUNT.inlet_y, oz1]),
-        "inlet_screws": [handle([x, y, oz1 + C14_INLET_SPEC.flange_thickness]) for x, y in _inlet_holes()],
-        #: a corner of each nut points +y, as its pocket
-        "inlet_nuts": [handle([x, y, iz1 - PSU_MOUNT.inlet_boss_thickness], [0, 0, 90]) for x, y in _inlet_holes()],
-        #: mating face out toward the board (-z), the collar on the lip
-        "xt60": handle([PSU_MOUNT.xt60_x, PSU_MOUNT.xt60_y, oz0 - PSU_MOUNT.xt60_protrude], [-90, 0, 90]),
-        "label_screws": [handle([ox0, HOOD_SCREW_Y, PSU_SPEC.label_hole_z], [0, -90, 0])],
-        "switch_screws": [handle([ox1, HOOD_SCREW_Y, z], [0, 90, 0]) for z in PSU_SPEC.switch_hole_z],
+        # the tabs' inner faces at the M4 holes, on the case's walls
+        "label_hole": Handle(face_handle([ix0, y, label_z], (1, 0, 0), (0, 0, 1)), "hole", m4, True),
+        "switch_holes": tuple(
+            Handle(face_handle([ix1, y, z], (-1, 0, 0), (0, 0, -1)), "hole", m4, True) for z in switch_z
+        ),
+        # the M4 heads on the tabs' outer faces
+        "label_screws": (Handle(face_handle([ox0, y, label_z], (-1, 0, 0), (0, 0, 1)), "hole", m4, True),),
+        "switch_screws": tuple(
+            Handle(face_handle([ox1, y, z], (1, 0, 0), (0, 0, -1)), "hole", m4, True) for z in switch_z
+        ),
+        # the outer wall's face at the inlet's screw holes, under its flange
+        "inlet_holes": tuple(
+            Handle(face_handle([x, hy, oz1], (0, 0, 1)), "hole", m3, True) for x, hy in _inlet_holes()
+        ),
+        # the nut traps' entrances on the bosses' inner faces (a corner of each nut points +y)
+        "inlet_nuts": tuple(
+            Handle(face_handle([x, hy, iz1 - PSU_MOUNT.inlet_boss_thickness], (0, 0, -1), (0, 1, 0)), "nut_trap", m3)
+            for x, hy in _inlet_holes()
+        ),
+        # the lip's inner face round the window, where the XT60's collar stops (x across the
+        # window toward its keyed side)
+        "xt60": Handle(
+            face_handle([PSU_MOUNT.xt60_x, PSU_MOUNT.xt60_y, oz0 + PSU_MOUNT.xt60_lip], (0, 0, 1), (0, 1, 0)),
+            "xt60_collar",
+        ),
     }
 
 
@@ -219,9 +239,13 @@ def psu_hood_installed() -> Solid:
     body = body - _hole_x(m4_hole_dia, ox0 - 1, ix0 + 1, HOOD_SCREW_Y, PSU_SPEC.label_hole_z)
     for z in PSU_SPEC.switch_hole_z:
         body = body - _hole_x(m4_hole_dia, ix1 - 1, ox1 + 1, HOOD_SCREW_Y, z)
-    return set_handles(body, **_handles())
+    return body
 
 
-def psu_hood() -> Solid:
-    """The hood in print orientation: front wall down."""
-    return psu_hood_installed().rotate([90, 0, 0]).translate([0, 0, PSU_MOUNT.depth])
+PART = Part(
+    name="psu_hood",
+    description="PSU terminal hood with the C14 inlet and the XT60 (×1)",
+    builder=psu_hood_installed,
+    print_pose=handle([0, 0, PSU_MOUNT.depth], [90, 0, 0]),  # front wall down
+    handles=_handles(),
+)

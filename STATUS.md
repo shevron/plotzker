@@ -329,7 +329,16 @@ Open:
     **250 × 210 × 210 mm** (user, 2026-12-02; `PROJECT.print_bed_mm`, `print_height_mm`): the
     machine's 30 printed parts take three plates (two PETG default, one PETG fine with the six
     belt clamps), the carriage two (x_carriage; the two clamps) (`tests/test_plates.py`).
-  - ⬜ Then 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8 are done (RFC §7).
+  - ✅ Phase 7 (2026-12-02): the design diff in the studio. A **Changes** tab picks two
+    revisions (working tree, HEAD, branches, recent commits) and runs the diff in the
+    background; it shows the old report's views (changes, overlay, swipe, before, after, a
+    section cut) on three.js, and the Browse tree marks changed parts, assemblies and nodes.
+    Assembly instances now match by node path (`gantry/end_right/loom_anchor (loom_anchor)`),
+    by geometry only for revisions without assembly models. `cadder diff --open` writes the same
+    tab as one self-contained HTML file (needs `make studio`); the hand-written viewer is gone.
+    Tried with a temporary 1 mm loom-anchor recess: the tab and the report show the same part
+    and five assemblies changed.
+  - ⬜ Then 8: FreeCAD from the model. *Done when:* phases 1–8 are done (RFC §7).
 
 ### Phase 4 — Build
 

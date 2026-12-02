@@ -75,7 +75,7 @@ fem-status:  ## FEM state of every printable part; flags verdicts that are stale
 diff:  ## Parts changed between revisions: REV_A=HEAD REV_B=WORKTREE (defaults); add ARGS=--all
 	$(UV_RUN) python -m plotzker diff $(REV_A) $(REV_B) $(ARGS)
 
-studio:  ## Build cadder studio's front end (needs Node.js; cadder/studio-app -> cadder/src/cadder/studio/static)
+studio:  ## Build cadder studio's front end and the diff report's page (needs Node.js; cadder/studio-app -> cadder/src/cadder/studio/static)
 	cd cadder/studio-app && npm ci && npm run build
 
 studio-run: studio  ## Build and start cadder studio on the plotter (http://127.0.0.1:8766/)

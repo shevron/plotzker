@@ -17,3 +17,7 @@ build/
 vendor/
 # Photos of parts for measurement (docs/photo-measurement.md); results go to hardware docs
 photos/
+
+# cadder studio: the front end's packages and its build (make studio), RFC G12
+cadder/studio-app/node_modules/
+cadder/src/cadder/studio/static/

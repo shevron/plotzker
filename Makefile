@@ -1,10 +1,10 @@
 # Common development commands. Setup details: README §6.
 
 .DEFAULT_GOAL := help
-.PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl layout render render-inspect freecad fem fem-status diff
+.PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl layout render render-inspect freecad fem fem-status diff studio studio-run
 
 PYTHON_VERSION := $(shell cat .python-version)
-UV_RUN := uv run --extra dev --extra diff --extra fem --extra photo
+UV_RUN := uv run --extra dev --extra diff --extra fem --extra photo --extra studio
 FREECAD_PYTHON ?= $(or $(CADDER_FREECAD_BIN_DIR),/Applications/FreeCAD.app/Contents/Resources/bin)/python
 FREECAD_MOD ?= $(HOME)/Library/Application Support/FreeCAD/v1-1/Mod
 
@@ -14,7 +14,7 @@ help:  ## List the available commands
 develop:  ## Set up the development environment (.venv on pyenv's Python, all dependencies)
 	pyenv install --skip-existing $(PYTHON_VERSION)
 	test -d .venv || uv venv --python "$$(pyenv which python)"
-	uv sync --extra dev --extra diff --extra fem --extra photo
+	uv sync --extra dev --extra diff --extra fem --extra photo --extra studio
 	uv run --extra fem python -m plotzker fem-setup
 
 clean:  ## Remove all generated files (STLs, renders, FreeCAD assembly, caches, build output); keeps .venv
@@ -70,3 +70,9 @@ fem-status:  ## FEM state of every printable part; flags verdicts that are stale
 
 diff:  ## Parts changed between revisions: REV_A=HEAD REV_B=WORKTREE (defaults); add ARGS=--all
 	$(UV_RUN) python -m plotzker diff $(REV_A) $(REV_B) $(ARGS)
+
+studio:  ## Build cadder studio's front end (needs Node.js; cadder/studio-app -> cadder/src/cadder/studio/static)
+	cd cadder/studio-app && npm ci && npm run build
+
+studio-run: studio  ## Build and start cadder studio on the plotter (http://127.0.0.1:8766/)
+	$(UV_RUN) python -m plotzker studio

@@ -230,7 +230,7 @@ Open:
     their limits and unregistered printed parts. Mating is always rigid (mirrored parts mate
     without being mirrored back). The fixture project has a sled sub-assembly sliding on a
     rail. plotzker unchanged (design diff).
-  - 🔄 Phase 4: migrate plotzker's assemblies (and its handles onto its parts; `fasten`).
+  - ✅ Phase 4 (2026-12-02): migrate plotzker's assemblies (and its handles onto its parts; `fasten`).
     Done: the carriage (`carriage_unit`, `carriage`: handles on `x_carriage.PART` and
     `belt_clamp.PART`, connected). The bottom wheels and their bolts now sit on the eccentric
     spacers' bore (`EccentricSpacer.bore`), 0.7 mm along the beam at `ecc_rot` = 0 (design
@@ -306,8 +306,20 @@ Open:
     counterbores (`LOOM.anchor_head_recess`, Q15), so they reach through with 0.25 mm spare; the carriage's M5×42 axle
     bolts stick out 12 mm past their nuts (the M5×35 they replaced: 5 mm);
     nothing else is short or too long.
-  - ⬜ Then 5: studio, read-only; 6: downloads and `cadder plates`; 7: the diff tab; 8: FreeCAD
-    from the model. *Done when:* phases 1–8 are done (RFC §7).
+  - ✅ Phase 5 (2026-12-02): `cadder studio` (`python -m plotzker studio`, `make studio-run`;
+    `make studio` builds the page once, with Node.js), read-only. A FastAPI server on
+    127.0.0.1:8766 and a worker subprocess that loads the project, builds assemblies with the
+    page's parameter values and meshes parts (cached in `build/studio/`); the page (Vite, Lit,
+    Web Awesome, three.js) has the assemblies and parts in a tree, the 3D view with picking
+    (again: the parent), fit, sections, edges, ghost and isolate, the selection's handles and
+    connections, the information panel (BOM, problems, a part's size, volume, mass, FEM
+    verdict, fields, source line, connections, handles) and parameter sliders; "Sources
+    changed" offers a Reload. Browses the fixture project and plotzker; the machine's gantry
+    slides with `gantry_position` (a slider step's scene takes about 0.07 s; only the parts
+    that change, such as the belts, are meshed again).
+    Seen while trying it: `belt_clamp`, `loom_anchor`, `loom_rail` and `psu_hood` are plain
+    `Part`s, not `PrintedPart`s (no print profile or build direction; drawn grey).
+  - ⬜ Then 6: downloads and `cadder plates`; 7: the diff tab; 8: FreeCAD from the model. *Done when:* phases 1–8 are done (RFC §7).
 
 ### Phase 4 — Build
 

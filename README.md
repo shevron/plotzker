@@ -412,7 +412,7 @@ pyenv interpreter instead of downloading its own. Dependencies are locked in `uv
 cd Plotter
 pyenv install --skip-existing 3.14            # any 3.14.x
 uv venv --python "$(pyenv which python)"      # creates .venv on the pyenv interpreter
-uv sync --extra dev --extra diff --extra fem --extra photo   # plotzker + cadder + pythonscad + pytest + ruff + mypy + gmsh + VTK + OpenCV
+uv sync --extra dev --extra diff --extra fem --extra photo --extra studio   # plotzker + cadder + pythonscad + pytest + ruff + mypy + gmsh + VTK + OpenCV + FastAPI
 uv run python -m plotzker fem-setup           # CalculiX for the FEM checks (conda-forge's build, ~26 MB, no conda needed)
 source .venv/bin/activate                     # or prefix commands with `uv run`
 ```
@@ -428,6 +428,7 @@ ruff lint + format check; changes nothing), `make typecheck` (mypy only), `make 
 `make stl` (all STLs), `make layout` (baseboard drilling template, dimension sheets and hole table), `make render` (all PNG renders; needs the PythonSCAD app),
 `make render-inspect` (every view of each part and assembly into `renders/inspect/`; `NAMES="x_carriage gantry_end_left"` limits it),
 `make freecad` (the FreeCAD assembly; needs FreeCAD 1.x),
+`make studio` (build cadder studio's page; needs Node.js), `make studio-run` (start the studio),
 `make clean` (delete `stl/`, `renders/`, caches and build output; keeps `.venv`).
 `make` lists them.
 
@@ -449,6 +450,7 @@ the plotter's own command; the others are cadder's.
 | `python -m plotzker fem ASSEMBLY` | Assembly check (e.g. `x_idler_tensioner`): sums the members' recorded deflections and the play between them (`cadder/docs/fem.md`, `docs/fem.md`); also runs after a `fem` of all its members |
 | `python -m plotzker fem-status` (`make fem-status`) | FEM state of every part and assembly check; flags verdicts that are stale (properties or geometry changed since the check) |
 | `python -m plotzker diff [REV_A [REV_B]]` (`make diff REV_A=HEAD~3 REV_B=HEAD`) | What changed between two git revisions (default `HEAD` → working tree): parts and assemblies added, removed, changed or moved, as text and as a self-contained HTML report with a 3D before/after viewer (`--open`, `--serve`, `--json`, `--all`, `--no-html`). Needs the `diff` extra (numpy, manifold3d). Usage and limits: [`cadder/docs/diff.md`](cadder/docs/diff.md) |
+| `python -m plotzker studio` (`make studio-run`) | cadder studio at http://127.0.0.1:8766/: the assemblies and parts in 3D, their handles and connections, BOM and part information, parameter sliders (`machine`: gantry_position, carriage_position, pen_up). Needs the `studio` extra and `make studio` once (Node.js) |
 | `python -m plotzker freecad` (`make freecad`) | The FreeCAD assembly `freecad/PenPlotter.FCStd` (needs FreeCAD 1.x; `--export-only` writes only the STLs and manifest). See [`freecad/README.md`](freecad/README.md) |
 | `python -m plotzker layout` | Baseboard drilling layout into `docs/` (`make layout`): 1:1 template `baseboard-layout.svg` and `baseboard-layout-a0.pdf` (print on A0 at 100 %), dimension sheets `baseboard-dimensions-a4.pdf` (home printer, for marking by hand) and `baseboard-holes.md` |
 | `python -m plotzker all` | `check`, `stl`, `layout`, `render` |

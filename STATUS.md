@@ -218,7 +218,7 @@ Open:
   positions); check that the USB cable can reach it. The spare SKR Mini E3 V3.0 has a nearly
   identical layout (user): compare the two, and if practical let the mount take either.
 
-- ⬜ **T3.38 Assemblies by connected handles, and cadder studio** (D45; plan:
+- ✅ **T3.38 Assemblies by connected handles, and cadder studio** (D45; plan:
   [`cadder/docs/rfc/studio.md`](cadder/docs/rfc/studio.md)). cadder work: an object model of
   parts, assemblies and handles (hardware is parts too; PythonSCAD solids are the geometry
   underneath), a named assembly tree whose parts are placed by mating handles, the outputs

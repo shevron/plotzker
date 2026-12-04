@@ -6,12 +6,13 @@
 PYTHON_VERSION := $(shell cat .python-version)
 UV_RUN := uv run --extra dev --extra diff --extra fem --extra photo --extra studio
 # The cadder checkout; its own Makefile builds studio, links the CPSK addon and tests cadder
-CADDER_DIR ?= cadder
+CADDER_DIR ?= ../cadder
 
 help:  ## List the available commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
 
-develop:  ## Set up the development environment (.venv on pyenv's Python, all dependencies)
+develop:  ## Set up the development environment (.venv on pyenv's Python, all dependencies; cadder from ../cadder)
+	@test -d $(CADDER_DIR) || { echo "cadder is not checked out at $(CADDER_DIR): git clone git@github.com:shevron/cadder.git $(CADDER_DIR)" >&2; exit 1; }
 	pyenv install --skip-existing $(PYTHON_VERSION)
 	test -d .venv || uv venv --python "$$(pyenv which python)"
 	uv sync --extra dev --extra diff --extra fem --extra photo --extra studio

@@ -6,12 +6,6 @@ resolution-markers = [
     "python_full_version < '3.15'",
 ]
 
-[manifest]
-members = [
-    "cadder",
-    "plotzker",
-]
-
 [[package]]
 name = "annotated-doc"
 version = "0.0.7"
@@ -119,7 +113,7 @@ wheels = [
 [[package]]
 name = "cadder"
 version = "0.1.0"
-source = { editable = "cadder" }
+source = { editable = "../cadder" }
 dependencies = [
     { name = "numpy" },
     { name = "planegcs" },
@@ -131,12 +125,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-dev = [
-    { name = "httpx2" },
-    { name = "mypy" },
-    { name = "pytest" },
-    { name = "ruff" },
-]
 diff = [
     { name = "manifold3d" },
 ]
@@ -1213,11 +1201,11 @@ studio = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cadder", editable = "cadder" },
-    { name = "cadder", extras = ["diff"], marker = "extra == 'diff'", editable = "cadder" },
-    { name = "cadder", extras = ["fem"], marker = "extra == 'fem'", editable = "cadder" },
-    { name = "cadder", extras = ["photo"], marker = "extra == 'photo'", editable = "cadder" },
-    { name = "cadder", extras = ["studio"], marker = "extra == 'studio'", editable = "cadder" },
+    { name = "cadder", editable = "../cadder" },
+    { name = "cadder", extras = ["diff"], marker = "extra == 'diff'", editable = "../cadder" },
+    { name = "cadder", extras = ["fem"], marker = "extra == 'fem'", editable = "../cadder" },
+    { name = "cadder", extras = ["photo"], marker = "extra == 'photo'", editable = "../cadder" },
+    { name = "cadder", extras = ["studio"], marker = "extra == 'studio'", editable = "../cadder" },
     { name = "httpx2", marker = "extra == 'dev'", specifier = ">=2.17" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "pyserial", specifier = ">=3.5" },

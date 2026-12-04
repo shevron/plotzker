@@ -5,5 +5,13 @@
       "Bash(uv run cadder photo:*)",
       "Edit(/photos/**)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "cadder": {
+      "source": { "source": "github", "repo": "shevron/cadder" }
+    }
+  },
+  "enabledPlugins": {
+    "cadder@cadder": true
   }
 }

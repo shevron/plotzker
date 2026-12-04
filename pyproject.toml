@@ -19,7 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 diff = ["cadder[diff]"]
-fem = ["cadder[fem]"]  # FEM checks: gmsh, VTK and the CalculiX installer (cadder/docs/fem.md)
+fem = ["cadder[fem]"]  # FEM checks: gmsh, VTK and the CalculiX installer (cadder's docs/fem.md)
 photo = ["cadder[photo]"]  # measuring parts from photos (docs/photo-measurement.md)
 studio = ["cadder[studio]"]  # cadder studio, the project browser (`plotzker studio`)
 dev = [
@@ -36,22 +36,18 @@ plotzker = "plotzker.cli:main"
 [tool.cadder]
 project = "plotzker.project:PROJECT"  # the cadder CLI finds the project here
 
-[tool.uv.workspace]
-members = ["cadder"]  # the generic framework, developed here until it moves to its own repo
-
 [tool.uv.sources]
-cadder = { workspace = true }
+cadder = { path = "../cadder", editable = true }  # cadder's checkout beside this one (README §6)
 
 [tool.uv]
 python-preference = "only-system"  # use the pyenv interpreter (.python-version), no uv-managed download
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "cadder/tests"]
-# the FreeCAD addon's package (tested without FreeCAD) and the firmware scripts
-pythonpath = ["cadder/freecad-addon/CPSK", "firmware"]
+testpaths = ["tests"]
+# the firmware scripts
+pythonpath = ["firmware"]
 addopts = "-ra"
 
-# Ruff: these settings cover src/ and tests/; cadder/ has its own (cadder/pyproject.toml).
 [tool.ruff]
 line-length = 119
 target-version = "py314"
@@ -65,21 +61,16 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["plotzker"]
-known-third-party = ["cadder", "pythonscad", "vtk"]  # cadder: a separate package (workspace member)
+known-third-party = ["cadder", "pythonscad", "vtk"]
 
-# Mypy checks both packages in one run.
+# Mypy checks plotzker; cadder is typed (py.typed) and checked in its own repository.
 [tool.mypy]
 python_version = "3.14"
-mypy_path = ["src", "cadder/src", "cadder/stubs", "cadder/freecad-addon/CPSK"]
-packages = ["plotzker", "cadder", "cpsk_core", "cpsk_freecad"]
+mypy_path = ["src", "../cadder/stubs"]  # cadder's pythonscad stub
+packages = ["plotzker"]
 strict = true
 cache_dir = ".mypy_cache"
 
 [[tool.mypy.overrides]]
-module = ["cadder.fem.viz_render", "cadder.freecad.build"]  # untyped scripts run in a subprocess (VTK, FreeCAD)
-ignore_errors = true
-ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["manifold3d", "FreeCAD", "Part", "Sketcher", "pillow_heif", "rectpack", "reportlab.*", "svglib.*"]  # no type stubs (FreeCAD's: the CPSK addon)
+module = ["manifold3d", "pillow_heif", "rectpack", "reportlab.*", "svglib.*"]  # no type stubs
 ignore_missing_imports = true

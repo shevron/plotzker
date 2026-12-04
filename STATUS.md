@@ -5,7 +5,7 @@ detailed decisions, inventory, key numbers, as-built design notes and ideas. Goa
 requirements, the high-level design and the coding standards are in
 [`README.md`](README.md); references like "README §3.2" point there.
 
-> **Status** (2026-12-02): the **X axis is built and works** on the bench (Creality V4.2.2,
+> **Status** (2026-12-04; cadder now lives in its own repository, D47): the **X axis is built and works** on the bench (Creality V4.2.2,
 > D41): all printed X parts are tested, it homes and travels (T2.7). The pen servo runs from the
 > board's 5 V (T2.4). The rest of the mechanical
 > CAD for v1 is designed; open are the X cable (T3.8), the PSU hood (now with a flanged XT60E-F, ready to reprint) and brackets (T3.31) and a
@@ -222,6 +222,13 @@ Open:
   positions); check that the USB cable can reach it. The spare SKR Mini E3 V3.0 has a nearly
   identical layout (user): compare the two, and if practical let the mount take either.
 
+- ✅ **T3.40 cadder in its own repository** (2026-12-04, D47): [shevron/cadder](https://github.com/shevron/cadder),
+  checked out at `../cadder` and installed editable. Moved there: the generic coding standards,
+  contribution process and decisions, the `fem-analyst` sub-agent (now `cadder:fem-analyst`, a
+  Claude Code plugin with a `cadder-project` skill), generic helpers (loads, drilling template,
+  endstop board, C14/XT60, hardware gallery, geometry and handle helpers) and the generic tests
+  (cadder's pytest plugin). New: `cadder init`. Parts unchanged (`make diff REV_A=pre-cadder-repo`).
+  cadder's follow-ups are its own (GitHub issues).
 - ✅ **T3.38 Assemblies by connected handles, and cadder studio** (D45; plan:
   [cadder's `docs/rfc/studio.md`](../cadder/docs/rfc/studio.md)). cadder work: an object model of
   parts, assemblies and handles (hardware is parts too; PythonSCAD solids are the geometry
@@ -459,6 +466,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D44 | **FEM tools without FreeCAD:** gmsh and VTK are Python packages (cadder's `fem` extra); CalculiX is conda-forge's build, installed by `cadder fem-setup` with py-rattler (no conda). A `ccx` of one's own (`CADDER_CCX`, `PATH`) takes precedence; FreeCAD's bundled tools are the last resort. Rejected: pygccx and PyCCX (wrappers that need a `ccx` anyway and duplicate cadder's deck writer; pygccx is GPL), a numpy/scipy solver (correct, but no pip solver on arm64 beats CalculiX), Homebrew's tap (builds from source with gcc) | ✅ | cadder's `docs/fem.md`; → cadder C5 |
 | D45 | **Assemblies by connected handles, and cadder studio:** cadder's model becomes parts, assemblies and handles (a part composes its geometry and carries its handles as data; hardware is `Part` subclasses; no booleans between parts); assemblies become a named tree; parts and hardware are placed by mating handles (z = the contact face's outward normal, mated faces opposite, overridable per connection), solved as a tree of joints with redundant connections as alignment checks; assembly parameters (joint values, build options) are changeable in a local web GUI, `cadder studio` (FastAPI on uvicorn; Lit, Web Awesome and three.js built with Vite, built files not committed), which also holds the design diff and downloads print-oriented STLs and packed print plates | ✅ | cadder's `docs/rfc/studio.md`; → cadder C4 |
 | D46 | **Belt clamp, loom parts and PSU hood are `PrintedPart`s, not structural** (PETG): the belt clamp's screws and the nuts in the bracket or carriage take the belt pull, the cap is only squeezed; the clamp prints on a new `fine` profile (0.4 mm nozzle, 0.12 mm layers, 4 perimeters, 100 % infill) for its tooth ridges, the others on `default` | ✅ | `docs/fem.md` |
+| D47 | **cadder in its own repository** ([shevron/cadder](https://github.com/shevron/cadder), public; amends D36): checked out beside this one (`../cadder`) and installed editable (`[tool.uv.sources]` path); its history kept (filter-repo). cadder owns the generic coding standards, contribution process, decision log (C1–C8) and the Claude Code plugin (`cadder:fem-analyst`, `cadder-project` skill); plotzker's docs reference them and add the plotter's rules. Generic helpers and tests moved into cadder (its pytest plugin runs the generic project tests); `cadder init` starts a new project without plotzker. Revert point: git tag `pre-cadder-repo` | ✅ | README §5, §6 |
 
 ---
 

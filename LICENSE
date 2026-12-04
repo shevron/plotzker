@@ -24,8 +24,6 @@ License: https://creativecommons.org/licenses/by-sa/4.0/
 LGPL 3.0 or later (SPDX: LGPL-3.0-or-later), text in LICENSES/LGPL-3.0-or-later.txt
 -----------------------------------------------------------------------------------
 
-  cadder/                     the CAD framework, including its hardware models, 2D sketches,
-                              documentation, the CPSK format and the FreeCAD addon
   tests/, firmware/           tests and firmware configuration tools
   preview.py, Makefile        and build and tool configuration
   everything else             any file not listed under CC BY-SA 4.0 above
@@ -46,3 +44,6 @@ No third-party source code is included in this repository. Dependencies are inst
 separately and keep their own licenses. In particular, PythonSCAD is licensed under
 GPL-2.0-or-later: if you distribute this project bundled with PythonSCAD as one work, the
 terms of the GPL (version 3) apply to that distribution. See README.md section 8.
+
+cadder, the CAD framework the designs are built on, is a separate repository
+(https://github.com/shevron/cadder) with its own license (LGPL-3.0-or-later).

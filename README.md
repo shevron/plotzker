@@ -471,6 +471,12 @@ After an intentional geometry change: review the new STLs/renders.
 next to the Python module that uses it. How to draw and use them: cadder's
 `CODING_STANDARDS.md` §6.
 
+**Claude Code:** the `cadder:fem-analyst` sub-agent and the `cadder-project` skill come from
+cadder's plugin, enabled in `.claude/settings.json` (install once:
+`claude plugin install cadder@cadder --scope project`). To use your `../cadder` checkout's plugin
+instead of GitHub's (edits load at the next session), add a `directory` marketplace with its
+absolute path to `.claude/settings.local.json` (git-ignored; cadder's README shows it).
+
 **Interactive preview:** open `preview.py` (repo root) in the PythonSCAD app, set the
 part or assembly name at the top, and render (F6). It builds the geometry with the repository's
 `.venv` Python (`python -m plotzker csg NAME`) and shows the result, so run `uv sync` first.

@@ -19,6 +19,5 @@ vendor/
 # Photos of parts for measurement (docs/photo-measurement.md); results go to hardware docs
 photos/
 
-# cadder studio: the front end's packages and its build (make studio), RFC G12
-cadder/studio-app/node_modules/
-cadder/src/cadder/studio/static/
+# Personal Claude Code settings (e.g. cadder's plugin from the local checkout, README §6)
+.claude/settings.local.json

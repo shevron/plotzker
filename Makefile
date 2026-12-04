@@ -1,12 +1,12 @@
 # Common development commands. Setup details: README §6.
 
 .DEFAULT_GOAL := help
-.PHONY: help develop clean check typecheck format lint test test-cpsk-core freecad-addon stl layout render render-inspect plates freecad fem fem-status diff studio studio-run
+.PHONY: help develop clean check typecheck format lint test stl layout render render-inspect plates freecad fem fem-status diff studio studio-run
 
 PYTHON_VERSION := $(shell cat .python-version)
 UV_RUN := uv run --extra dev --extra diff --extra fem --extra photo --extra studio
-FREECAD_PYTHON ?= $(or $(CADDER_FREECAD_BIN_DIR),/Applications/FreeCAD.app/Contents/Resources/bin)/python
-FREECAD_MOD ?= $(HOME)/Library/Application Support/FreeCAD/v1-1/Mod
+# The cadder checkout; its own Makefile builds studio, links the CPSK addon and tests cadder
+CADDER_DIR ?= cadder
 
 help:  ## List the available commands
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  make %-9s %s\n", $$1, $$2}'
@@ -37,16 +37,6 @@ lint:  ## Run ruff linting and apply its automatic fixes
 test:  ## Run the unit tests (pytest)
 	$(UV_RUN) python -m pytest
 
-test-cpsk-core:  ## Run cpsk_core's tests on FreeCAD's Python 3.11 (FREECAD_PYTHON=...), the oldest it supports
-	PYTHONPATH=cadder/src uv run --no-project --python "$(FREECAD_PYTHON)" --with pytest \
-		python -m pytest cadder/tests/test_cpsk_core.py --noconftest -p no:cacheprovider
-
-freecad-addon:  ## Link the CPSK FreeCAD addon into FreeCAD's Mod folder (FREECAD_MOD=...); restart FreeCAD after
-	mkdir -p "$(FREECAD_MOD)"
-	@if [ -e "$(FREECAD_MOD)/CPSK" ] && [ ! -L "$(FREECAD_MOD)/CPSK" ]; then \
-		echo "$(FREECAD_MOD)/CPSK exists and is not a link; remove it first" >&2; exit 1; fi
-	ln -sfn "$(CURDIR)/cadder/freecad-addon/CPSK" "$(FREECAD_MOD)/CPSK"
-
 stl:  ## Generate the STLs of all printable parts into stl/
 	$(UV_RUN) python -m plotzker stl
 
@@ -75,8 +65,8 @@ fem-status:  ## FEM state of every printable part; flags verdicts that are stale
 diff:  ## Parts changed between revisions: REV_A=HEAD REV_B=WORKTREE (defaults); add ARGS=--all
 	$(UV_RUN) python -m plotzker diff $(REV_A) $(REV_B) $(ARGS)
 
-studio:  ## Build cadder studio's front end and the diff report's page (needs Node.js; cadder/studio-app -> cadder/src/cadder/studio/static)
-	cd cadder/studio-app && npm ci && npm run build
+studio:  ## Build cadder studio's front end and the diff report's page in the cadder checkout (needs Node.js)
+	$(MAKE) -C $(CADDER_DIR) studio
 
 studio-run: studio  ## Build and start cadder studio on the plotter (http://127.0.0.1:8766/)
 	$(UV_RUN) python -m plotzker studio

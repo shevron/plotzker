@@ -12,11 +12,19 @@ from typing import TYPE_CHECKING
 
 from cadder.assembly import Assembly, AssemblyBuilder, Fixed, HandleRef, InstanceRef
 from cadder.handles import Handle, face_handle, handle
-from cadder.hardware import CountersunkScrew, HexNut, SocketHeadScrew
+from cadder.hardware import (
+    C14_INLET_SPEC,
+    XT60_SPEC,
+    C14Inlet,
+    CountersunkScrew,
+    HexNut,
+    SocketHeadScrew,
+    Xt60Female,
+)
 from cadder.part import PurchasedPart
 from pythonscad import cube
 
-from plotzker.hardware import C14_INLET, C14_INLET_SPEC, PSU, PSU_SPEC, XT60_FEMALE, XT60_SPEC
+from plotzker.hardware import PSU, PSU_SPEC
 from plotzker.params import FRAME, PSU_MOUNT, WOOD_SCREW
 from plotzker.parts import psu_bracket, psu_hood
 
@@ -53,7 +61,7 @@ def _define_psu_mount(asm: AssemblyBuilder) -> None:
     hood.connect("label_hole", supply.handle("label_holes", 0))
     switch_holes = supply.handles("switch_holes")[: len(PSU_SPEC.switch_hole_z)]
     asm.check_group(hood.handles("switch_holes"), switch_holes)
-    inlet = asm.add(C14_INLET, name="inlet")
+    inlet = asm.add(C14Inlet(), name="inlet")
     inlet.connect(inlet.handle("holes", 0), hood.handle("inlet_holes", 0))
     inlet.connect(inlet.handle("holes", 1), hood.handle("inlet_holes", 1), check=True)
     nuts = []
@@ -64,7 +72,7 @@ def _define_psu_mount(asm: AssemblyBuilder) -> None:
     for k, seat in enumerate(inlet.handles("screw_seats")):
         screw = SocketHeadScrew(C14_INLET_SPEC.hole_screw_size, 10)
         asm.fasten(screw, seat, thread=nuts, name=f"inlet_screw_{k}")
-    xt60 = asm.add(XT60_FEMALE, name="xt60")
+    xt60 = asm.add(Xt60Female(), name="xt60")
     xt60.connect(xt60.handle("holes", 0), hood.handle("xt60_holes", 0))
     xt60.connect(xt60.handle("holes", 1), hood.handle("xt60_holes", 1), check=True)
     xt60_nuts = []

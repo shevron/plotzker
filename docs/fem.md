@@ -1,10 +1,10 @@
 # FEM checks of the plotter's printed parts
 
 The method (writing a spec, running a check, reading a result, assembly checks, limits) is
-cadder's: [`cadder/docs/fem.md`](../cadder/docs/fem.md). This page holds what is the plotter's:
+cadder's: [`cadder/docs/fem.md`](../../cadder/docs/fem.md). This page holds what is the plotter's:
 which parts need a check, where its data lives, and its own modeling choices. Current verdicts: `make fem-status`; open ones are
 listed in `STATUS.md`. The
-checks are done by the `fem-analyst` sub-agent (`.claude/agents/fem-analyst.md`).
+checks are done by the `cadder:fem-analyst` sub-agent (cadder's Claude Code plugin), which reads this file as the project's FEM notes (`PROJECT.notes`).
 
 Commands: `python -m plotzker fem NAME... [--viz]` (`make fem NAMES="..."`), `python -m
 plotzker fem-status` (`make fem-status`), `python -m plotzker part NAME [--json]`,

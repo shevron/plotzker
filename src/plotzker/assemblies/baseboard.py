@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from cadder.assembly import Assembly, AssemblyBuilder, Fixed, Slider
 from cadder.component import HandleSet
 from cadder.geometry import FN_HOLE
-from cadder.handles import Handle, face_handle
+from cadder.handles import Handle, face_handle, face_handles
 from cadder.hardware import (
     SK10_SPEC,
     CountersunkScrew,
@@ -33,7 +33,7 @@ from pythonscad import cube, cylinder
 
 from plotzker.assemblies.psu_mount import PSU_MOUNT_UNIT, fasten_to_board, pilot_handles
 from plotzker.hardware import Y_SHAFT
-from plotzker.layout import SIDE_UNDER, Hole, board_holes
+from plotzker.layout import drilled_board
 from plotzker.params import BASEBOARD, FRAME, LOOM, PSU_MOUNT, Y_AXIS
 from plotzker.parts import loom_rail
 
@@ -46,43 +46,28 @@ UP, DOWN = (0, 0, 1), (0, 0, -1)
 POST_HOLE_DIA = 5.4
 
 
-def _drill(hole: Hole) -> Solid:
-    """The material a hole removes from the baseboard."""
-    board_thickness = FRAME.board_size[2]
-    if hole.side == SIDE_UNDER:
-        assert hole.depth is not None
-        return cylinder(d=hole.dia, h=hole.depth + 1, fn=FN_HOLE).translate([hole.x, hole.y, -board_thickness - 1])
-    cutter = cylinder(d=hole.dia, h=board_thickness + 2, fn=FN_HOLE).translate([hole.x, hole.y, -board_thickness - 1])
-    if hole.countersink_dia:
-        depth = (hole.countersink_dia - hole.dia) / 2
-        cutter = cutter | cylinder(d1=hole.dia, d2=hole.countersink_dia, h=depth, fn=FN_HOLE).translate(
-            [hole.x, hole.y, -depth]
-        )
-    return cutter
-
-
 def baseboard() -> Solid:
     """The plywood with every hole of the drilling layout, and the right edge's underside eased
     45° for the PSU brackets' corner fillet (T3.31)."""
     board_x, board_y, board_thickness = FRAME.board_size
     board = cube([board_x, board_y, board_thickness]).translate([0, 0, -board_thickness])
-    for hole in board_holes():
-        board = board - _drill(hole)
+    drilled = drilled_board()
+    for hole in drilled.holes:
+        board = board - drilled.cutter(hole)
     chamfer = PSU_MOUNT.corner_radius * math.sqrt(2)
     ease = cube([chamfer, board_y + 2, chamfer]).translate([-chamfer / 2, -1, -chamfer / 2]).rotate([0, 45, 0])
     board = board - ease.translate([board_x, 0, -board_thickness])
     return board.color("BurlyWood", 0.5)
 
 
-def _on_top(points: list[tuple[float, float]], kind: str, size: float | None = None) -> tuple[Handle, ...]:
-    """Handles on the board's top face at ``points``."""
-    return tuple(Handle(face_handle([x, y, 0], UP), kind, size, symmetric=True) for x, y in points)
+def _on_top(points: list[tuple[float, float]]) -> list[tuple[float, float, float]]:
+    """``points`` on the board's top face."""
+    return [(x, y, 0) for x, y in points]
 
 
-def _under(points: list[tuple[float, float]], kind: str, size: float | None = None) -> tuple[Handle, ...]:
-    """Handles on the board's underside at ``points``."""
-    under = -FRAME.board_size[2]
-    return tuple(Handle(face_handle([x, y, under], DOWN), kind, size, symmetric=True) for x, y in points)
+def _below(points: list[tuple[float, float]]) -> list[tuple[float, float, float]]:
+    """``points`` on the board's underside."""
+    return [(x, y, -FRAME.board_size[2]) for x, y in points]
 
 
 def _board_handles() -> dict[str, HandleSet]:
@@ -92,16 +77,16 @@ def _board_handles() -> dict[str, HandleSet]:
     posts = list(BASEBOARD.post_xy)
     under = -FRAME.board_size[2]
     return {
-        "sk10_holes": _on_top(sk10_holes, "hole", 5),
-        "sk10_nuts": _under(sk10_holes, "hole", 5),
+        "sk10_holes": face_handles(_on_top(sk10_holes), UP, "hole", 5),
+        "sk10_nuts": face_handles(_below(sk10_holes), DOWN, "hole", 5),
         # the runners' top faces at their front ends, centered under their screws
         "runner_seats": tuple(
             Handle(face_handle([BASEBOARD.runner_x[0], y, under], DOWN), "vslot_face") for y in BASEBOARD.runner_y
         ),
-        "runner_screws": _on_top(runner_holes, "countersink", 5),
-        "runner_tnuts": _under(runner_holes, "hole", 5),
-        "spring_seats": _on_top(posts, "spring", BASEBOARD.spring_id),
-        "post_heads": _under(posts, "hole", 5),
+        "runner_screws": face_handles(_on_top(runner_holes), UP, "countersink", 5),
+        "runner_tnuts": face_handles(_below(runner_holes), DOWN, "hole", 5),
+        "spring_seats": face_handles(_on_top(posts), UP, "spring", BASEBOARD.spring_id),
+        "post_heads": face_handles(_below(posts), DOWN, "hole", 5),
         # the PSU brackets' wood screws, up into blind pilot holes
         "psu_pilots": pilot_handles(under),
         "loom_hole": Handle(face_handle([LOOM.hole_x, LOOM.hole_y, under], DOWN), "loom"),

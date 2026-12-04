@@ -96,7 +96,7 @@ Done:
 - ✅ **T3.24** CAD split into `cadder` and `plotzker` (D36; revert point `pre-cadder-split`).
 - ✅ **T3.25** Nut pocket tolerances retuned on prints; prototype parts removed.
 - ✅ **T3.26** One `idler_slider` for all three idlers. Print-tested.
-- ✅ **T3.27** CPSK sketch format: draft spec and reader (`cadder/docs/cpsk/`). Follow-ups: a
+- ✅ **T3.27** CPSK sketch format: draft spec and reader (cadder's `docs/cpsk/`). Follow-ups: a
   command-line tool and the spec's open issues (Appendix A). Using `.cpsk` files as plotter CAD
   sources is not decided (it would change D23/D24 and README §7.1).
 - ✅ **T3.28** CPSK FreeCAD addon. Follow-ups: Addon Manager release, ellipses and B-splines.
@@ -223,7 +223,7 @@ Open:
   identical layout (user): compare the two, and if practical let the mount take either.
 
 - ✅ **T3.38 Assemblies by connected handles, and cadder studio** (D45; plan:
-  [`cadder/docs/rfc/studio.md`](cadder/docs/rfc/studio.md)). cadder work: an object model of
+  [cadder's `docs/rfc/studio.md`](../cadder/docs/rfc/studio.md)). cadder work: an object model of
   parts, assemblies and handles (hardware is parts too; PythonSCAD solids are the geometry
   underneath), a named assembly tree whose parts are placed by mating handles, the outputs
   derived from it (PythonSCAD solids, FreeCAD, BOM, checks), and a local web GUI
@@ -308,7 +308,7 @@ Open:
     NEMA17 M3×10 reaching 5.0 mm into holes modeled 4.5 deep (assumed); measured 5 mm, so
     they fit (Q14). The remaining screws now have their nuts and threads modeled and are
     checked too: the printed parts' nut traps are `nut_trap` handles (on the wall the nut bears
-    on), and the units press `HexNut`s into them (`assemblies/nuts.py`); the carriage's axle
+    on), and the units press `HexNut`s into them (`AssemblyBuilder.press_nuts`); the carriage's axle
     bolts (nuts on the wheels' backs), belt clamp screws (the cap has `screw_seats`), trigger
     screw and the tool plate's nuts; the brackets' belt clamp, trigger and loom anchor screws;
     the beam bolts into the beam's tapped end bores (`VSlot` `start_bores`/`end_bores`; the
@@ -435,12 +435,12 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D20 | SVG/PDF toolchain deferred; prove the machine with hand-written/scripted G-code first | ✅ | README §3.9 |
 | D21 | X-carriage preload: 2 eccentric spacers on the bottom wheel pair (no slot fallback) | ✅ | README §3.4 |
 | D22 | CAD migrated from OpenSCAD to PythonSCAD (ported 1:1) | ✅ | README §6 |
-| D23 | 2D sketches as SVG files next to the module that extrudes them, loaded with `load_sketch()`; so far only the V-slot profiles. PythonSCAD stays the only 3D source; printed parts stay parametric in Python | 🔬 | `CODING_STANDARDS.md` §6 |
-| D24 | Parametric sketches: no open interchange format carries constraints, and a Python constraint module was tried and rejected. Draw and constrain in a CAD tool and export SVG (D23) | ✅ | `cadder/docs/sketch-formats.md` |
+| D23 | 2D sketches as SVG files next to the module that extrudes them, loaded with `load_sketch()`; so far only the V-slot profiles. PythonSCAD stays the only 3D source; printed parts stay parametric in Python | 🔬 | `CODING_STANDARDS.md` §6; → cadder C2 |
+| D24 | Parametric sketches: no open interchange format carries constraints, and a Python constraint module was tried and rejected. Draw and constrain in a CAD tool and export SVG (D23) | ✅ | cadder's `docs/sketch-formats.md`; → cadder C3 |
 | D25 | Y drive: motor behind the rear SK10, shaft outboard, belt 30 mm outboard of the shaft; idler and Y endstop at the **front** on both sides; printed mounts screwed to the baseboard with 4 × 25 countersunk wood screws through 9 mm bosses | ✅ | §6 |
 | D26 | The Y motor and idler mounts have a **corner pocket for their SK10**, so the belt line follows the SK10 (outer face and outboard edge), not the drilling. Mounts are fitted last and screwed down with no pre-drilled positions | ✅ | README §3.2 |
 | D27 | Belt clamps: flat undersides on the gantry brackets and the carriage's rear block; one cap design for all six, with the groove and tooth ridges in the cap; M3×14 | ✅ | §6 |
-| D28 | **Handles and `align()`:** parts expose named handles and assemblies place hardware on them instead of repeating coordinates | 🔬 in use | `CODING_STANDARDS.md` §5 |
+| D28 | **Handles and `align()`:** parts expose named handles and assemblies place hardware on them instead of repeating coordinates | 🔬 in use | `CODING_STANDARDS.md` §5; → cadder C4 |
 | D29 | **No heat-set inserts: pressed-in hex nuts everywhere**, in slots or hex shafts with a wall behind them that takes the load (`TOL.nut_wall`). **Avoid self-tapping into printed plastic**; exception: the servo's own screws in the pen holder | ✅ | README §7.1 |
 | D30 | Baseboard **700 × 900 × 18 mm**; bed on 4 M5 posts adjusted from above; controller bare (no case) under the board between the runners; PSU off the board (see D38) and mains off the plywood; runners from extrusions on hand | 🟡 | README §3.8 |
 | D31 | Baseboard layout: three 2040 runners on edge along X (y 150 / 450 / 750) on M5 countersunk screws into drop-in T-nuts; bed posts = M5×45 stud from below + spring + nut on the panel; steel stops 24 mm short of the panel edge; SK10s on through-bolts, the right rail's holes oversized (Ø7) for alignment; the layout is generated, not drawn | 🟡 | `python -m plotzker layout` |
@@ -448,16 +448,16 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D33 | X cable: ribbon festoon in the beam's two rear T-slots, mock-up first | 🔬 | T3.8 |
 | D34 | **X belt attached at the bottom of the carriage** (motor/idler axis z 70.7; the X− endstop board lies flat on its foot at the left end). Revert point: git tag `pre-x-belt-bottom` | ✅ | §6 |
 | D35 | The left bracket's base extends outboard under the X idler (shelf, now carrying the D42 tower) instead of leaving it overhanging | ✅ | `BRACKET.shelf_x` |
-| D36 | **CAD split into `cadder` (generic framework) and `plotzker` (the plotter)**; one repo for now, cadder moves out later. cadder never imports a project; firmware stays in plotzker. Candidates to move with cadder: `CODING_STANDARDS.md`, the generic half of README §7, the `fem-analyst` agent, generic Makefile targets | ✅ | README §5, `cadder/README.md` |
+| D36 | **CAD split into `cadder` (generic framework) and `plotzker` (the plotter)**; one repo for now, cadder moves out later. cadder never imports a project; firmware stays in plotzker. Candidates to move with cadder: `CODING_STANDARDS.md`, the generic half of README §7, the `fem-analyst` agent, generic Makefile targets | ✅ | README §5, `cadder/README.md`; → cadder C1 |
 | D37 | **v1 pen holder:** pen slide in two printed sleeves on one Ø6 rod (LM6UU later), key rib against rotation, FT90M servo with a pin in a slot (the slot's clearance is the float), 90° V-block with an M5 thumbscrew. Rejected: flexure/four-bar, plastic dovetail. Alternate if the sleeves stick: 625-bearing rollers | ✅ | §6 |
 | D38 | **PSU mount:** PSU on edge beside the board's right edge on two printed L brackets, fan face out, label wall up, terminal end to the front, clear of the table; printed hood with the fused, switched C14 inlet and the flanged female XT60E-F, screwed on (male on the controller lead); no internal partition (mains separation rests on insulation); opens only with a tool. XT60 position to recheck in T3.32 | 🟡 | README §3.6 |
-| D39 | **Measure with the caliper, not from photos** (photos only for flat hole patterns) | ✅ | README §7.7 |
-| D40 | **Licensing:** CC BY-SA 4.0 for the plotter's designs and documentation, LGPL-3.0-or-later for software (all of `cadder/` included); no source headers | ✅ | README §8 |
+| D39 | **Measure with the caliper, not from photos** (photos only for flat hole patterns) | ✅ | README §7.7; → cadder C7 |
+| D40 | **Licensing:** CC BY-SA 4.0 for the plotter's designs and documentation, LGPL-3.0-or-later for software (all of `cadder/` included); no source headers | ✅ | README §8; → cadder C8 |
 | D41 | **Controller: Creality V4.2.2 instead of the ZRIB v5.8**, which failed on the bench. Given up: spare drivers and endstop inputs (pen changer), swappable drivers. Last ZRIB state: git tag `pre-creality-board` | ✅ | `docs/controller.md` |
 | D42 | **Floating belt idlers:** the idler's slider hangs on its tension screw, which runs along the belt line at the axle's height (no couple, no rail, no play); one slider for all three idlers, printed top down. Replaced the dovetail tensioners, which tilted under belt load | ✅ | `parts/floating_idler.py` |
 | D43 | **Superseded hardware code is kept under `plotzker.legacy`**, outside the current machine: it may import the active code, never the reverse (a test checks it). Kept for possible reuse or a later choice of board at build time | ✅ | `src/plotzker/legacy/` |
-| D44 | **FEM tools without FreeCAD:** gmsh and VTK are Python packages (cadder's `fem` extra); CalculiX is conda-forge's build, installed by `cadder fem-setup` with py-rattler (no conda). A `ccx` of one's own (`CADDER_CCX`, `PATH`) takes precedence; FreeCAD's bundled tools are the last resort. Rejected: pygccx and PyCCX (wrappers that need a `ccx` anyway and duplicate cadder's deck writer; pygccx is GPL), a numpy/scipy solver (correct, but no pip solver on arm64 beats CalculiX), Homebrew's tap (builds from source with gcc) | ✅ | `cadder/docs/fem.md` |
-| D45 | **Assemblies by connected handles, and cadder studio:** cadder's model becomes parts, assemblies and handles (a part composes its geometry and carries its handles as data; hardware is `Part` subclasses; no booleans between parts); assemblies become a named tree; parts and hardware are placed by mating handles (z = the contact face's outward normal, mated faces opposite, overridable per connection), solved as a tree of joints with redundant connections as alignment checks; assembly parameters (joint values, build options) are changeable in a local web GUI, `cadder studio` (FastAPI on uvicorn; Lit, Web Awesome and three.js built with Vite, built files not committed), which also holds the design diff and downloads print-oriented STLs and packed print plates | ✅ | `cadder/docs/rfc/studio.md` |
+| D44 | **FEM tools without FreeCAD:** gmsh and VTK are Python packages (cadder's `fem` extra); CalculiX is conda-forge's build, installed by `cadder fem-setup` with py-rattler (no conda). A `ccx` of one's own (`CADDER_CCX`, `PATH`) takes precedence; FreeCAD's bundled tools are the last resort. Rejected: pygccx and PyCCX (wrappers that need a `ccx` anyway and duplicate cadder's deck writer; pygccx is GPL), a numpy/scipy solver (correct, but no pip solver on arm64 beats CalculiX), Homebrew's tap (builds from source with gcc) | ✅ | cadder's `docs/fem.md`; → cadder C5 |
+| D45 | **Assemblies by connected handles, and cadder studio:** cadder's model becomes parts, assemblies and handles (a part composes its geometry and carries its handles as data; hardware is `Part` subclasses; no booleans between parts); assemblies become a named tree; parts and hardware are placed by mating handles (z = the contact face's outward normal, mated faces opposite, overridable per connection), solved as a tree of joints with redundant connections as alignment checks; assembly parameters (joint values, build options) are changeable in a local web GUI, `cadder studio` (FastAPI on uvicorn; Lit, Web Awesome and three.js built with Vite, built files not committed), which also holds the design diff and downloads print-oriented STLs and packed print plates | ✅ | cadder's `docs/rfc/studio.md`; → cadder C4 |
 | D46 | **Belt clamp, loom parts and PSU hood are `PrintedPart`s, not structural** (PETG): the belt clamp's screws and the nuts in the bracket or carriage take the belt pull, the cap is only squeezed; the clamp prints on a new `fine` profile (0.4 mm nozzle, 0.12 mm layers, 4 perimeters, 100 % infill) for its tooth ridges, the others on `default` | ✅ | `docs/fem.md` |
 
 ---

@@ -1,15 +1,16 @@
-"""Assemblies build, and their parts actually meet: nothing floats in mid-air."""
+"""The assemblies' parts actually meet: nothing floats in mid-air, nothing collides. cadder's
+pytest plugin checks that every assembly builds."""
 
 from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
 from cadder.handles import mate, shift_handle
-from cadder.hardware import Sk10, SocketHeadScrew, VSlot
+from cadder.hardware import Sk10, SocketHeadScrew, VSlot, Xt60Female
 from cadder.testing import bounding_box, connected_groups, flatten, touching, volume
 from pythonscad import cube, union
 
-from plotzker.assemblies import ASSEMBLIES, baseboard, loom
+from plotzker.assemblies import baseboard, loom
 from plotzker.assemblies.carriage import carriage_assembly, carriage_fit_check
 from plotzker.assemblies.gantry import (
     gantry_assembly,
@@ -23,7 +24,7 @@ from plotzker.assemblies.psu_mount import PSU_MOUNT_UNIT, psu_mount_assembly, ps
 from plotzker.assemblies.skeleton import carriage_x_at, gantry_y_at, moving_parts
 from plotzker.assemblies.y_drive import gantry_y_at as y_gantry_y_at
 from plotzker.assemblies.y_drive import y_drive_assembly, y_drive_fit_check, y_endstop_keepout
-from plotzker.hardware import XT60_FEMALE, y_shaft
+from plotzker.hardware import y_shaft
 from plotzker.params import BEAM, CARRIAGE, FRAME, X_DRIVE, Y_AXIS
 from plotzker.parts import gantry_end_bracket, psu_hood, x_motor_mount
 from plotzker.parts.gantry_end_bracket import Side, gantry_end_bracket_local
@@ -33,11 +34,6 @@ from plotzker.parts.y_motor_mount import y_motor_mount_installed
 
 if TYPE_CHECKING:
     from pythonscad import Solid
-
-
-@pytest.mark.parametrize("name", ASSEMBLIES)
-def test_assembly_builds(name):
-    assert volume(union(*flatten(ASSEMBLIES[name].solids()))) > 0
 
 
 # The skeleton is left out on purpose: its bed has nothing to sit on until the bed
@@ -209,7 +205,7 @@ def test_xt60_flange_lies_on_the_wall():
     """Seated, the XT60E-F clears the hood (body through the cutout, flange on the wall's outer
     face); pushed 0.3 further in, its flange meets the wall."""
     hood = psu_hood.PART.solid()
-    plug = mate(XT60_FEMALE.solid(), XT60_FEMALE.handle("holes", 0), psu_hood.PART.handle("xt60_holes", 0))
+    plug = mate(Xt60Female().solid(), Xt60Female().handle("holes", 0), psu_hood.PART.handle("xt60_holes", 0))
     assert volume(plug & hood) < 0.05
     assert volume(plug.translate([0, 0, 0.3]) & hood) > 10
 
@@ -218,8 +214,8 @@ def test_xt60_goes_in_one_way_only():
     """Turned over (180° about its axis), the body's square corners meet the cutout's rounded
     ones."""
     hood = psu_hood.PART.solid()
-    turned = XT60_FEMALE.solid().rotate([0, 180, 0])
-    plug = mate(turned, XT60_FEMALE.handle("holes", 0), psu_hood.PART.handle("xt60_holes", 0))
+    turned = Xt60Female().solid().rotate([0, 180, 0])
+    plug = mate(turned, Xt60Female().handle("holes", 0), psu_hood.PART.handle("xt60_holes", 0))
     assert volume(plug & hood) > 0.5
 
 
@@ -429,7 +425,7 @@ def test_y_idler_slider_rides_free_over_its_whole_travel(side, shift):
     SK10."""
     from cadder.handles import frame_axes, place_in_frame
 
-    from plotzker.hardware import endstop_keepout
+    from plotzker.hardware import ENDSTOP
     from plotzker.params import Y_IDLER
     from plotzker.parts.idler_slider import y_idler_slider_installed
     from plotzker.parts.y_idler_mount import board_frame
@@ -437,7 +433,7 @@ def test_y_idler_slider_rides_free_over_its_whole_travel(side, shift):
     moved = y_idler_slider_installed(side).translate([0, shift * Y_IDLER.travel / 2, 0])
     assert not touching(moved, y_idler_mount_installed(side))
     keepout = place_in_frame(
-        endstop_keepout(),
+        ENDSTOP.keepout(),
         *frame_axes(board_frame(side)),
     )
     assert volume(moved & keepout) < 1e-3

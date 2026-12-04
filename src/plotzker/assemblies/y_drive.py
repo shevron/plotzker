@@ -7,6 +7,7 @@ frame and printed mirrored, are grounded mirrored. Everything else connects to t
 real, unmirrored hardware. Not printable.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cadder.assembly import Assembly, AssemblyBuilder, InstanceRef, Parameter, Revolute, Slider
@@ -23,15 +24,13 @@ from cadder.hardware import (
     SocketHeadScrew,
 )
 from cadder.part import PurchasedPart
-from cadder.types import Matrix
+from cadder.types import Matrix, Side
 from pythonscad import cube
 
 from plotzker.assemblies.gantry import GANTRY_UNIT, floating_idler
-from plotzker.hardware import Y_SHAFT, endstop_keepout
-from plotzker.hardware.endstop import EndstopBoard
+from plotzker.hardware import ENDSTOP, Y_SHAFT
 from plotzker.params import BRACKET, FRAME, Y_AXIS, Y_DRIVE, Y_IDLER
 from plotzker.parts import y_idler_mount, y_motor_mount
-from plotzker.types import Side
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -88,7 +87,9 @@ def _define_y_drive(asm: AssemblyBuilder, gantry_y: float) -> None:
         motor_mount = asm.ground(motor_part, at=at, name=f"motor_mount{suffix}", color="DarkOrange")
         floating_idler(asm, Y_IDLER, idler_mount, suffix)
         _y_motor(asm, motor_mount, suffix)
-        asm.add(EndstopBoard(pressed=pressed), name=f"endstop{suffix}").connect("bottom", idler_mount.handle("board"))
+        asm.add(replace(ENDSTOP, pressed=pressed), name=f"endstop{suffix}").connect(
+            "bottom", idler_mount.handle("board")
+        )
         _belt_runs(asm, side, gantry_y)
 
 
@@ -151,9 +152,9 @@ def y_endstop_board(side: Side, gantry_y: float | None = None) -> Solid:
     """The endstop board of one side in the machine frame. With ``gantry_y`` the lever is
     drawn pressed if the gantry is at its front end."""
     pressed = gantry_y is not None and gantry_y <= gantry_y_at(0) + 1e-6
-    return EndstopBoard(pressed=pressed).solid().align(_endstop_placement(side, gantry_y))
+    return replace(ENDSTOP, pressed=pressed).solid().align(_endstop_placement(side, gantry_y))
 
 
 def y_endstop_keepout(side: Side) -> Solid:
     """Space that must stay free for the Y endstop's plug, in the machine frame."""
-    return place_in_frame(endstop_keepout(), *frame_axes(_endstop_placement(side)))
+    return place_in_frame(ENDSTOP.keepout(), *frame_axes(_endstop_placement(side)))

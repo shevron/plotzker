@@ -44,14 +44,13 @@ from cadder.handles import Handle, compose, face_handle, frame_handle, handle
 from cadder.hardware import IDLER_SPEC, metric
 from cadder.part import PrintedPart
 from cadder.regions import Placement
-from cadder.types import Matrix
+from cadder.types import Matrix, Side
 
 from plotzker.loads import X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import TOL, X_IDLER
 from plotzker.parts.floating_idler import slider_fem, slider_local
 from plotzker.parts.y_idler_mount import idler_for, to_side_frame
-from plotzker.types import Side
 
 if TYPE_CHECKING:
     from pythonscad import Solid

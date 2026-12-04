@@ -27,14 +27,12 @@ from cadder.hardware import (
     VSlot,
 )
 from cadder.part import PurchasedPart
+from cadder.types import Side
 from pythonscad import cube
 
-from plotzker.assemblies.nuts import pressed_nuts
-from plotzker.hardware import Y_SHAFT, endstop_keepout
-from plotzker.hardware.endstop import ENDSTOP
+from plotzker.hardware import ENDSTOP, Y_SHAFT
 from plotzker.params import BEAM, BRACKET, CLAMP, FRAME, LOOM, X_BELT, X_DRIVE, X_IDLER, Y_AXIS, FloatingIdler
 from plotzker.parts import belt_clamp, gantry_end_bracket, idler_slider, loom_anchor, x_endstop_mount, x_motor_mount
-from plotzker.types import Side
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -42,7 +40,7 @@ if TYPE_CHECKING:
 
 def x_endstop_keepout() -> Solid:
     """Space that must stay free for the X endstop's plug, in the left bracket-local frame."""
-    return place_in_frame(endstop_keepout(), *frame_axes(x_endstop_mount.BOARD))
+    return place_in_frame(ENDSTOP.keepout(), *frame_axes(x_endstop_mount.BOARD))
 
 
 def _x_motor(asm: AssemblyBuilder, mount: InstanceRef) -> None:
@@ -121,21 +119,21 @@ def _define_end(asm: AssemblyBuilder, side: Side) -> None:
     else:
         floating_idler(asm, X_IDLER, bracket)
         asm.add(ENDSTOP, name="x_endstop").connect("bottom", mount.handle("board"))
-    clamp_nuts = pressed_nuts(asm, bracket.handles("belt_clamp_nuts"), "belt_clamp_nut")
+    clamp_nuts = asm.press_nuts(bracket.handles("belt_clamp_nuts"), "belt_clamp_nut")
     for k, mount_face in enumerate(bracket.handles("belt_clamps")):
         clamp = asm.add(belt_clamp.PART, name=f"belt_clamp_{k}", color="Gold")
         clamp.connect("mount", mount_face)
         asm.add(belt_clamp.BELT_END, name=f"belt_end_{k}", color="#111").connect("back", mount_face)
         for j, seat in enumerate(clamp.handles("screw_seats")):
             asm.fasten(SocketHeadScrew(3, CLAMP.screw_length), seat, thread=clamp_nuts, name=f"clamp_screw_{k}_{j}")
-    trigger_nut = pressed_nuts(asm, bracket.handles("trigger_nut"), "trigger_nut")
+    trigger_nut = asm.press_nuts(bracket.handles("trigger_nut"), "trigger_nut")
     trigger = SocketHeadScrew(3, BRACKET.trigger_screw_length)
     asm.fasten(trigger, bracket.handle("trigger_screw"), thread=trigger_nut, name="trigger_screw")
     if side is Side.RIGHT:
         anchor = asm.add(loom_anchor.PART, color="DarkOrange")
         anchor.connect("base", bracket.handle("loom_anchor_seat"))
         asm.check_group(anchor.handles("screw_holes"), bracket.handles("loom_anchor"))
-        anchor_nuts = pressed_nuts(asm, bracket.handles("loom_anchor_nuts"), "anchor_nut")
+        anchor_nuts = asm.press_nuts(bracket.handles("loom_anchor_nuts"), "anchor_nut")
         for k, seat in enumerate(anchor.handles("screw_seats")):
             screw = SocketHeadScrew(3, LOOM.anchor_screw_length)
             asm.fasten(screw, seat, thread=anchor_nuts, name=f"anchor_screw_{k}")

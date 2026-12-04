@@ -43,7 +43,7 @@ from cadder.geometry import FN_HOLE
 from cadder.handles import Handle, compose, face_handle, frame_handle, handle, mirror_matrix
 from cadder.part import PrintedPart, Support
 from cadder.regions import Box, Cylinder, Placement, bond_zone
-from cadder.types import Matrix
+from cadder.types import Matrix, Side
 from pythonscad import cube, cylinder, union
 
 from plotzker.hardware import ENDSTOP_SPEC
@@ -53,7 +53,6 @@ from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE, Y_ENDSTOP, Y_IDLER
 from plotzker.parts.floating_idler import mount_fem, tower
 from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
-from plotzker.types import Side
 
 if TYPE_CHECKING:
     from pythonscad import Solid

@@ -1,32 +1,11 @@
-"""Every printable part is a sane, printable solid."""
-
-import math
+"""The plotter's parts in detail; cadder's pytest plugin checks that every part is a sane,
+printable solid with its handles on its faces, and that the STL export writes them all."""
 
 import pytest
 from cadder.render import export_stls
-from cadder.testing import bounding_box, shell_count, volume
+from cadder.testing import volume
 
-from plotzker.parts import PARTS
 from plotzker.project import PROJECT
-
-
-def assert_printable(solid):
-    """One piece with no enclosed voids, resting on the print bed, with real volume."""
-    lo, hi = bounding_box(solid)
-    assert shell_count(solid) == 1, "loose pieces or enclosed voids"
-    assert lo[2] == pytest.approx(0, abs=1e-6), "print face must lie on z = 0"
-    assert 0 < volume(solid) < math.prod(h - low for low, h in zip(lo, hi, strict=True))
-
-
-@pytest.mark.parametrize("name", PARTS)
-def test_part_is_printable(name):
-    assert_printable(PARTS[name].print_solid())
-
-
-def test_stl_export_writes_every_part(tmp_path):
-    written = export_stls(PROJECT, out_dir=tmp_path)
-    assert sorted(path.name for path in written) == sorted(f"{n}.stl" for n in PARTS)
-    assert all(path.stat().st_size > 0 for path in written)
 
 
 def test_stl_export_rejects_unknown_names(tmp_path):
@@ -60,21 +39,14 @@ def test_one_slider_serves_all_three_idlers():
     """T3.26: the X idler and both Y idlers use the same unmirrored slider: the part's shape
     doesn't depend on where the idler is, and on both Y sides the axle bolt's head is on the
     arm the slider has for it (the right mount's tower is flipped instead)."""
+    from cadder.types import Side
+
     from plotzker.params import X_IDLER, Y_IDLER
     from plotzker.parts.floating_idler import slider_for_print
     from plotzker.parts.y_idler_mount import idler_for
-    from plotzker.types import Side
 
     assert X_IDLER.head_side == Y_IDLER.head_side
     reference = slider_for_print(X_IDLER)
     other = slider_for_print(Y_IDLER)
     assert volume(other - reference) < 1e-3 and volume(reference - other) < 1e-3
     assert idler_for(Side.RIGHT).head_side == -idler_for(Side.LEFT).head_side
-
-
-@pytest.mark.parametrize("name", [n for n, p in PARTS.items() if p.handles])
-def test_part_handles_sit_on_its_faces(name):
-    """Handles declared on a part follow the convention (D45) and sit on its geometry."""
-    from cadder.testing import handle_problems
-
-    assert handle_problems(PARTS[name]) == []

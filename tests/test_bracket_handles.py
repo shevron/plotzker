@@ -1,7 +1,7 @@
 """The plotter's parts expose usable handles."""
 
 import pytest
-from cadder.handles import compose, handle, mate
+from cadder.handles import mate
 from cadder.testing import bounding_box
 
 from plotzker.params import BRACKET, CLAMP
@@ -11,9 +11,7 @@ from plotzker.parts.gantry_end_bracket import PART_LEFT, PART_RIGHT, Side
 
 def printed_handles(side: Side, name: str) -> list[list[list[float]]]:
     """The matrices of a bracket's handle group as printed (the right one is the mirror image)."""
-    part = PART_LEFT if side is Side.LEFT else PART_RIGHT
-    pose = part.print_pose or handle([0, 0, 0])
-    return [compose(pose, found.matrix) for found in part.handle_group(name)]
+    return (PART_LEFT if side is Side.LEFT else PART_RIGHT).print_handles(name)
 
 
 @pytest.mark.parametrize("side", Side)

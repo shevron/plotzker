@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 from cadder.checks import run_design_checks
 from cadder.hardware import (
+    C14_INLET_SPEC,
     ECCENTRIC_SPEC,
     FT90M_SPEC,
     GT2_SPEC,
@@ -31,11 +32,13 @@ from cadder.hardware import (
     SK10_SPEC,
     VSLOT_SPEC,
     VWHEEL_SPEC,
+    XT60_SPEC,
+    belts,
     metric,
 )
 from cadder.printing import Tolerances
 
-from plotzker.hardware import C14_INLET_SPEC, ENDSTOP_SPEC, PSU_SPEC, XT60_SPEC, Y_SHAFT
+from plotzker.hardware import ENDSTOP_SPEC, PSU_SPEC, Y_SHAFT
 
 # -----------------------------------------------------------------------------
 # Print tolerances (tune after a test print; defaults from CODING_STANDARDS.md §5)
@@ -173,8 +176,8 @@ class Drive:
 
     @property
     def steps_per_mm(self) -> float:
-        """Steps per mm of belt travel."""
-        return self.motor_full_steps * self.microsteps / (PULLEY_SPEC.teeth * GT2_SPEC.pitch)
+        """Steps per mm of belt travel (GT2 belt, 20T pulley)."""
+        return belts.steps_per_mm(self.motor_full_steps, self.microsteps)
 
 
 DRIVE = Drive()
@@ -579,6 +582,7 @@ class PsuMount:
     inlet_x: float = 64
     inlet_y: float = -16
     inlet_boss_thickness: float = 3.5  #: boss inside the wall for the inlet's M3 nuts
+    inlet_ear_dia: float = 9  #: boss round each of the inlet's screws inside the hood
     #: DESIGN (T3.31): XT60E-F on the board-side wall's outer face, low (under the board), in line
     #: with the controller; its flange's long side along y (across the hood's depth)
     xt60_x: float = 100

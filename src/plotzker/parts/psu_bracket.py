@@ -40,8 +40,9 @@ at the PSU face under its weight, 1 mm when leant on (agreed with the user).
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
-from cadder.geometry import FN_HOLE, box, teardrop
+from cadder.geometry import FN_HOLE, box, teardrop_between
 from cadder.handles import Handle, face_handle, handle
+from cadder.loads import G
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, Moment, PrintedPart, Support
 from cadder.part import Force as FemForce
 from cadder.regions import BOND_RADIUS, Box, Cylinder
@@ -54,22 +55,11 @@ from plotzker.params import PSU_MOUNT, TOL, WOOD_SCREW
 if TYPE_CHECKING:
     from pythonscad import Solid
 
-G = 9.81
 #: the printed hood and the XT60 add to the supply's weight (ASSUMED; the inlet is weighed
 #: with the PSU)
 HOOD_MASS_KG = 0.08
 #: distance of the PSU's center of mass from its bottom face (half its height)
 CG_Z = PSU_SPEC.size[2] / 2
-
-
-def _hole_x(dia: float, x0: float, x1: float, z: float) -> Solid:
-    """Hole along x from ``x0`` to ``x1`` at (y = 0, z): teardrop pointing +y (up in print)."""
-    return linear_extrude(teardrop(dia), height=x1 - x0).rotate([0, 90, 0]).translate([x0, 0, z])
-
-
-def _hole_z(dia: float, x: float, z0: float, z1: float) -> Solid:
-    """Hole along z from ``z0`` to ``z1`` at (x, y = 0): teardrop pointing +y."""
-    return linear_extrude(teardrop(dia), height=z1 - z0).translate([x, 0, z0])
 
 
 def _corner_fillet() -> Solid:
@@ -121,10 +111,14 @@ def psu_bracket_installed() -> Solid:
     body = upright | flange | brace | _corner_fillet()
     counterbore_dia, counterbore_height = PSU_MOUNT.counterbore
     for x in PSU_SPEC.bottom_hole_x:
-        body = body - _hole_z(TOL.bolt_hole_dia(PSU_SPEC.hole_screw_size), x, PSU_MOUNT.edge_z - 1, 1)
-        body = body - _hole_z(counterbore_dia, x, PSU_MOUNT.edge_z - 1, PSU_MOUNT.edge_z + counterbore_height)
+        body = body - teardrop_between(
+            TOL.bolt_hole_dia(PSU_SPEC.hole_screw_size), "z", PSU_MOUNT.edge_z - 1, 1, (x, 0, 0), (0, 1, 0)
+        )
+        body = body - teardrop_between(
+            counterbore_dia, "z", PSU_MOUNT.edge_z - 1, PSU_MOUNT.edge_z + counterbore_height, (x, 0, 0), (0, 1, 0)
+        )
     for z in PSU_MOUNT.wood_screw_z:
-        body = body - _hole_x(WOOD_SCREW.hole_dia, flange_x0 - 1, x_bot + 1, z)
+        body = body - teardrop_between(WOOD_SCREW.hole_dia, "x", flange_x0 - 1, x_bot + 1, (0, 0, z), (0, 1, 0))
         # 90° countersink, wide end on the flange's underside (x = x_bot)
         body = body - cylinder(
             d1=WOOD_SCREW.hole_dia, d2=WOOD_SCREW.sink_dia, h=WOOD_SCREW.sink_height, fn=FN_HOLE

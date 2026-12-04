@@ -32,13 +32,13 @@ twists the servo wall; the plate's back face is held; see :data:`PART`.
 
 from typing import TYPE_CHECKING
 
-from cadder.geometry import FN_HOLE, teardrop
+from cadder.geometry import FN_HOLE, box, teardrop_between
 from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import FT90M_SPEC
 from cadder.part import FemSpec, Force, LoadCase, Moment, PrintedPart, Support
 from cadder.regions import Box, Cylinder
 from cadder.types import Matrix, Vec3
-from pythonscad import cube, cylinder, linear_extrude, polygon
+from pythonscad import cylinder, linear_extrude, polygon
 
 from plotzker.loads import PEN_KNOCK, SERVO_STALL
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
@@ -75,32 +75,13 @@ SERVO_HOLES = [
 ]
 
 
-def _box(x0: float, x1: float, d0: float, d1: float, z0: float, z1: float) -> Solid:
-    """Box between the given head-frame extents."""
-    return cube([x1 - x0, d1 - d0, z1 - z0]).translate([x0, d0, z0])
-
-
-def _hole_dia(dia: float, x: float, z: float, d0: float, d1: float) -> Solid:
-    """Hole along d from ``d0`` to ``d1``: a teardrop pointing +x (up in the print)."""
-    return (
-        linear_extrude(teardrop(dia).rotate([0, 0, -90]), height=d1 - d0, center=True)
-        .rotate([90, 0, 0])
-        .translate([x, (d0 + d1) / 2, z])
-    )
-
-
-def _hole_z(dia: float, x: float, depth_position: float, z0: float, z1: float) -> Solid:
-    """Hole along z from ``z0`` to ``z1``: a teardrop pointing +x (up in the print)."""
-    return linear_extrude(teardrop(dia).rotate([0, 0, -90]), height=z1 - z0).translate([x, depth_position, z0])
-
-
 def _plate_and_lip() -> Solid:
     """Plate, the spine above it and the hook lip that drops into the carriage groove."""
     g = TOOL_PLATE.fit_gap
     d0, d1 = PEN.plate_depth
     top = TOOL_PLATE.top_z
-    plate = _box(-TOOL_PLATE.width / 2, TOOL_PLATE.width / 2, d0, d1, TOOL_PLATE.bottom_z, top - g)
-    spine = _box(-TOOL_PLATE.width / 2, PEN.rod_x + PEN.arm_width / 2, d0, d1, top - g - 1, PEN.upper_arm_top)
+    plate = box(-TOOL_PLATE.width / 2, d0, TOOL_PLATE.bottom_z, TOOL_PLATE.width / 2, d1, top - g)
+    spine = box(-TOOL_PLATE.width / 2, d0, top - g - 1, PEN.rod_x + PEN.arm_width / 2, d1, PEN.upper_arm_top)
     # lip: the carriage groove (opening hook_h, 45° undercut hook_depth) shrunk by the gap;
     # profile in (d, z), negative d = into the carriage
     profile = polygon(
@@ -123,8 +104,8 @@ def _screw_holes() -> list[Solid]:
     cuts = []
     for sign_x in (-1, 1):
         x = sign_x * TOOL_PLATE.screw_pitch / 2
-        cuts.append(_hole_dia(TOL.bolt_hole_dia(3), x, z, d0 - 1, d1 + 1))
-        cuts.append(_hole_dia(TOL.counterbore_dia(3), x, z, d1 - 3, d1 + 1))
+        cuts.append(teardrop_between(TOL.bolt_hole_dia(3), "y", d0 - 1, d1 + 1, (x, 0, z), (1, 0, 0)))
+        cuts.append(teardrop_between(TOL.counterbore_dia(3), "y", d1 - 3, d1 + 1, (x, 0, z), (1, 0, 0)))
     return cuts
 
 
@@ -132,15 +113,24 @@ def _rod_arm(z0: float, z1: float) -> Solid:
     """Round boss around the rod, joined to the plate."""
     boss = cylinder(d=PEN.arm_width, h=z1 - z0, fn=FN_HOLE).translate([PEN.rod_x, PEN.rod_depth, z0])
     x0, x1 = PEN.rod_x - PEN.arm_width / 2, PEN.rod_x + PEN.arm_width / 2
-    return boss | _box(x0, x1, PEN.plate_depth[1] - 1, PEN.rod_depth, z0, z1)
+    return boss | box(x0, PEN.plate_depth[1] - 1, z0, x1, PEN.rod_depth, z1)
 
 
 def _rod_arms() -> tuple[list[Solid], list[Solid]]:
     """Both rod arms and the rod holes (parts to add, cuts to subtract)."""
     hole_dia = TOL.press_dia(PEN.rod_dia)
     cuts = [
-        _hole_z(hole_dia, PEN.rod_x, PEN.rod_depth, PEN.lower_arm_top - PEN.rod_seat_depth, PEN.lower_arm_top + 1),
-        _hole_z(hole_dia, PEN.rod_x, PEN.rod_depth, PEN.upper_arm_bottom - 1, PEN.upper_arm_top + 1),
+        teardrop_between(
+            hole_dia,
+            "z",
+            PEN.lower_arm_top - PEN.rod_seat_depth,
+            PEN.lower_arm_top + 1,
+            (PEN.rod_x, PEN.rod_depth, 0),
+            (1, 0, 0),
+        ),
+        teardrop_between(
+            hole_dia, "z", PEN.upper_arm_bottom - 1, PEN.upper_arm_top + 1, (PEN.rod_x, PEN.rod_depth, 0), (1, 0, 0)
+        ),
     ]
     return [
         _rod_arm(PEN.lower_arm_bottom, PEN.lower_arm_top),
@@ -156,24 +146,31 @@ def _servo_bracket() -> tuple[list[Solid], list[Solid]]:
     depth_back = depth_front - PEN.wall_thickness
     plate_front = PEN.plate_depth[1] - 1
     web_x1 = PEN.lug_x0 - TOL.gap * 2  # the lug rides past the webs
-    wall = _box(x0, x1, depth_back, depth_front, z0, z1)
-    rib = _box(x0, x0 + PEN.rib_thickness, plate_front, depth_front, z0, z1)
+    wall = box(x0, depth_back, z0, x1, depth_front, z1)
+    rib = box(x0, plate_front, z0, x0 + PEN.rib_thickness, depth_front, z1)
     webs = [
-        _box(x0, web_x1, plate_front, depth_front, z0, z0 + PEN.web_thickness),
-        _box(x0, web_x1, plate_front, depth_front, z1 - PEN.web_thickness, z1),
+        box(x0, plate_front, z0, web_x1, depth_front, z0 + PEN.web_thickness),
+        box(x0, plate_front, z1 - PEN.web_thickness, web_x1, depth_front, z1),
     ]
     length, width, _ = FT90M_SPEC.body
     center_z, clearance = PEN.servo_center_z, PEN.servo_clear
-    window = _box(
+    window = box(
         PEN.servo_x - width / 2 - clearance,
-        PEN.servo_x + width / 2 + clearance,
         depth_back - 1,
-        depth_front + 1,
         center_z - length / 2 - clearance,
+        PEN.servo_x + width / 2 + clearance,
+        depth_front + 1,
         center_z + length / 2 + clearance,
     )
     pilots = [
-        _hole_dia(PILOT_D, PEN.servo_x, center_z + sz * FT90M_SPEC.hole_pitch / 2, depth_back - 1, depth_front + 1)
+        teardrop_between(
+            PILOT_D,
+            "y",
+            depth_back - 1,
+            depth_front + 1,
+            (PEN.servo_x, 0, center_z + sz * FT90M_SPEC.hole_pitch / 2),
+            (1, 0, 0),
+        )
         for sz in (-1, 1)
     ]
     return [wall, rib, *webs], [window, *pilots]
@@ -183,12 +180,12 @@ def _key_rib() -> Solid:
     """Rib on the plate face that the slide's lug rides on."""
     z0 = PEN.lug_z[0] - PEN.sink
     z1 = PEN.lug_z[1] + PEN.lift
-    return _box(
+    return box(
         PEN.key_x - PEN.key_width / 2,
-        PEN.key_x + PEN.key_width / 2,
         PEN.plate_depth[1] - 1,
-        PEN.plate_depth[1] + PEN.key_height,
         z0,
+        PEN.key_x + PEN.key_width / 2,
+        PEN.plate_depth[1] + PEN.key_height,
         z1,
     )
 

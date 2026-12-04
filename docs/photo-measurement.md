@@ -17,7 +17,7 @@ rounded or chamfered edges and fit-critical dimensions are measured with the cal
 ## 2. Measuring
 
 The main session does this itself with `cadder photo`
-([`cadder/docs/photo.md`](../cadder/docs/photo.md)), no sub-agent:
+([`cadder/docs/photo.md`](../../cadder/docs/photo.md)), no sub-agent:
 
 ```bash
 .venv/bin/cadder photo check photos/<object>/top.jpg

@@ -1,11 +1,8 @@
 """The plotter's materials (``materials.toml``) and print profiles (``profiles/*.toml``)."""
 
-from pathlib import Path
-
 from cadder.materials import Material, MaterialLibrary, PrintProfile
 
-HERE = Path(__file__).parent
-LIBRARY = MaterialLibrary(HERE / "materials.toml", HERE / "profiles")
+LIBRARY = MaterialLibrary.beside(__file__)
 DEFAULT_PROFILE = LIBRARY.default_profile
 
 

@@ -1,6 +1,7 @@
 """The plotter as a cadder project; ``[tool.cadder] project`` in ``pyproject.toml`` names it.
 
-The registries are imported on first use, so the CLI starts without building any geometry.
+The registries and hooks are imported on first use, so the CLI starts without building any
+geometry.
 """
 
 from collections.abc import Iterator, Mapping
@@ -11,29 +12,9 @@ from cadder.project import Project
 
 if TYPE_CHECKING:
     import typer
-    from cadder.assembly import Assembly, AssemblyCheck
     from cadder.freecad import FreeCadAssembly
-    from cadder.part import Part
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def _parts() -> Mapping[str, Part]:
-    from plotzker.parts import PARTS
-
-    return PARTS
-
-
-def _assemblies() -> Mapping[str, Assembly]:
-    from plotzker.assemblies import ASSEMBLIES
-
-    return ASSEMBLIES
-
-
-def _assembly_checks() -> Mapping[str, AssemblyCheck]:
-    from plotzker.assembly_checks import ASSEMBLY_CHECKS
-
-    return ASSEMBLY_CHECKS
 
 
 def _freecad_assemblies() -> Mapping[str, FreeCadAssembly]:
@@ -73,15 +54,16 @@ PROJECT = Project(
     spec="plotzker.project:PROJECT",
     root=ROOT,
     source_dirs=("src", "cadder/src"),
-    parts=_parts,
-    assemblies=_assemblies,
-    assembly_checks=_assembly_checks,
+    parts="plotzker.parts:PARTS",
+    assemblies="plotzker.assemblies:ASSEMBLIES",
+    assembly_checks="plotzker.assembly_checks:ASSEMBLY_CHECKS",
     freecad_assemblies=_freecad_assemblies,
     design_checks=_design_checks,
     report=_report,
     commands=_commands,
     all_steps=(_layout,),
     params_file="src/plotzker/params.py",
+    notes={"fem": "docs/fem.md"},  # the plotter's FEM modeling choices, for the FEM sub-agent
     print_bed_mm=(250, 210),  # the printer's build volume: 250 × 210 × 210 mm
     print_height_mm=210,
     # revisions before the cadder split (tag pre-cadder-split) and during it

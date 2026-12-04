@@ -1,4 +1,4 @@
-"""The design rules hold for the current parameters, and a broken rule is reported."""
+"""A broken design rule is reported. cadder's pytest plugin checks that the rules hold."""
 
 import dataclasses
 
@@ -6,11 +6,6 @@ import pytest
 from cadder.checks import DesignError
 
 from plotzker import params
-
-
-def test_design_checks_pass():
-    failures = [message for passed, message in params.design_checks() if not passed]
-    assert failures == []
 
 
 def test_check_design_raises_on_violation(monkeypatch):

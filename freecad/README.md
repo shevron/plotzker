@@ -5,7 +5,7 @@ of the machine at mid-travel, pen up. It is derived from the machine's assembly 
 (`assemblies/machine.py`) by cadder (`cadder.freecad.from_model.from_assembly`); the plotter's
 `src/plotzker/freecad_assembly.py` only adds what the model doesn't say: the reference pose,
 which parts to see through (baseboard, bed panel) and notes for the manifest. How that works,
-the manifest and the general limitations: [`cadder/docs/freecad.md`](../cadder/docs/freecad.md).
+the manifest and the general limitations: [`cadder/docs/freecad.md`](../../cadder/docs/freecad.md).
 
 - Export: every part of the model is a component, labeled by its path
   (`carriage/wheel_top_0`), placed where the model puts it; equal parts share one STL → 271

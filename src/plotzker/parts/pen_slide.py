@@ -28,12 +28,12 @@ No supports. Ream the two bores with a 6.2 mm drill if they print tight.
 
 from typing import TYPE_CHECKING
 
-from cadder.geometry import FN_HOLE, lever_couple, teardrop
+from cadder.geometry import FN_HOLE, box, lever_couple, teardrop
 from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, Moment, PrintedPart, Support
 from cadder.regions import Box, Cylinder
 from cadder.types import Matrix, Vec3
-from pythonscad import cube, cylinder, linear_extrude, polygon
+from pythonscad import cylinder, linear_extrude, polygon
 
 from plotzker.loads import PEN_DRAG, PEN_KNOCK, PEN_PRESSURE, SERVO_STALL
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
@@ -56,18 +56,13 @@ SLEEVE: Matrix = face_handle([PEN.rod_x, PEN.rod_depth, PEN.slide_z0], (0, 0, -1
 PEN_V: Matrix = face_handle([PEN.pen_x, PEN.apex_depth, _YOKE_MID_Z], (0, 1, 0), (0, 0, 1))
 
 
-def _box(x0: float, x1: float, d0: float, d1: float, z0: float, z1: float) -> Solid:
-    """Box between the given head-frame extents."""
-    return cube([x1 - x0, d1 - d0, z1 - z0]).translate([x0, d0, z0])
-
-
 def _body() -> Solid:
     """Sleeve column, V-block, yoke and lug before the holes."""
     z0, z1 = PEN.slide_z0, PEN.slide_z0 + PEN.slide_h
     radius = PEN.sleeve_outer_dia / 2
     column = cylinder(d=PEN.sleeve_outer_dia, h=PEN.slide_h, fn=FN_HOLE).translate(
         [PEN.rod_x, PEN.rod_depth, z0]
-    ) | _box(PEN.rod_x - radius, PEN.rod_x + radius, PEN.slide_depth_start, PEN.rod_depth, z0, z1)
+    ) | box(PEN.rod_x - radius, PEN.slide_depth_start, z0, PEN.rod_x + radius, PEN.rod_depth, z1)
     half_width = PEN.block_half_width
     v_profile = polygon(
         [
@@ -81,11 +76,18 @@ def _body() -> Solid:
     block = linear_extrude(v_profile, height=PEN.slide_h).translate([0, 0, z0])
     bar_d0, bar_d1 = PEN.yoke_bar_depth
     yz0, yz1 = PEN.yoke_z
-    yoke = _box(PEN.pen_x - half_width, PEN.pen_x + half_width, bar_d0, bar_d1, yz0, yz1)
+    yoke = box(PEN.pen_x - half_width, bar_d0, yz0, PEN.pen_x + half_width, bar_d1, yz1)
     for sign_x in (-1, 1):
         x_in, x_out = sorted((PEN.pen_x + sign_x * PEN.yoke_in, PEN.pen_x + sign_x * half_width))
-        yoke = yoke | _box(x_in, x_out, PEN.apex_depth + PEN.yoke_in, bar_d1, yz0, yz1)
-    lug = _box(PEN.lug_x0, PEN.rod_x, PEN.slide_depth_start, PEN.slide_depth_start + PEN.lug_thickness, *PEN.lug_z)
+        yoke = yoke | box(x_in, PEN.apex_depth + PEN.yoke_in, yz0, x_out, bar_d1, yz1)
+    lug = box(
+        PEN.lug_x0,
+        PEN.slide_depth_start,
+        PEN.lug_z[0],
+        PEN.rod_x,
+        PEN.slide_depth_start + PEN.lug_thickness,
+        PEN.lug_z[1],
+    )
     return column | block | yoke | lug
 
 
@@ -108,22 +110,22 @@ def _cuts() -> list[Solid]:
     ]
     slot_x0, slot_x1 = PEN.slot_x
     cuts.append(
-        _box(
+        box(
             slot_x0,
-            slot_x1,
             PEN.slide_depth_start - 1,
-            PEN.slide_depth_start + PEN.lug_thickness + 1,
             PEN.slot_ceiling_z - PEN.pin_travel - PEN.pin_dia - PEN.slot_extra_height,
+            slot_x1,
+            PEN.slide_depth_start + PEN.lug_thickness + 1,
             PEN.slot_ceiling_z,
         )
     )
     cuts.append(
-        _box(
+        box(
             PEN.key_x - TOL.slide_dia(PEN.key_width) / 2,
-            PEN.key_x + TOL.slide_dia(PEN.key_width) / 2,
             PEN.slide_depth_start - 1,
-            PEN.slide_depth_start + PEN.key_height + TOL.gap,
             0,
+            PEN.key_x + TOL.slide_dia(PEN.key_width) / 2,
+            PEN.slide_depth_start + PEN.key_height + TOL.gap,
             200,
         )
     )

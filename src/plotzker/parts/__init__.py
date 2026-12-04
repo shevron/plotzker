@@ -7,6 +7,7 @@ plain ``Part`` objects until they get their data (``docs/fem.md``).
 """
 
 from cadder.part import MaterialPart, Part
+from cadder.types import Side
 
 from plotzker.parts import (
     belt_clamp,
@@ -24,7 +25,6 @@ from plotzker.parts import (
     y_idler_mount,
     y_motor_mount,
 )
-from plotzker.types import Side
 
 #: Printed parts not yet given a print profile, material and FEM data
 _PLAIN: dict[str, Part] = {

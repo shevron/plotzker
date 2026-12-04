@@ -52,12 +52,13 @@ FEM: not structural (the brackets carry the supply; the hood only covers its ter
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE, box, teardrop
+from cadder.geometry import EPS, FN_HOLE, box, teardrop_between
 from cadder.handles import Handle, face_handle, handle
+from cadder.hardware import C14_INLET_SPEC, XT60_SPEC, xt60_body_section
 from cadder.part import PrintedPart
 from pythonscad import cylinder, linear_extrude, union
 
-from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC, XT60_SPEC, xt60_body_section
+from plotzker.hardware import PSU_SPEC
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import PSU_MOUNT, TOL
 
@@ -65,16 +66,6 @@ if TYPE_CHECKING:
     from pythonscad import Solid
 
 HOOD_SCREW_Y = PSU_SPEC.hole_y[0]
-
-
-def _hole_x(dia: float, x0: float, x1: float, y: float, z: float) -> Solid:
-    """Hole along x (teardrop pointing +y, up in the print)."""
-    return linear_extrude(teardrop(dia), height=x1 - x0).rotate([0, 90, 0]).translate([x0, y, z])
-
-
-def _hole_z(dia: float, x: float, y: float, z0: float, z1: float) -> Solid:
-    """Hole along z (teardrop pointing +y)."""
-    return linear_extrude(teardrop(dia), height=z1 - z0).translate([x, y, z0])
 
 
 def _inlet_holes() -> list[tuple[float, float]]:
@@ -145,7 +136,7 @@ def _inlet_bosses() -> Solid:
     iz1 = PSU_MOUNT.hood_z[2]
     return union(
         *(
-            cylinder(d=C14_INLET_SPEC.ear_dia, h=PSU_MOUNT.inlet_boss_thickness + EPS, fn=FN_HOLE).translate(
+            cylinder(d=PSU_MOUNT.inlet_ear_dia, h=PSU_MOUNT.inlet_boss_thickness + EPS, fn=FN_HOLE).translate(
                 [x, y, iz1 - PSU_MOUNT.inlet_boss_thickness]
             )
             for x, y in _inlet_holes()
@@ -174,8 +165,13 @@ def psu_hood_installed() -> Solid:
         TOL.nut_trap_height(C14_INLET_SPEC.hole_screw_size),
     )
     for x, y in _inlet_holes():
-        body = body - _hole_z(
-            TOL.bolt_hole_dia(C14_INLET_SPEC.hole_screw_size), x, y, iz1 - PSU_MOUNT.inlet_boss_thickness - 1, oz1 + 1
+        body = body - teardrop_between(
+            TOL.bolt_hole_dia(C14_INLET_SPEC.hole_screw_size),
+            "z",
+            iz1 - PSU_MOUNT.inlet_boss_thickness - 1,
+            oz1 + 1,
+            (x, y, 0),
+            (0, 1, 0),
         )
         # nut pressed in from inside; a corner points +y (up in the print)
         body = body - cylinder(d=nut_across_corners, h=nut_thickness + 1, fn=6).rotate([0, 0, 90]).translate(
@@ -189,7 +185,7 @@ def psu_hood_installed() -> Solid:
     )
     xt60_hole_dia = TOL.bolt_hole_dia(XT60_SPEC.hole_screw_size)
     for y in PSU_MOUNT.xt60_hole_ys:
-        hole = _hole_z(xt60_hole_dia, PSU_MOUNT.xt60_x, y, oz0 - 1, iz0 + 1)
+        hole = teardrop_between(xt60_hole_dia, "z", oz0 - 1, iz0 + 1, (PSU_MOUNT.xt60_x, y, 0), (0, 1, 0))
         if y < PSU_MOUNT.xt60_y:  # below the cutout: flat top, so wall is left under the cutout
             hole = hole & box(
                 PSU_MOUNT.xt60_x - xt60_hole_dia,
@@ -202,9 +198,11 @@ def psu_hood_installed() -> Solid:
         body = body - hole
     # M4 through the tabs into the case
     m4_hole_dia = TOL.bolt_hole_dia(PSU_SPEC.hole_screw_size)
-    body = body - _hole_x(m4_hole_dia, ox0 - 1, ix0 + 1, HOOD_SCREW_Y, PSU_SPEC.label_hole_z)
+    body = body - teardrop_between(
+        m4_hole_dia, "x", ox0 - 1, ix0 + 1, (0, HOOD_SCREW_Y, PSU_SPEC.label_hole_z), (0, 1, 0)
+    )
     for z in PSU_SPEC.switch_hole_z:
-        body = body - _hole_x(m4_hole_dia, ix1 - 1, ox1 + 1, HOOD_SCREW_Y, z)
+        body = body - teardrop_between(m4_hole_dia, "x", ix1 - 1, ox1 + 1, (0, HOOD_SCREW_Y, z), (0, 1, 0))
     return body
 
 

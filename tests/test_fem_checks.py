@@ -5,11 +5,9 @@ from cadder.fem.evaluate import (
     Status,
 )
 from cadder.fem.runner import RunOptions, analyze
-from cadder.tools import tools_available
+from cadder.testing.plugin import needs_solvers
 
 from plotzker.parts import PARTS
-
-needs_solvers = pytest.mark.skipif(not tools_available(), reason="gmsh and CalculiX not installed")
 
 
 @needs_solvers
@@ -60,19 +58,3 @@ def test_assembly_is_inconclusive_without_member_results(tmp_path):
     result = check_assembly(ASSEMBLY_CHECKS["x_idler_tensioner"], PARTS, tmp_path)
     assert result.status is Status.INCONCLUSIVE
     assert result.notes
-
-
-def test_assembly_members_and_criteria_exist():
-    from plotzker.assembly_checks import ASSEMBLY_CHECKS
-
-    for assembly in ASSEMBLY_CHECKS.values():
-        for member in assembly.members:
-            assert member in PARTS, member
-        for limit in assembly.limits:
-            for term in limit.terms:
-                if term.part is None:
-                    continue
-                base = PARTS[term.part].mirror_of or term.part
-                spec = PARTS[base].fem
-                assert spec is not None
-                assert term.criterion in {lim.name for lim in spec.displacement_limits}

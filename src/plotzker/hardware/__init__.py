@@ -1,30 +1,38 @@
-"""Plotter-specific hardware: the endstop board, the Y shafts and
-the 24 V supply with its mains inlet and DC connector.
+"""Plotter-specific hardware: the endstop boards as the plotter uses them, the Y shafts and the
+24 V supply.
 
-Generic vendor parts (fasteners, bearings, belts, motors, V-slot, SK10...) come from
-:mod:`cadder.hardware`. Source of values: docs/hardware.md.
+Generic vendor parts (fasteners, bearings, belts, motors, V-slot, SK10, the endstop board, the
+C14 inlet and XT60 connector...) come from :mod:`cadder.hardware`. Source of values:
+docs/hardware.md.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from cadder.hardware import Shaft
+from cadder.hardware import ENDSTOP_SPEC as BOARD_SPEC
+from cadder.hardware import EndstopBoard, Shaft
 
-from plotzker.hardware.endstop import ENDSTOP_SPEC, endstop, endstop_keepout, endstop_placed
-from plotzker.hardware.psu import (
-    C14_INLET,
-    C14_INLET_SPEC,
-    PSU,
-    PSU_SPEC,
-    XT60_FEMALE,
-    XT60_SPEC,
-    c14_inlet,
-    psu,
-    xt60_body_section,
-    xt60_female,
-)
+from plotzker.hardware.psu import PSU, PSU_SPEC, psu
 
 if TYPE_CHECKING:
     from pythonscad import Solid
+
+#: The Creality endstop boards (measured, T3.5 and T3.30) and how the plotter's triggers use them
+ENDSTOP_SPEC = replace(
+    BOARD_SPEC,
+    #: DESIGN: the trigger presses this far in from the lever tip (raises the right-hand Y board
+    #: enough that its plug space clears the belt)
+    contact_inset=4.0,
+    #: DESIGN: share of the lever's travel at the contact point that the trigger uses at the end
+    #: of travel. The switch's click point is ASSUMED to lie below this.
+    press_fraction=0.75,
+    #: DESIGN: free space behind the connector for a plug; 15 until T3.30, shortened so the X
+    #: idler tower keeps its walls
+    plug_length=13.5,
+    plug_clearance=2,
+)
+#: An endstop board, lever at rest; ``replace(ENDSTOP, pressed=True)`` at the end of travel
+ENDSTOP = EndstopBoard(spec=ENDSTOP_SPEC)
 
 #: The two Ø10 Y shafts, cut to 700 mm
 Y_SHAFT = Shaft(length=700)
@@ -36,20 +44,11 @@ def y_shaft(length: float = Y_SHAFT.length) -> Solid:
 
 
 __all__ = [
-    "C14_INLET",
-    "C14_INLET_SPEC",
+    "ENDSTOP",
     "ENDSTOP_SPEC",
     "PSU",
     "PSU_SPEC",
-    "XT60_FEMALE",
-    "XT60_SPEC",
     "Y_SHAFT",
-    "c14_inlet",
-    "endstop",
-    "endstop_keepout",
-    "endstop_placed",
     "psu",
-    "xt60_body_section",
-    "xt60_female",
     "y_shaft",
 ]

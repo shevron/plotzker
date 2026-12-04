@@ -6,18 +6,20 @@ household pens on paper, card, cardboard or thin wood.
 
 This file holds what rarely changes: goals, requirements, the high-level design and its
 rationale, the repository layout, and the contribution guidelines for humans and AI agents
-alike. Coding standards are in [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
+alike. The CAD is built on [cadder](https://github.com/shevron/cadder), a separate repository whose
+coding standards and contribution process this project follows; [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
+adds the plotter's own.
 
 **Repository:** <https://github.com/shevron/plotzker> (`git clone git@github.com:shevron/plotzker.git`).
 
 | File | Purpose |
 |------|---------|
 | `README.md` (this file) | Overview, goals, high-level design and decisions, contribution guidelines |
-| [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | Coding style, preferred patterns, CAD conventions, testing |
+| [`CODING_STANDARDS.md`](CODING_STANDARDS.md) | The plotter's additions to cadder's coding standards |
 | [`STATUS.md`](STATUS.md) | Ongoing work: current status, work plan, open questions, detailed decisions, inventory, key numbers, as-built design notes, ideas |
-| [`CLAUDE.md`](CLAUDE.md) | Instructions specific to AI agents; points to the two files above |
-| [`cadder/README.md`](cadder/README.md) | cadder, the generic CAD-project framework the plotter's CAD is built on |
-| [`docs/`](docs) | Longer research and reference: [`controller.md`](docs/controller.md) (board, pin map, firmware plan), [`hardware.md`](docs/hardware.md) (vendor part dimensions for CAD), [`fem.md`](docs/fem.md) (the plotter's FEM parts and data). cadder's own docs (FEM method, design diff, FreeCAD assemblies, sketch formats) are in [`cadder/docs/`](cadder/docs) |
+| [`CLAUDE.md`](CLAUDE.md) | Instructions specific to AI agents; points to the files above and to cadder's |
+| [cadder](https://github.com/shevron/cadder) (`../cadder`) | The generic CAD-project framework the plotter's CAD is built on: its README, `CODING_STANDARDS.md`, `CONTRIBUTING.md` and docs (FEM method, design diff, FreeCAD assemblies, sketch formats) |
+| [`docs/`](docs) | Longer research and reference: [`controller.md`](docs/controller.md) (board, pin map, firmware plan), [`hardware.md`](docs/hardware.md) (vendor part dimensions for CAD), [`fem.md`](docs/fem.md) (the plotter's FEM parts and data) |
 
 **License:** designs and documentation CC BY-SA 4.0, software LGPL-3.0-or-later (§8).
 © 2026 Shahar Evron and the plotzker project contributors.
@@ -364,13 +366,15 @@ and newer) are in the decision log in [`STATUS.md`](STATUS.md).
 ## 5. Repository layout
 
 ```
-Plotter/
+CAD/
+├── cadder/              ← the generic framework: its own repository, installed editable (§6)
+└── Plotter/             ← this repository
 ├── README.md            ← overview, design, contribution guidelines (this file)
-├── CODING_STANDARDS.md  ← coding style, patterns, CAD conventions, testing
+├── CODING_STANDARDS.md  ← the plotter's additions to cadder's coding standards
 ├── STATUS.md            ← ongoing development: work plan, decisions, open questions
 ├── CLAUDE.md            ← instructions specific to AI agents
 ├── LICENSE, LICENSES/   ← which license covers what (§8), and the full texts
-├── pyproject.toml       ← the plotzker project: deps, [tool.cadder], uv workspace, tool config
+├── pyproject.toml       ← the plotzker project: deps, [tool.cadder], cadder from ../cadder, tool config
 ├── Makefile             ← development shortcuts (§6)
 ├── preview.py           ← interactive preview in the PythonSCAD app (§6)
 ├── docs/                ← longer research and reference, generated drilling layout
@@ -382,7 +386,6 @@ Plotter/
 │   ├── assemblies/      ← fit-check assemblies
 │   └── legacy/          ← superseded hardware, kept outside the current machine
 ├── tests/               ← the plotter's tests
-├── cadder/              ← the generic CAD-project framework (uv workspace member; own README)
 ├── firmware/            ← Marlin configuration, build notes and bench scripts
 ├── fem/                 ← FEM verdicts (committed) and `results/` (git-ignored)
 ├── freecad/             ← FreeCAD assembly notes and build output (git-ignored)
@@ -399,10 +402,12 @@ Each source file describes itself in the first line of its docstring.
 
 The CAD is plain Python on top of the [PythonSCAD](https://pythonscad.org) `pythonscad`
 module (OpenSCAD's geometry engine with a Python API). It is two packages: **`plotzker`**, the
-plotter itself, and **`cadder`** ([`cadder/README.md`](cadder/README.md)), the generic
+plotter itself, and **`cadder`** ([`../cadder/README.md`](../cadder/README.md)), the generic
 framework it is built on (parts and assemblies, handles, hardware catalog, FEM checks, design
-diff, FreeCAD export, the command line). cadder is a uv workspace member in `cadder/` and
-never imports plotzker (D36). Conventions: [`CODING_STANDARDS.md`](CODING_STANDARDS.md).
+diff, FreeCAD export, the command line). cadder is its own repository, checked out **beside this
+one** (`../cadder`) and installed editable, so a change there is picked up at once; it never
+imports plotzker (D36, D47). Conventions: cadder's `CODING_STANDARDS.md` and this repository's
+[`CODING_STANDARDS.md`](CODING_STANDARDS.md).
 
 **Setup (once):** Python ≥ 3.14 from [pyenv](https://github.com/pyenv/pyenv), packages
 managed with [uv](https://docs.astral.sh/uv/). `.python-version` pins 3.14 for both
@@ -410,10 +415,11 @@ tools; `[tool.uv] python-preference = "only-system"` in `pyproject.toml` makes u
 pyenv interpreter instead of downloading its own. Dependencies are locked in `uv.lock`.
 
 ```bash
+git clone git@github.com:shevron/cadder.git     # beside this repository: CAD/cadder and CAD/Plotter
 cd Plotter
 pyenv install --skip-existing 3.14            # any 3.14.x
 uv venv --python "$(pyenv which python)"      # creates .venv on the pyenv interpreter
-uv sync --extra dev --extra diff --extra fem --extra photo --extra studio   # plotzker + cadder + pythonscad + pytest + ruff + mypy + gmsh + VTK + OpenCV + FastAPI
+uv sync --extra dev --extra diff --extra fem --extra photo --extra studio   # plotzker + cadder (editable, ../cadder) + pythonscad + pytest + ruff + mypy + gmsh + VTK + OpenCV + FastAPI
 uv run python -m plotzker fem-setup           # CalculiX for the FEM checks (conda-forge's build, ~26 MB, no conda needed)
 source .venv/bin/activate                     # or prefix commands with `uv run`
 ```
@@ -424,15 +430,13 @@ source .venv/bin/activate                     # or prefix commands with `uv run`
 **Shortcuts (`Makefile`):** `make develop` (set up the environment), `make check` (mypy,
 ruff lint + format check; changes nothing), `make typecheck` (mypy only), `make format`
 (re-format the code), `make lint` (ruff lint with automatic fixes), `make test` (pytest),
-`make test-cpsk-core` (the CPSK core's tests on FreeCAD's Python 3.11),
-`make freecad-addon` (link the CPSK FreeCAD addon into FreeCAD's `Mod` folder: `.cpsk` in File > Open, Import, Export),
 `make stl` (all STLs), `make layout` (baseboard drilling template, dimension sheets and hole table), `make render` (all PNG renders; needs the PythonSCAD app),
 `make render-inspect` (every view of each part and assembly into `renders/inspect/`; `NAMES="x_carriage gantry_end_left"` limits it),
 `make freecad` (the FreeCAD assembly; needs FreeCAD 1.x),
 `make plates` (the printed parts laid out on print beds into `plates/<assembly>/`; `ASSEMBLIES="carriage machine"`, default `machine`; `BED=250x250`),
-`make studio` (build cadder studio's page; needs Node.js), `make studio-run` (start the studio),
+`make studio` (build cadder studio's page in `../cadder`; needs Node.js), `make studio-run` (start the studio),
 `make clean` (delete `stl/`, `plates/`, `renders/`, caches and build output; keeps `.venv`).
-`make` lists them.
+`make` lists them. cadder's own targets (its tests, the CPSK FreeCAD addon) are in its Makefile.
 
 For renders and interactive preview, also install the PythonSCAD app
 (pythonscad.org/downloads; on macOS it is found at `/Applications/PythonSCAD.app`).
@@ -449,23 +453,23 @@ the plotter's own command; the others are cadder's.
 | `python -m plotzker part [--list] [NAME] [--json]` | Print profile, material and FEM properties of the parts (`--json` is what the FEM sub-agent reads; `--stl PATH` writes the part in its analysis frame) |
 | `python -m plotzker fem NAMES...` (`make fem NAMES="..."`) | FEM check of parts (needs the `fem` extra and `fem-setup`): verdict, `fem/results/<name>/report.md` (with the change since the previous run), `fem/verdicts.toml`; `--size MM` sets the element size near loads, `--refine auto|always|never` controls the second (finer) mesh, `--uniform` turns off grading, `--viz` also writes pictures (`<case>_sheet.png`: the key views on one image) and `.vtu` files into `fem/results/<name>/viz/` |
 | `python -m plotzker fem-setup` | Installs CalculiX (conda-forge, into `~/.cache/cadder/tools`) and shows which `ccx`, gmsh and VTK the FEM checks use; `CADDER_CCX` picks a `ccx` of your own |
-| `python -m plotzker fem ASSEMBLY` | Assembly check (e.g. `x_idler_tensioner`): sums the members' recorded deflections and the play between them (`cadder/docs/fem.md`, `docs/fem.md`); also runs after a `fem` of all its members |
+| `python -m plotzker fem ASSEMBLY` | Assembly check (e.g. `x_idler_tensioner`): sums the members' recorded deflections and the play between them (cadder's `docs/fem.md`, `docs/fem.md`); also runs after a `fem` of all its members |
 | `python -m plotzker fem-status` (`make fem-status`) | FEM state of every part and assembly check; flags verdicts that are stale (properties or geometry changed since the check) |
-| `python -m plotzker diff [REV_A [REV_B]]` (`make diff REV_A=HEAD~3 REV_B=HEAD`) | What changed between two git revisions (default `HEAD` → working tree): parts and assemblies added, removed, changed or moved, as text and as a self-contained HTML report with a 3D before/after viewer (`--open`, `--serve`, `--json`, `--all`, `--no-html`; the report needs `make studio` once). Also the **Changes** tab of `make studio-run`. Needs the `diff` extra (numpy, manifold3d). Usage and limits: [`cadder/docs/diff.md`](cadder/docs/diff.md) |
+| `python -m plotzker diff [REV_A [REV_B]]` (`make diff REV_A=HEAD~3 REV_B=HEAD`) | What changed between two git revisions (default `HEAD` → working tree): parts and assemblies added, removed, changed or moved, as text and as a self-contained HTML report with a 3D before/after viewer (`--open`, `--serve`, `--json`, `--all`, `--no-html`; the report needs `make studio` once). Also the **Changes** tab of `make studio-run`. Needs the `diff` extra (numpy, manifold3d). Usage and limits: cadder's [`docs/diff.md`](../cadder/docs/diff.md) |
 | `python -m plotzker plates ASSEMBLY` (`make plates`) | An assembly's printed parts laid out on print beds: `plates/<assembly>/plate_N.stl` (one STL per bed, separate bodies; a plate per print profile) and `parts.txt`; the printer's 250 × 210 mm bed and 210 mm height by default (`--bed`, `--height`), `--gap 5` |
 | `python -m plotzker studio` (`make studio-run`) | cadder studio at http://127.0.0.1:8766/: the assemblies and parts in 3D, their handles and connections, BOM and part information, parameter sliders (`machine`: gantry_position, carriage_position, pen_up), a part's STL and an assembly's print plates. Needs the `studio` extra and `make studio` once (Node.js) |
 | `python -m plotzker freecad` (`make freecad`) | The FreeCAD assembly `freecad/PenPlotter.FCStd` (needs FreeCAD 1.x; `--export-only` writes only the STLs and manifest). See [`freecad/README.md`](freecad/README.md) |
 | `python -m plotzker layout` | Baseboard drilling layout into `docs/` (`make layout`): 1:1 template `baseboard-layout.svg` and `baseboard-layout-a0.pdf` (print on A0 at 100 %), dimension sheets `baseboard-dimensions-a4.pdf` (home printer, for marking by hand) and `baseboard-holes.md` |
 | `python -m plotzker all` | `check`, `stl`, `layout`, `render` |
-| `python -m pytest` | Tests of both packages (`tests/`, `cadder/tests/`): design rules hold, every part is a sane printable solid, assembly parts connect (philosophy: `CODING_STANDARDS.md` §7) |
-| `mypy` | Type checks (`CODING_STANDARDS.md` §3) |
+| `python -m pytest` | The plotter's tests (`tests/`): design rules hold, every part is a sane printable solid, assembly parts connect (philosophy: cadder's `CODING_STANDARDS.md` §7). cadder's tests run in its own repository |
+| `mypy` | Type checks (cadder's `CODING_STANDARDS.md` §3) |
 | `ruff format . && ruff check .` | Formatting and lint (PEP 8) |
 
 After an intentional geometry change: review the new STLs/renders.
 
 **2D sketches (trial, D23):** a shape that is easier to draw than to code can be an SVG file
-next to the Python module that uses it. How to draw and use them:
-[`CODING_STANDARDS.md`](CODING_STANDARDS.md) §6.
+next to the Python module that uses it. How to draw and use them: cadder's
+`CODING_STANDARDS.md` §6.
 
 **Interactive preview:** open `preview.py` (repo root) in the PythonSCAD app, set the
 part or assembly name at the top, and render (F6). It builds the geometry with the repository's
@@ -475,20 +479,17 @@ part or assembly name at the top, and render (F6). It builds the geometry with t
 
 ## 7. Contribution guidelines
 
-These apply to everyone working on the project, human or AI agent.
+These apply to everyone working on the project, human or AI agent. The generic process (working
+on tasks, the hand-over checklist for CAD changes, FEM checks, measuring) is cadder's
+[`CONTRIBUTING.md`](../cadder/CONTRIBUTING.md) ([on GitHub](https://github.com/shevron/cadder/blob/master/CONTRIBUTING.md));
+this section adds the plotter's rules.
 
 ### 7.1 Working on the project
 
-- Pick work from the task list in [`STATUS.md`](STATUS.md); do **one task at a time** and
-  check its "done when" criterion.
-- Before designing around an unknown dimension or fact, **measure or check it** (with the
-  caliper; photos only as in §7.7) instead of guessing. Mark
-  any assumed value clearly as `ASSUMED` in code and as *assumed* in docs.
+- Pick work from the task list in [`STATUS.md`](STATUS.md).
 - Check the inventory (`STATUS.md`) and `docs/hardware.md` before designing around a part.
-- **Don't silently change a decision.** High-level decisions are in §4, detailed ones in
-  `STATUS.md`. To change one, propose it, explain the trade-off, and update the log once
-  it is agreed.
-- When comparing options, give a short table of trade-offs and a recommendation.
+- Decisions: high-level ones are in §4, detailed ones in `STATUS.md`; cadder's are in its
+  `docs/decisions.md`. None changes silently (cadder's `CONTRIBUTING.md` §1).
 - When a task is finished: tick it in `STATUS.md`, add follow-up tasks, record new or
   changed decisions and open questions there, update its inventory, key numbers and
   as-built notes (and `docs/`) with any new facts or measurements, and update its status
@@ -507,9 +508,9 @@ These apply to everyone working on the project, human or AI agent.
    Ø10 mm shafts with SK10 supports and SCS10UU blocks, 2020/2040/4020/4040 V-slot extrusion.
    Anything else must be justified and noted in this README.
 3. **CAD is PythonSCAD (Python).** The `plotzker` package under `src/` is the only CAD
-   source (D2). No other CAD formats as sources, with one exception on trial (D23):
+   source (D2), built on cadder. No other CAD formats as sources, with one exception on trial (D23):
    2D sketches as SVG files next to the module that extrudes them
-   (`CODING_STANDARDS.md` §6). STLs and renders
+   (cadder's `CODING_STANDARDS.md` §6). STLs and renders
    are generated outputs.
 4. **Safety:** printer heaters stay disabled in firmware and unconnected; mains wiring
    enclosed and earthed.
@@ -540,20 +541,11 @@ These apply to everyone working on the project, human or AI agent.
 
 ### 7.4 Code and CAD changes
 
-**Coding standards** (style, code structure, types, comments, CAD conventions and testing) are
-in [`CODING_STANDARDS.md`](CODING_STANDARDS.md); follow them for every change.
-
-- **Before handing over a CAD change:** `make check` and `make test` pass;
-  `python -m plotzker stl` regenerates `stl/`; `python -m plotzker render`
-  regenerates `renders/` (needs the PythonSCAD app). If geometry changed on purpose,
-  review the STLs/renders, and **look at the change from all sides**:
-  `make render-inspect NAMES="<parts and assemblies you touched>"` (rear, side and top views
-  as well as the normal one; `gantry_end_left` / `gantry_end_right` are close-ups of the
-  X drive ends) and open the PNGs. Passing tests don't catch features that look wrong.
-- **FEM check:** for a new structural part or a significant change to one (anything that affects
-  the load path: thickness, ribs, holes, fillets, material, print profile or orientation),
-  define or update its `PrintedPart` FEM spec and ask the `fem-analyst` sub-agent to check it (§7.6).
-  Report its verdict with the change; don't hand over a FAIL without saying so.
+Follow cadder's `CODING_STANDARDS.md` and this repository's [`CODING_STANDARDS.md`](CODING_STANDARDS.md)
+for every change, and cadder's hand-over checklist (`CONTRIBUTING.md` §2) before handing over a
+CAD change: `make check`, `make test`, `make stl`, `make render`, and
+`make render-inspect NAMES="<parts and assemblies you touched>"` (`gantry_end_left` /
+`gantry_end_right` are close-ups of the X drive ends); FEM check of structural parts (§7.6).
 
 ### 7.5 Firmware
 
@@ -564,34 +556,21 @@ in [`CODING_STANDARDS.md`](CODING_STANDARDS.md); follow them for every change.
 
 ### 7.6 FEM checks
 
-Structural printed parts are checked by FEM against their planned loads and allowed deflections
-(method: [`cadder/docs/fem.md`](cadder/docs/fem.md), the plotter's parts and data: [`docs/fem.md`](docs/fem.md)).
+The process is cadder's (`CONTRIBUTING.md` §3, method in cadder's `docs/fem.md`): a
+`PrintedPart` spec, checked by the **`cadder:fem-analyst`** sub-agent, verdict recorded. The
+plotter's parts, loads and modeling choices are in [`docs/fem.md`](docs/fem.md) (the project's FEM
+notes, `PROJECT.notes`). For the plotter:
 
-- **Define the part as a `PrintedPart`** (module-level `PART`, registered in `parts/__init__.py`):
-  print profile and material (`materials.DEFAULT_PRINT`, `DEFAULT_MATERIAL`), build direction,
-  the geometry in its model frame (`builder`) and the `print_pose` that turns it onto the bed,
-  the analysis frame (`frame="installed"` for loads stated in the model frame), load cases,
-  supports and displacement limits. Mark every
-  assumed number `assumed` and give its `source`. New assumed values and changed limits are
-  decisions: propose them to the user (§7.1).
-- **The author doesn't judge their own design:** ask the **`fem-analyst`** sub-agent
-  (`.claude/agents/fem-analyst.md`) with the part name. It runs `python -m plotzker fem NAME
-  --viz`, looks at the pictures and returns a verdict, an interpretation and suggested changes.
-  It never edits CAD or specs, and the answer is never adjusted to make a part pass. Start a
-  fresh sub-agent for each design iteration (say what changed); the report already compares
-  with the previous run, so resuming an old one only carries its long context along.
-- **After the check:** record the verdict in the task (`STATUS.md`); `fem/verdicts.toml` is
-  updated by the tool and committed. A FAIL is reported to the user with the sub-agent's
-  interpretation and the options (design change, different orientation or profile, changed
-  assumption); it is not silently worked around.
-- A new sub-agent definition only loads at session start.
+- A part is a `PrintedPart` with a module-level `PART`, registered in `parts/__init__.py`, with
+  the plotter's print profiles and material (`materials.DEFAULT_PRINT`, `DEFAULT_MATERIAL`).
+- New assumed values and changed limits are decisions: propose them to the user (§7.1).
+- Record the verdict in the task (`STATUS.md`); `fem/verdicts.toml` is committed.
 
 ### 7.7 Measuring parts from photos
 
-Ask for **caliper readings**. Photos are only for flat hole patterns and positions on one flat
-face ([`docs/photo-measurement.md`](docs/photo-measurement.md), D39): one top-down photo on the
-printed target, measured in the main session with `cadder photo`; no sub-agent. Photo estimates
-are *assumed* until checked with a caliper (§7.1).
+Caliper first; photos only for flat hole patterns (D39, cadder's `CONTRIBUTING.md` §4). The
+plotter's procedure: [`docs/photo-measurement.md`](docs/photo-measurement.md), measured in the
+main session with `cadder photo`; no sub-agent.
 
 ---
 
@@ -602,7 +581,7 @@ Copyright © 2026 Shahar Evron and the plotzker project contributors.
 | What | License |
 |------|---------|
 | The plotter's designs (`src/plotzker/`) and the STL, drawing, FreeCAD and render files generated from them; the plotter's documentation (`docs/`, `README.md`, `CODING_STANDARDS.md`, `STATUS.md`, `freecad/README.md`); `fem/verdicts.toml` | [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt) |
-| Software: all of `cadder/` (including its hardware models, 2D sketches, docs, the CPSK format and the FreeCAD addon), `tests/`, `firmware/`, `preview.py`, build and tool configuration, and anything not listed above | [LGPL-3.0-or-later](LICENSES/LGPL-3.0-or-later.txt) (with [GPL-3.0](LICENSES/GPL-3.0-or-later.txt), which it builds on) |
+| Software: `tests/`, `firmware/`, `preview.py`, build and tool configuration, and anything not listed above | [LGPL-3.0-or-later](LICENSES/LGPL-3.0-or-later.txt) (with [GPL-3.0](LICENSES/GPL-3.0-or-later.txt), which it builds on) |
 
 [`LICENSE`](LICENSE) has the same map with the license notices. Source files carry no headers.
 
@@ -614,7 +593,8 @@ by Shahar Evron and the plotzker project contributors,
 **Third-party software** is not included in the repository; it is installed separately and
 keeps its own license.
 
-- **PythonSCAD** is GPL-2.0-or-later, and both packages import it. Our sources keep the
+- **cadder** (LGPL-3.0-or-later) is a separate repository with its own license.
+- **PythonSCAD** is GPL-2.0-or-later, and plotzker and cadder import it. Our sources keep the
   licenses above, but distributing them *bundled with PythonSCAD* as one work means meeting
   the GPL (version 3) for that distribution; LGPL-3.0-or-later and CC BY-SA 4.0 both allow it.
 - STL files, drawings and renders are program output: PythonSCAD's GPL doesn't cover them.

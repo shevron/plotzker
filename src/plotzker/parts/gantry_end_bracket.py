@@ -44,6 +44,7 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, teardrop_x, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import SCS10UU_SPEC, VSLOT_SPEC, metric
+from cadder.loads import motor_loads
 from cadder.part import (
     DisplacementLimit,
     FemSpec,
@@ -55,17 +56,15 @@ from cadder.part import (
 )
 from cadder.printing import nut_slot
 from cadder.regions import Box, Cylinder, Placement
-from cadder.types import Matrix, Vec3
+from cadder.types import Matrix, Side
 from pythonscad import cube, cylinder, hull
 
-from plotzker.loads import X_BELT_LOADS, Y_BELT_LOADS
+from plotzker.loads import MOTOR_LOADS, X_BELT_LOADS, Y_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import BEAM, BRACKET, CLAMP, LOOM, TOL, X_DRIVE, X_IDLER, Y_AXIS
 from plotzker.parts.floating_idler import head_load, tower, tower_limits
-from plotzker.parts.motor_fem import motor_loads
 from plotzker.parts.x_motor_mount import FOOT_X
 from plotzker.parts.x_motor_mount import PULLEY_POINT as MOTOR_PULLEY
-from plotzker.types import Side
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -348,15 +347,6 @@ MOTOR_FOOTPRINT = Box(
 )
 
 
-def _centre(box: Box) -> Vec3:
-    """Middle of a flat footprint."""
-    return (
-        (box.lo[0] + box.hi[0]) / 2,
-        (box.lo[1] + box.hi[1]) / 2,
-        (box.lo[2] + box.hi[2]) / 2,
-    )
-
-
 def _x_belt_loads(side: Side, run_n: float, jam: bool) -> list[Load]:
     """Where the X belt's pull enters the bracket: the idler tower's screw-head seat (left; the
     tower is part of the bracket, so the pull acts at the axle's height) or the motor mount
@@ -369,10 +359,11 @@ def _x_belt_loads(side: Side, run_n: float, jam: bool) -> list[Load]:
     else:
         loads = motor_loads(
             MOTOR_FOOTPRINT,
+            MOTOR_LOADS,
             X_BELT_LOADS,
             jam,
             MOTOR_PULLEY,
-            _centre(MOTOR_FOOTPRINT),
+            MOTOR_FOOTPRINT.center,
             (1, 0, 0),
             (0, -1, 0),
             couples=False,

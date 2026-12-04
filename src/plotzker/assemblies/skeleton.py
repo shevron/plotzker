@@ -11,12 +11,10 @@ beside the shafts; the carriage sits on the beam at its travel position. Not pri
 
 from typing import TYPE_CHECKING
 
-import numpy as np
 from cadder.assembly import Assembly, AssemblyBuilder, HandleRef, InstanceRef, Parameter, Slider
-from cadder.handles import compose, handle
+from cadder.handles import compose, handle, slide_depth
 from cadder.hardware import Shaft, Sk10
 from cadder.part import PurchasedPart
-from cadder.types import Matrix
 from pythonscad import cube
 
 from plotzker.assemblies.carriage import CARRIAGE_UNIT
@@ -56,7 +54,7 @@ def moving_units(
     gantry = asm.add(GANTRY_UNIT, name="gantry", gantry_y=gantry_y)
     shaft = asm.instance(shafts["left"].instance)
     shaft_start = compose(shaft.placement, shaft.handle(shafts["left"].name).matrix)
-    depth = _depth(asm.instance("gantry").handle("bore_left").matrix, shaft_start)
+    depth = slide_depth(asm.instance("gantry").handle("bore_left").matrix, shaft_start)
     along = -shaft_start[1][2]  # into the shaft per mm of y
     travel = sorted(depth + (y - gantry_y) * along for y in Y_AXIS.gantry_y_range)
     gantry.connect("bore_left", shafts["left"], Slider(aligned=True, value=depth, limits=(travel[0], travel[1])))
@@ -66,20 +64,13 @@ def moving_units(
     carriage = asm.add(CARRIAGE_UNIT, name="carriage")
     seat = compose(handle([carriage_x, gantry_y, 0]), asm.instance("carriage").handle("beam").matrix)
     beam_start = asm.instance("gantry").handle("beam_start").matrix
-    depth = _depth(seat, beam_start)
+    depth = slide_depth(seat, beam_start)
     along = -beam_start[0][2]  # into the beam per mm of x
     travel = sorted(depth + (x - carriage_x) * along for x in CARRIAGE.center_x_range)
     carriage.connect(
         "beam", gantry.handle("beam_start"), Slider(aligned=True, value=depth, limits=(travel[0], travel[1]))
     )
     return gantry, carriage
-
-
-def _depth(own: Matrix, target: Matrix) -> float:
-    """How far a Slider takes ``own`` into ``target`` (both frames in one frame): along the
-    target's -z."""
-    offset = np.subtract(np.array(own)[:3, 3], np.array(target)[:3, 3])
-    return float(np.dot(offset, -np.array(target)[:3, 2]))
 
 
 #: Plain boxes for the skeleton's bed, the thickest media and the tool plate's area

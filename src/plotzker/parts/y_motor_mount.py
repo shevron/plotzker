@@ -30,15 +30,15 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, teardrop_x
 from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC
+from cadder.loads import motor_loads
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, PrintedPart, Support
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
 from pythonscad import cube, hull
 
-from plotzker.loads import Y_BELT_LOADS
+from plotzker.loads import MOTOR_LOADS, Y_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE
-from plotzker.parts.motor_fem import motor_loads
 from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
 
@@ -149,7 +149,9 @@ def _case(name: str, jam: bool) -> LoadCase:
         name,
         "Two belt runs pull the pulley forward (-y); the motor's weight; "
         + ("a jam adds the stall torque and the peak run tension" if jam else "preload tension"),
-        tuple(motor_loads(MOTOR_FACE, Y_BELT_LOADS, jam, PULLEY_POINT, FACE_POINT, (0, -1, 0), (-1, 0, 0))),
+        tuple(
+            motor_loads(MOTOR_FACE, MOTOR_LOADS, Y_BELT_LOADS, jam, PULLEY_POINT, FACE_POINT, (0, -1, 0), (-1, 0, 0))
+        ),
         "loads.Y_BELT_LOADS, loads.MOTOR_LOADS",
         sustained=not jam,
     )

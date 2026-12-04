@@ -11,7 +11,6 @@ from cadder.assembly import Assembly, AssemblyBuilder, Fixed, HandleRef, Instanc
 from cadder.handles import handle
 from cadder.hardware import ECCENTRIC_SPEC, EccentricSpacer, HexNut, SocketHeadScrew, VSlot, VWheel, metric
 
-from plotzker.assemblies.nuts import pressed_nuts
 from plotzker.params import BEAM, CARRIAGE, CLAMP
 from plotzker.parts import belt_clamp, x_carriage
 
@@ -49,7 +48,7 @@ def _define_carriage(asm: AssemblyBuilder, ecc_rot: float) -> None:
         wheel = asm.add(VWheel(), name=f"wheel_bottom_{i}")
         wheel.connect("front", spacer.handle("wheel"), Revolute())
         _axle_bolt(asm, f"bottom_{i}", spacer.handle("bore"), bolt_in_bore, wheel)
-    clamp_nuts = pressed_nuts(asm, carriage.handles("belt_clamp_nuts"), "belt_clamp_nut")
+    clamp_nuts = asm.press_nuts(carriage.handles("belt_clamp_nuts"), "belt_clamp_nut")
     for i, mount in enumerate(carriage.handles("belt_clamps")):
         clamp = asm.add(belt_clamp.PART, name=f"belt_clamp_{i}", color="Gold")
         clamp.connect("mount", mount)
@@ -61,11 +60,11 @@ def _define_carriage(asm: AssemblyBuilder, ecc_rot: float) -> None:
     # adjustment, as params.XEndstopMount.head_x_min assumes), a captive nut inside
     lock_nut = asm.add(HexNut(3), name="trigger_lock_nut")
     lock_nut.connect("top", carriage.handle("trigger_screw"))
-    (captive,) = pressed_nuts(asm, carriage.handles("trigger_nut"), "trigger_nut")
+    (captive,) = asm.press_nuts(carriage.handles("trigger_nut"), "trigger_nut")
     trigger = SocketHeadScrew(3, CARRIAGE.trigger_screw_length)
     asm.fasten(trigger, lock_nut.handle("bottom"), thread=captive, name="trigger_screw")
     # the tool plate's captive nuts: the tool head's screws reach into them
-    for i, nut in enumerate(pressed_nuts(asm, carriage.handles("tool_plate_nuts"), "tool_plate_nut")):
+    for i, nut in enumerate(asm.press_nuts(carriage.handles("tool_plate_nuts"), "tool_plate_nut")):
         asm.expose(f"tool_plate_nuts[{i}]", nut)
     for i, hole in enumerate(carriage.handles("tool_plate_holes")):
         asm.expose(f"tool_plate_holes[{i}]", hole)

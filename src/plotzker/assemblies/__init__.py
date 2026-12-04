@@ -5,11 +5,11 @@ render name (``renders/<name>.png``) to its :class:`~cadder.assembly.Assembly`.
 """
 
 from cadder.assembly import Assembly
+from cadder.hardware.gallery import hardware_gallery
 
 from plotzker.assemblies import (
     carriage,
     gantry,
-    hardware_gallery,
     machine,
     pen_holder,
     psu_mount,
@@ -24,7 +24,7 @@ ASSEMBLIES: dict[str, Assembly] = {
         gantry.GANTRY_FIT_CHECK,
         gantry.GANTRY_END_LEFT,
         gantry.GANTRY_END_RIGHT,
-        hardware_gallery.HARDWARE_GALLERY,
+        hardware_gallery(),
         machine.MACHINE,
         pen_holder.PEN_HOLDER_FIT_CHECK,
         psu_mount.PSU_MOUNT_FIT_CHECK,

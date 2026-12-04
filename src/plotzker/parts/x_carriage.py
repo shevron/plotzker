@@ -49,6 +49,7 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, lever_couple, teardrop_x
 from cadder.handles import FLIP, Handle, compose, face_handle, handle
 from cadder.hardware import ECCENTRIC_SPEC, metric
+from cadder.loads import G
 from cadder.part import (
     DisplacementLimit,
     FemSpec,
@@ -64,7 +65,7 @@ from cadder.regions import Box, Cylinder
 from cadder.types import Matrix, Vec3
 from pythonscad import cube, cylinder, hull, linear_extrude, polygon
 
-from plotzker.loads import ACCELERATION, CARRIAGE_HEAD_KG, PEN_KNOCK, PEN_TIP_Z, X_BELT_LOADS, G
+from plotzker.loads import ACCELERATION, CARRIAGE_HEAD_KG, PEN_KNOCK, PEN_TIP_Z, X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import BEAM, CARRIAGE, CLAMP, TOL, TOOL_PLATE, X_BELT
 

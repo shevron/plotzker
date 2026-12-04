@@ -214,6 +214,15 @@ def test_xt60_flange_lies_on_the_wall():
     assert volume(plug.translate([0, 0, 0.3]) & hood) > 10
 
 
+def test_xt60_goes_in_one_way_only():
+    """Turned over (180° about its axis), the body's square corners meet the cutout's rounded
+    ones."""
+    hood = psu_hood.PART.solid()
+    turned = XT60_FEMALE.solid().rotate([0, 180, 0])
+    plug = mate(turned, XT60_FEMALE.handle("holes", 0), psu_hood.PART.handle("xt60_holes", 0))
+    assert volume(plug & hood) > 0.5
+
+
 # --- the whole machine (T3.7)
 
 #: gantry and carriage at their four corners of travel (front/back, left/right)

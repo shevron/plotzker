@@ -16,8 +16,9 @@ sleeve. The XT60E-F (flanged female) sits low on the board-side wall, below the 
 underside, so its plug and cable run under the board straight to the controller. Its flange
 lies on the wall's outer face, long side across the hood's depth, its body through a cutout;
 two countersunk M3 screws through the flange and the wall take plain nuts on the wall's inner
-face (a flat of each nut toward the body: it clears by only 0.25). The cutout is not keyed:
-mind the polarity when wiring it.
+face (a flat of each nut toward the body: it clears by only 0.25). The cutout follows the
+body, its two rounded corners at the top (toward the PSU), so the connector goes in one way
+only: wire the polarity to suit.
 
   section in front of the PSU (PSU frame: x down the PSU from the label wall, z out of the
   bottom face; the board is to the left)
@@ -42,8 +43,8 @@ Hardware:
 
 Print: default profile (``profiles/default.toml``); front wall down; no supports: the walls
 are vertical; the only bridges are the inlet cutout's top edge (48 mm), the XT60 cutout's
-(~12 mm), the teardrop holes and the lower XT60 hole's flat top (its point would leave 0.3 of
-wall under the cutout).
+(5.6 mm between its rounded corners), the teardrop holes and the lower XT60 hole's flat top
+(its point would leave only 0.6 of wall under the cutout).
 
 FEM: not structural (the brackets carry the supply; the hood only covers its terminal end).
 """
@@ -56,7 +57,7 @@ from cadder.handles import Handle, face_handle, handle
 from cadder.part import PrintedPart
 from pythonscad import cylinder, linear_extrude, union
 
-from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC, XT60_SPEC
+from plotzker.hardware import C14_INLET_SPEC, PSU_SPEC, XT60_SPEC, xt60_body_section
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import PSU_MOUNT, TOL
 
@@ -182,13 +183,9 @@ def psu_hood_installed() -> Solid:
         )
     # XT60: the body's cutout and the flange's screw holes through the wall
     cut_x, cut_y = PSU_MOUNT.xt60_cutout
-    body = body - box(
-        PSU_MOUNT.xt60_x - cut_x / 2,
-        PSU_MOUNT.xt60_y - cut_y / 2,
-        oz0 - 1,
-        PSU_MOUNT.xt60_x + cut_x / 2,
-        PSU_MOUNT.xt60_y + cut_y / 2,
-        iz0 + 1,
+    cutout = xt60_body_section(cut_y, cut_x, PSU_MOUNT.xt60_cutout_radius)  # width, rounded end → +y
+    body = body - linear_extrude(cutout, height=iz0 - oz0 + 2).rotate([0, 0, 90]).translate(
+        [PSU_MOUNT.xt60_x, PSU_MOUNT.xt60_y, oz0 - 1]
     )
     xt60_hole_dia = TOL.bolt_hole_dia(XT60_SPEC.hole_screw_size)
     for y in PSU_MOUNT.xt60_hole_ys:

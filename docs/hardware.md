@@ -194,6 +194,7 @@ dimensions for it.
 | Screw holes | 2, on the flange's long axis, **25 apart** | measured (user) |
 | Hole and countersink | Ø3.2, 90° countersink Ø6.0 on the front | *assumed* |
 | Body behind the flange (= panel cutout) | **19.0 × 11.6**, **12.2** long | measured (user) |
+| Body corners | **3** radius on the two corners of one narrow side | tuned on the test print (user) |
 | Solder cups behind the body | 15.5 × 7.0, 5 long | *assumed* |
 | Mating face | flush with the flange's front | *assumed* |
 | Supplied screws | **M3×8 countersunk** (any M3 countersunk will do) | user |

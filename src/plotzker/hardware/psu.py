@@ -22,7 +22,7 @@ from cadder.component import HandleSet
 from cadder.geometry import box
 from cadder.handles import Handle, face_handle
 from cadder.part import PurchasedPart
-from pythonscad import cube, cylinder, linear_extrude, polygon, union
+from pythonscad import circle, cube, cylinder, hull, linear_extrude, polygon, square, union
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -134,6 +134,7 @@ class Xt60Spec:
     countersink_dia: float = 6.0  #: ASSUMED: 90°, on the front face, for an M3 countersunk head
     body: tuple[float, float] = (19.0, 11.6)  #: behind the flange: the panel cutout (measured)
     body_length: float = 12.2  #: behind the flange (measured)
+    body_radius: float = 3  #: the two corners of one narrow side (fits the test print)
     cups: tuple[float, float] = (15.5, 7.0)  #: ASSUMED: the solder cups behind the body
     cups_length: float = 5.0  #: ASSUMED
     mating_depth: float = 0.0  #: ASSUMED: the mating face flush with the flange's front
@@ -203,9 +204,18 @@ def c14_inlet() -> Solid:
     return (flange | body | tabs).color("#111")
 
 
+def xt60_body_section(width: float, height: float, radius: float) -> Solid:
+    """2D outline of the XT60E-F's body (or its cutout), centered: ``width`` along x, the two
+    corners of the +x narrow side rounded."""
+    corners = union(
+        *(circle(r=radius, fn=32).translate([width / 2 - radius, s * (height / 2 - radius)]) for s in (-1, 1))
+    )
+    return hull(union(square([width - radius, height]).translate([-width / 2, -height / 2]), corners))
+
+
 def xt60_female() -> Solid:
     """The XT60E-F in its own frame: the flange's front face at y = 0, the body toward -y, the
-    flange's long side along x, its short side along z."""
+    flange's long side along x, its short side along z, the body's rounded side toward +x."""
     flange_w, flange_h = XT60_SPEC.flange
     t = XT60_SPEC.flange_thickness
     flange = box(-flange_w / 2, -t, -flange_h / 2, flange_w / 2, 0, flange_h / 2)
@@ -216,7 +226,11 @@ def xt60_female() -> Solid:
         ).translate([0, 0, t - sink])
         flange = flange - hole.rotate([-90, 0, 0]).translate([x, -t, 0])
     body_w, body_h = XT60_SPEC.body
-    body = box(-body_w / 2, -t - XT60_SPEC.body_length, -body_h / 2, body_w / 2, -t + 0.01, body_h / 2)
+    body = (
+        linear_extrude(xt60_body_section(body_w, body_h, XT60_SPEC.body_radius), height=XT60_SPEC.body_length + 0.01)
+        .rotate([90, 0, 0])
+        .translate([0, -t + 0.01, 0])
+    )
     cups_w, cups_h = XT60_SPEC.cups
     back = t + XT60_SPEC.body_length
     cups = box(-cups_w / 2, -back - XT60_SPEC.cups_length, -cups_h / 2, cups_w / 2, -back + 0.01, cups_h / 2)

@@ -19,6 +19,7 @@ from plotzker.hardware.psu import (
     XT60_SPEC,
     c14_inlet,
     psu,
+    xt60_body_section,
     xt60_female,
 )
 
@@ -48,6 +49,7 @@ __all__ = [
     "endstop_keepout",
     "endstop_placed",
     "psu",
+    "xt60_body_section",
     "xt60_female",
     "y_shaft",
 ]

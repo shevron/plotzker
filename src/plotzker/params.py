@@ -584,7 +584,7 @@ class PsuMount:
     xt60_x: float = 100
     xt60_y: float = -22
     #: the body's cutout through the wall, per side round the body
-    xt60_cutout_fit: float = 0.3
+    xt60_cutout_fit: float = 0.0
     #: countersunk M3 supplied with the connector (user); plain nuts on the wall's inner face
     xt60_screw_length: float = 8
 
@@ -593,6 +593,11 @@ class PsuMount:
         """The body's cutout: along x (the connector's height) and along y (its width)."""
         width, height = XT60_SPEC.body
         return height + 2 * self.xt60_cutout_fit, width + 2 * self.xt60_cutout_fit
+
+    @property
+    def xt60_cutout_radius(self) -> float:
+        """The cutout's two rounded corners at its top (+y), following the body's."""
+        return XT60_SPEC.body_radius + self.xt60_cutout_fit
 
     @property
     def xt60_hole_ys(self) -> tuple[float, float]:

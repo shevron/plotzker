@@ -169,8 +169,12 @@ Open:
     XT60H-F: flange on the board-side wall's outer face (long side across the hood's depth),
     body through a cutout in the plain 2 mm wall, 2 × M3×8 countersunk (supplied) into plain
     nuts on the wall's inner face (no nut traps: they are inside the hood). Each nut needs a
-    flat toward the body (0.25 clearance). The cutout is not keyed: mind the polarity when
-    wiring. Flange, hole spacing and body measured; the countersink and solder cups *assumed*.
+    flat toward the body (0.25 clearance). Flange, hole spacing and body measured; the
+    countersink and solder cups *assumed*.
+  - ✅ (2026-12-03) The XT60 cutout follows the body's rounded corners, at the top (toward the
+    PSU): the connector goes in one way only.
+  - ✅ (2026-12-04) A test print of the hood's XT60 corner fits perfectly (user) with a 3 mm body radius and
+    **0 cutout fit** (0.3 and 0.2 per side were loose); the cutout's bridge is 5.6 mm.
   - ✅ FEM of `psu_bracket`: **accepted by the user, print as is.** Agreed limits: 0.5 mm under
     the PSU's weight, 1 mm if leant on. Last result: weight 0.18 mm, leant on 0.71 mm, official
     verdict INCONCLUSIVE (mesh convergence 5.8 % vs 5 %), abuse strength 0.93–1.09 at the flange

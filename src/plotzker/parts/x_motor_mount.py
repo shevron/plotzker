@@ -216,8 +216,9 @@ PART = PrintedPart(
             Support(
                 "foot_bearing",
                 FOOT_BEARING,
-                "Foot resting on the bracket's base: held in z",
+                "Foot resting on the bracket's base: pushes up only",
                 constrain=(False, False, True),
+                pushes=(0, 0, 1),
             ),
             Support("front_bolt_zone_a", BOND_ZONES[0], "Friction round the -x front bolt: bonded"),
             Support("front_bolt_zone_b", BOND_ZONES[1], "Friction round the +x front bolt: bonded"),

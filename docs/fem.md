@@ -33,9 +33,11 @@ Commands: `cadder fem NAME... [--viz]` (`make fem NAMES="..."`), `cadder fem-sta
 
 ## Modeling choices
 
-- Mount feet clamped by a screw: a bonded zone round the screw (`regions.bond_zone`) on top of a
-  z-only support for the rest of the foot. The beam on a bracket's face plate is a support, not
-  a load.
+- Mount feet clamped by a screw: a bonded zone round the screw (`regions.bond_zone`) and a
+  push-only support for the rest of the foot (`pushes=(0, 0, 1)`, D49). The baseboard or
+  bracket base pushes the foot up but can't hold it down, so where the belt lifts the foot it
+  is free; the report notes how much of the foot stays in contact. The beam on a bracket's face
+  plate is a support, not a load.
 - The belt tensioner's parts build their spec from one description (`slider_fem`, `mount_fem` in
   `parts/floating_idler.py`) placed in each part's frame with a `Placement`.
 - Abuse cases (pen knock, servo stall, motor jam) get a strength check only, no displacement

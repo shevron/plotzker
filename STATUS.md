@@ -5,7 +5,7 @@ detailed decisions, inventory, key numbers, as-built design notes and ideas. Goa
 requirements, the high-level design and the coding standards are in
 [`README.md`](README.md); references like "README §3.2" point there.
 
-> **Status** (2026-12-05; motor mounts re-checked with the motor as a rigid body, D48): the **X axis is built and works** on the bench (Creality V4.2.2,
+> **Status** (2026-12-05; mount feet rest on push-only supports, D49; motor mounts re-checked with the motor as a rigid body, D48): the **X axis is built and works** on the bench (Creality V4.2.2,
 > D41): all printed X parts are tested, it homes and travels (T2.7). The pen servo runs from the
 > board's 5 V (T2.4). The rest of the mechanical
 > CAD for v1 is designed; open are the X cable (T3.8), the PSU hood (now with a flanged XT60E-F, ready to reprint) and brackets (T3.31) and a
@@ -127,27 +127,34 @@ Open:
   - `gantry_end_bracket_left` FAIL (the tower seat's vertical movement at belt peak, over its
     0.1 mm limit); the printed part works in the X-axis tests;
   - the motor mounts, re-checked 2026-12-05 with the motor as a rigid body (D48): the pulley
-    limits pass widely (shaft tilt 0.13° X, 0.06° Y, of 0.5°). Both official runs are
-    INCONCLUSIVE only by the convergence check (6.5 % X, 5.01 % Y, limit 5 %); finer diagnostic
-    meshes converge. What is left is strength, from the plate bending in its own plane under the
-    belt pull, which loads the layers at the plate's root:
-    - `x_motor_mount`: the plate's base now widens outboard in its own plane (a 2.35 mm wedge,
-      20 mm high, up to the loom anchor; the foot no longer sticks out past the plate's edge,
-      which made a sharp corner): 121 % preload / 104 % peak (was 147 / 123 %), 137 / 118 % on
-      a finer mesh. The peak sits at the end of the foot's support (held in z both ways) and
-      rises as the mesh gets finer, so the analyst judges it mostly an artifact; without it the
-      root is about 0.8–1.0 (MARGINAL). Settling it needs a push-only base with bolt preload
-      (not in cadder), a support only under the bolt clamp (a spec change), or a load test of
-      the printed part (about 240 N at the pulley). The rear foot can't reach under the motor
-      (it makes a sharp corner under the motor, 155–191 %). The printed part (without the wedge)
-      works in the X-axis tests;
-    - `y_motor_mount_left` MARGINAL in substance (0.93 official, 0.99 fine mesh, preload case);
-      the analyst sees no need to redesign; not yet printed and tested;
+    limits pass (shaft tilt at most 56 % of 0.5°, Y with the push-only foot). What is left is
+    strength at the plate's root and the foot's bosses:
+    - `x_motor_mount` INCONCLUSIVE: the plate's base widens outboard in its own plane (a 2.35 mm
+      wedge, 20 mm high, up to the loom anchor). With the push-only foot (D49): 122 % preload /
+      108 % peak, at the inside corner of plate and foot beside the -x front bolt. The value
+      rises with the mesh (145 % at 1.3 mm), which points to a sharp corner. The analyst
+      suggests a 3–5 mm fillet along that corner. The printed part (without the wedge) works
+      in the X-axis tests;
+    - `y_motor_mount_left` INCONCLUSIVE officially. The finer diagnostic mesh converges and
+      gives FAIL: 568 % preload / 470 % peak (was 93 / 78 % with the clamped foot), crushing at
+      the inside corner of the rear countersink boss. Only about 40 % of the foot stays down,
+      the part tips about its two screws, and the pulley limits still pass (tilt 56 %). The
+      compressive strength defaults to the tensile one;
     - both scale with the assumed 80 N belt preload (2 × 40 N): to be measured;
+  - `y_idler_mount_left` / `_right` FAIL with the push-only foot (D49; both were PASS): the tower
+    seat moves 0.149 mm vertically (limit 0.1) and 0.115 mm sideways at belt peak, and
+    strength is 110–112 % preload. Only about 21 % of the foot stays down: the tower stands
+    about 27 mm inboard of the line through the two screws and rocks;
+  - the mounts on push-only feet (D49) all share a cause: with no screw preload, the foot lifts
+    off between the screws. Real wood screws and bolts clamp it down, so the truth lies between
+    D49 and the old clamped foot. Next step: model the screw clamp (a preload in cadder), or
+    put a screw nearer the upright or tower and add fillets at the roots;
   - `pen_holder_body` MARGINAL (2026-11-27, after the horn fix: sideways knock 0.95 and
     back knock 0.90 of the limit at the lower rod seat, as before; servo stall passes, 0.80,
     was 0.76), not yet printed and tested.
   `idler_slider` MARGINAL is accepted after its print test; `psu_bracket` is under T3.31.
+  The other structural parts show STALE since cadder 7ccdc14 (wood and Poisson ratio fixes),
+  which changed every spec hash; they need re-running.
   `belt_clamp` is not structural (D46). *Done when:* each verdict is accepted or the part is
   changed.
 - ⬜ **T3.8 Cable management** (D32: loose loom on printed rails). Moving cables: X motor and X
@@ -490,6 +497,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D46 | **Belt clamp, loom parts and PSU hood are `PrintedPart`s, not structural** (PETG): the belt clamp's screws and the nuts in the bracket or carriage take the belt pull, the cap is only squeezed; the clamp prints on a new `fine` profile (0.4 mm nozzle, 0.12 mm layers, 4 perimeters, 100 % infill) for its tooth ridges, the others on `default` | ✅ | `docs/fem.md` |
 | D47 | **cadder in its own repository** ([shevron/cadder](https://github.com/shevron/cadder), public; amends D36): checked out beside this one (`../cadder`) and installed editable (`[tool.uv.sources]` path); its history kept (filter-repo). cadder owns the generic coding standards, contribution process, decision log (C1–C8) and the Claude Code plugin (`cadder:fem-analyst`, `cadder-project` skill); plotzker's docs reference them and add the plotter's rules. Generic helpers and tests moved into cadder (its pytest plugin runs the generic project tests); `cadder init` starts a new project without plotzker. The command line is cadder's alone (`cadder COMMAND`, 2026-12-05): the `plotzker` script and `python -m plotzker` are gone, and the baseboard template is a registered drilled board (`cadder drilling`). Revert point: git tag `pre-cadder-repo` | ✅ | README §5, §6 |
 | D48 | **Motor mounts: the motor is a rigid body, judged at the pulley** (2026-12-05): in the FEM of `x_motor_mount` and `y_motor_mount_*` the NEMA17 is a rigid body bonded to the plate on its four M3 screws' clamped areas (cadder's `RigidBody`, `clamp_zone`), loaded by the belt pull at the pulley, its weight at its middle and the stall torque. It replaced loads spread over the 42 × 42 face, which let the plate twist freely under a motor that really holds it. The face limits (largest movement over the face; a twist read as 1–2 mm "sideways" at the corners) became limits at the pulley: along the belt 0.3 mm, along the shaft 0.3 mm, vertical 0.1 mm, and **shaft tilt 0.5°** (timing-belt guidance: 0.25–0.5° of misalignment), all *assumed* | ✅ | `motor_fem.py`, `docs/fem.md` |
+| D49 | **Mount feet rest on push-only supports** (2026-12-05): the foot of `x_motor_mount`, `y_motor_mount_*` and `y_idler_mount_*` rests on its base through a push-only support (cadder's `Support.pushes`). The base pushes the foot up but can't hold it down, and the faces the FEM finds pulling are released. Bonded zones round the screws stay. It replaced a support held in z both ways, which glued the whole foot to the base. There is no screw preload yet, so the result is harsher than reality where the foot lifts off between the screws | ✅ | `docs/fem.md`, cadder `docs/fem.md` |
 
 ---
 

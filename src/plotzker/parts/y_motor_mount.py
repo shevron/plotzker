@@ -171,8 +171,9 @@ PART_LEFT = PrintedPart(
             Support(
                 "foot_bearing",
                 FOOT_BEARING,
-                "Foot resting on the baseboard: held in z",
+                "Foot resting on the baseboard: pushes up only",
                 constrain=(False, False, True),
+                pushes=(0, 0, 1),
             ),
             Support("screw_zone_front", BOND_ZONES[0], "Friction round the front screw: bonded"),
             Support("screw_zone_rear", BOND_ZONES[1], "Friction round the rear screw: bonded"),

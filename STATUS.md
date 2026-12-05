@@ -131,10 +131,16 @@ Open:
     INCONCLUSIVE only by the convergence check (6.5 % X, 5.01 % Y, limit 5 %); finer diagnostic
     meshes converge. What is left is strength, from the plate bending in its own plane under the
     belt pull, which loads the layers at the plate's root:
-    - `x_motor_mount`: 147 % (preload), rising on finer meshes (179 %) at the sharp plate-to-foot
-      corner on the -x side; the field around it is about 1.0–1.3. Printed part works in the
-      X-axis tests. Options: fillet and a -x gusset at the root, a thicker root, or print it on its
-      back;
+    - `x_motor_mount`: the plate's base now widens outboard in its own plane (a 2.35 mm wedge,
+      20 mm high, up to the loom anchor; the foot no longer sticks out past the plate's edge,
+      which made a sharp corner): 121 % preload / 104 % peak (was 147 / 123 %), 137 / 118 % on
+      a finer mesh. The peak sits at the end of the foot's support (held in z both ways) and
+      rises as the mesh gets finer, so the analyst judges it mostly an artifact; without it the
+      root is about 0.8–1.0 (MARGINAL). Settling it needs a push-only base with bolt preload
+      (not in cadder), a support only under the bolt clamp (a spec change), or a load test of
+      the printed part (about 240 N at the pulley). The rear foot can't reach under the motor
+      (it makes a sharp corner under the motor, 155–191 %). The printed part (without the wedge)
+      works in the X-axis tests;
     - `y_motor_mount_left` MARGINAL in substance (0.93 official, 0.99 fine mesh, preload case);
       the analyst sees no need to redesign; not yet printed and tested;
     - both scale with the assumed 80 N belt preload (2 × 40 N): to be measured;

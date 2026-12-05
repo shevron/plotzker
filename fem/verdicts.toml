@@ -50,7 +50,7 @@ spec = "de22b8991a8e127b"
 [x_motor_mount]
 verdict = "INCONCLUSIVE"
 date = "2026-12-05"
-geometry = "64e42f3713936bcd"
+geometry = "e85964779a208b46"
 spec = "4ac92df0d1580440"
 
 [y_idler_mount_left]

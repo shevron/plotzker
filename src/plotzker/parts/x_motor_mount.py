@@ -36,12 +36,12 @@ from cadder.hardware import NEMA17_SPEC, SCS10UU_SPEC, metric
 from cadder.part import FemSpec, PrintedPart, Support
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
-from pythonscad import cube, cylinder
+from pythonscad import cube, cylinder, hull
 
 from plotzker.loads import X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
-from plotzker.params import BRACKET, TOL, X_BELT, X_DRIVE, Y_AXIS
+from plotzker.params import BRACKET, LOOM, TOL, X_BELT, X_DRIVE, Y_AXIS
 
 if TYPE_CHECKING:
     from pythonscad import Solid
@@ -50,7 +50,10 @@ AXIS_Z = X_BELT.pulley_axis_z - Y_AXIS.scs_top_z  #: motor axis, local z
 FOOT_Z0 = BRACKET.base_thickness  #: the foot sits on the bracket base
 PLATE_X = (X_DRIVE.motor_x - NEMA17_SPEC.width / 2, X_DRIVE.motor_x + NEMA17_SPEC.width / 2)
 PLATE_TOP = AXIS_Z + NEMA17_SPEC.width / 2
-#: The foot's x extent (under the SCS block and the plate)
+#: Outboard end of the plate's root wedge, short of the loom anchor (never inside the plate)
+ROOT_X0 = min(LOOM.anchor_x[1] + X_DRIVE.root_wedge_gap, PLATE_X[0])
+#: The foot's x extent (under the SCS block and the plate; the root wedge reaches further out, in
+#: the plate's thickness only, clear of the Y loom leaving its anchor)
 FOOT_X = (min(-SCS10UU_SPEC.width / 2 - 1, PLATE_X[0]), max(SCS10UU_SPEC.width / 2, PLATE_X[1]))
 MOTOR_BOTTOM = AXIS_Z - NEMA17_SPEC.width / 2
 #: Motor: its face on the plate's front face, shaft axis along -y toward the beam
@@ -93,6 +96,15 @@ def x_motor_mount_left() -> Solid:
     plate = cube([NEMA17_SPEC.width, X_DRIVE.motor_plate_thickness, PLATE_TOP - FOOT_Z0]).translate(
         [PLATE_X[0], X_DRIVE.plate_y0, FOOT_Z0]
     )
+    foot_top = FOOT_Z0 + X_DRIVE.foot_thickness
+    wedge = hull(
+        cube([PLATE_X[0] - ROOT_X0 + EPS, X_DRIVE.motor_plate_thickness, foot_top - FOOT_Z0]).translate(
+            [ROOT_X0, X_DRIVE.plate_y0, FOOT_Z0]
+        ),
+        cube([EPS, X_DRIVE.motor_plate_thickness, EPS]).translate(
+            [PLATE_X[0], X_DRIVE.plate_y0, foot_top + X_DRIVE.root_wedge_height]
+        ),
+    )
     rib = cube(
         [X_DRIVE.motor_rib_thickness, X_DRIVE.foot_y[1] - X_DRIVE.motor_face_y + EPS, MOTOR_BOTTOM - 0.5 - FOOT_Z0]
     ).translate([X_DRIVE.motor_x - X_DRIVE.motor_rib_thickness / 2, X_DRIVE.motor_face_y - EPS, FOOT_Z0])
@@ -125,7 +137,7 @@ def x_motor_mount_left() -> Solid:
         for dx in (-1, 1)
         for dz in (-1, 1)
     ]
-    mount = (foot | plate | rib) - bolts - recess - boss - screws
+    mount = (foot | plate | wedge | rib) - bolts - recess - boss - screws
     return mount
 
 

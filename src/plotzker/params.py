@@ -1153,6 +1153,10 @@ class XDrive:
     motor_x: float = 1  #: DESIGN: motor shaft x (near the beam end)
     motor_plate_thickness: float = 5  #: front face = plate_y0
     motor_rib_thickness: float = 6  #: rib under the motor
+    #: DESIGN (D48): the plate's base widens outboard (-x), in the plate's own plane, as a wedge up
+    #: to the loom anchor: the belt pull bends the plate in its plane, pulling up its outboard edge
+    root_wedge_height: float = 20  #: above the foot's top
+    root_wedge_gap: float = 0.5  #: to the loom anchor
     # Idler: a floating slider tied to a tower on the bracket (X_IDLER, T3.22)
     #: DESIGN (T3.16): idler axle at mid-travel, outboard of the beam end
     idler_x: float = -21

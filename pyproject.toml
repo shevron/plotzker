@@ -66,7 +66,7 @@ known-third-party = ["cadder", "pythonscad", "vtk"]
 # Mypy checks plotzker; cadder is typed (py.typed) and checked in its own repository.
 [tool.mypy]
 python_version = "3.14"
-mypy_path = ["src", "../cadder/stubs"]  # cadder's pythonscad stub
+mypy_path = ["src"]  # pythonscad's types: cadder's pythonscad-stubs package
 packages = ["plotzker"]
 strict = true
 cache_dir = ".mypy_cache"

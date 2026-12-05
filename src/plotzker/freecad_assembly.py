@@ -5,7 +5,7 @@ the reference pose (gantry and carriage at mid-travel, pen up): every part is a 
 model's moving connections (the gantry on its shaft, the carriage on the beam, the pen slide,
 the pulleys, idlers, wheels and servo horn) are its joints, the rest the rigid bodies. What
 the model doesn't say is here: which parts to see through, and the manifest's notes.
-``python -m plotzker freecad``.
+``cadder freecad``.
 """
 
 from cadder.freecad import FreeCadAssembly

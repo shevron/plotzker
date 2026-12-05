@@ -1,6 +1,6 @@
 # FreeCAD assembly
 
-`make freecad` (`python -m plotzker freecad`) builds `PenPlotter.FCStd`, a FreeCAD 1.x Assembly
+`make freecad` (`cadder freecad`) builds `PenPlotter.FCStd`, a FreeCAD 1.x Assembly
 of the machine at mid-travel, pen up. It is derived from the machine's assembly model
 (`assemblies/machine.py`) by cadder (`cadder.freecad.from_model.from_assembly`); the plotter's
 `src/plotzker/freecad_assembly.py` only adds what the model doesn't say: the reference pose,
@@ -13,7 +13,7 @@ the manifest and the general limitations: [`cadder/docs/freecad.md`](../../cadde
 - Build: grounds the baseboard, fixes every component to its rigid body's root and adds the
   joints below (about 5 s).
 
-`python -m plotzker freecad --export-only` stops after the export (no FreeCAD needed).
+`cadder freecad --export-only` stops after the export (no FreeCAD needed).
 
 Open `PenPlotter.FCStd` in FreeCAD and drag parts in the Assembly workbench.
 

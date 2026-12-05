@@ -16,7 +16,7 @@ develop:  ## Set up the development environment (.venv on pyenv's Python, all de
 	pyenv install --skip-existing $(PYTHON_VERSION)
 	test -d .venv || uv venv --python "$$(pyenv which python)"
 	uv sync --extra dev --extra diff --extra fem --extra photo --extra studio
-	uv run --extra fem python -m plotzker fem-setup
+	uv run --extra fem cadder fem-setup
 
 clean:  ## Remove all generated files (STLs, plates, renders, FreeCAD assembly, caches, build output); keeps .venv
 	rm -rf stl plates renders fem/results freecad/*/ freecad/*.FCStd freecad/*.FCBak build dist .pytest_cache .ruff_cache .mypy_cache
@@ -39,35 +39,35 @@ test:  ## Run the unit tests (pytest)
 	$(UV_RUN) python -m pytest
 
 stl:  ## Generate the STLs of all printable parts into stl/
-	$(UV_RUN) python -m plotzker stl
+	$(UV_RUN) cadder stl
 
-layout:  ## Generate the baseboard drilling template (1:1 SVG, A0 PDF), A4 dimension sheets and hole table into docs/
-	$(UV_RUN) python -m plotzker layout
+layout:  ## Generate the baseboard drilling template (cadder drilling) (1:1 SVG, A0 PDF), A4 dimension sheets and hole table into docs/
+	$(UV_RUN) cadder drilling
 
 render:  ## Generate PNG renders of all parts and assemblies into renders/ (needs the PythonSCAD app)
-	$(UV_RUN) python -m plotzker render
+	$(UV_RUN) cadder render
 
 render-inspect:  ## Render every view (iso, rear iso, front, rear, left, right, top) into renders/inspect/; NAMES="x_carriage gantry" limits it
-	$(UV_RUN) python -m plotzker render --inspect $(NAMES)
+	$(UV_RUN) cadder render --inspect $(NAMES)
 
 ASSEMBLIES ?= machine
 plates:  ## Lay out the printed parts on print beds into plates/<assembly>/ (one STL per plate); ASSEMBLIES="carriage machine", BED=220x220
-	for name in $(ASSEMBLIES); do $(UV_RUN) python -m plotzker plates $$name $(if $(BED),--bed $(BED)) || exit 1; done
+	for name in $(ASSEMBLIES); do $(UV_RUN) cadder plates $$name $(if $(BED),--bed $(BED)) || exit 1; done
 
 freecad:  ## Build the FreeCAD Assembly (freecad/PenPlotter.FCStd; needs FreeCAD 1.x, see freecad/README.md)
-	$(UV_RUN) python -m plotzker freecad
+	$(UV_RUN) cadder freecad
 
 fem:  ## FEM check of parts into fem/results/ (CalculiX from `make develop`); NAMES="x_idler_slider ..."
-	$(UV_RUN) python -m plotzker fem $(NAMES)
+	$(UV_RUN) cadder fem $(NAMES)
 
 fem-status:  ## FEM state of every printable part; flags verdicts that are stale (spec or geometry changed)
-	$(UV_RUN) python -m plotzker fem-status
+	$(UV_RUN) cadder fem-status
 
 diff:  ## Parts changed between revisions: REV_A=HEAD REV_B=WORKTREE (defaults); add ARGS=--all
-	$(UV_RUN) python -m plotzker diff $(REV_A) $(REV_B) $(ARGS)
+	$(UV_RUN) cadder diff $(REV_A) $(REV_B) $(ARGS)
 
 studio:  ## Build cadder studio's front end and the diff report's page in the cadder checkout (needs Node.js)
 	$(MAKE) -C $(CADDER_DIR) studio
 
 studio-run: studio  ## Build and start cadder studio on the plotter (http://127.0.0.1:8766/)
-	$(UV_RUN) python -m plotzker studio
+	$(UV_RUN) cadder studio

@@ -21,7 +21,7 @@ dependencies = [
 diff = ["cadder[diff]"]
 fem = ["cadder[fem]"]  # FEM checks: gmsh, VTK and the CalculiX installer (cadder's docs/fem.md)
 photo = ["cadder[photo]"]  # measuring parts from photos (docs/photo-measurement.md)
-studio = ["cadder[studio]"]  # cadder studio, the project browser (`plotzker studio`)
+studio = ["cadder[studio]"]  # cadder studio, the project browser (`cadder studio`)
 dev = [
     "httpx2>=2.17",  # FastAPI's test client (cadder studio's tests)
     "mypy>=1.10",
@@ -29,9 +29,6 @@ dev = [
     "ruff>=0.6",
     "types-pyserial>=3.5.0.20261122",
 ]
-
-[project.scripts]
-plotzker = "plotzker.cli:main"
 
 [tool.cadder]
 project = "plotzker.project:PROJECT"  # the cadder CLI finds the project here

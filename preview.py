@@ -24,7 +24,7 @@ if not PYTHON.exists():
 # The app's own Python settings would break the repository's Python.
 env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH")}
 result = subprocess.run(
-    [str(PYTHON), "-m", "plotzker", "csg", NAME], cwd=ROOT, env=env, capture_output=True, text=True, check=False
+    [str(PYTHON), "-m", "cadder", "csg", NAME], cwd=ROOT, env=env, capture_output=True, text=True, check=False
 )
 if result.returncode != 0:
     raise RuntimeError(f"Building {NAME} failed:\n{result.stderr}")

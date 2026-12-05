@@ -4,7 +4,7 @@
     {
       "name": "studio",
       "runtimeExecutable": ".venv/bin/python",
-      "runtimeArgs": ["-m", "plotzker", "studio", "--no-open"],
+      "runtimeArgs": ["-m", "cadder", "studio", "--no-open"],
       "port": 8766
     }
   ]

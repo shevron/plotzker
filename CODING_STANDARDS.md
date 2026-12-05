@@ -18,7 +18,7 @@ design and working process are in [`README.md`](README.md).
 - `assemblies/`: registered in `assemblies.ASSEMBLIES`; `machine` is the whole plotter.
 - `freecad_assembly.py`: the FreeCAD assembly, derived from the `machine` model
   (`cadder.freecad.from_model`), with only what the model can't express.
-- `layout.py`: the baseboard drilling layout (`python -m plotzker layout`).
+- `layout.py`: the baseboard drilling layout (`BOARDS`, written by `cadder drilling`).
 - `legacy/`: superseded hardware (D43). It may import the active code, never the reverse (a test
   checks it).
 - Design choices are marked `DESIGN (Tn.m)` with the task from `STATUS.md`.

@@ -8,10 +8,9 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from cadder.project import Project
+from cadder.project import DEFAULT_OUTPUTS, Project
 
 if TYPE_CHECKING:
-    import typer
     from cadder.freecad import FreeCadAssembly
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,18 +36,6 @@ def _report() -> str:
     return report() + "\n" + clearance_report()
 
 
-def _commands(app: typer.Typer) -> None:
-    from plotzker.cli import commands
-
-    commands(app)
-
-
-def _layout() -> object:
-    from plotzker.cli import export_layout
-
-    return export_layout()
-
-
 PROJECT = Project(
     name="plotzker",
     spec="plotzker.project:PROJECT",
@@ -60,12 +47,12 @@ PROJECT = Project(
     freecad_assemblies=_freecad_assemblies,
     design_checks=_design_checks,
     report=_report,
-    commands=_commands,
-    all_steps=(_layout,),
+    drilled_boards="plotzker.layout:BOARDS",
     params_file="src/plotzker/params.py",
     notes={"fem": "docs/fem.md"},  # the plotter's FEM modeling choices, for the FEM sub-agent
     print_bed_mm=(250, 210),  # the printer's build volume: 250 × 210 × 210 mm
     print_height_mm=210,
+    outputs={**DEFAULT_OUTPUTS, "drilling": "docs"},  # the baseboard's drilling template is a document
     # revisions before the cadder split (tag pre-cadder-split) and during it
     legacy_specs=(
         ("plotter_cad.parts:PRINTABLE_PARTS", "plotter_cad.assemblies:ASSEMBLIES"),

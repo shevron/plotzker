@@ -1,5 +1,5 @@
 """Drilling layout of the baseboard (T3.7, D31): hole list, 1:1 template, dimension sheets and
-hole table (drawn by :mod:`cadder.drilling`).
+hole table (drawn by :mod:`cadder.drilling`; ``cadder drilling`` writes them into ``docs/``).
 
 The 1:1 template (SVG at the board's size, PDF centered on A0) is for a print shop; the A4
 dimension sheets are for marking the holes by hand with a tape and square.
@@ -12,7 +12,6 @@ The Y motor and idler mounts are **not pre-drilled** (D26): they are placed arou
 aligned SK10s and screwed down through their own holes. They appear as outlines only.
 """
 
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from cadder.drawing import SvgDrawing, stroke
@@ -167,19 +166,17 @@ def _outlines(drawing: SvgDrawing) -> None:
 
 
 def drilled_board() -> DrilledBoard:
-    """The baseboard and its holes."""
+    """The baseboard, its holes and what sits on it."""
     return DrilledBoard(
         name="Baseboard",
         size=FRAME.board_size,
         holes=tuple(board_holes()),
-        command="`python -m plotzker layout`",
         source="`params.py`",
         landmarks=(Hole("Loom hole", LOOM.hole_x, LOOM.hole_y, LOOM.hole_dia),),
         landmark_note="Gray: the loom hole (already drilled from the top), to check which way round the board is.",
+        outlines=_outlines,
     )
 
 
-def write_layout(out_dir: Path) -> list[Path]:
-    """Write the 1:1 template (SVG and A0 PDF), the A4 dimension sheets and the hole table into
-    ``out_dir``."""
-    return drilled_board().write(out_dir, _outlines)
+#: The boards with drilling templates (``Project.drilled_boards``: ``cadder drilling``)
+BOARDS: dict[str, DrilledBoard] = {"baseboard": drilled_board()}

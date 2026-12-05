@@ -4,11 +4,13 @@ import itertools
 import math
 import xml.etree.ElementTree as ET
 
+from cadder.cli import write_drilling
 from cadder.testing import flatten, volume
 
-from plotzker import cli, layout
+from plotzker import layout
 from plotzker.assemblies import baseboard
 from plotzker.params import FRAME
+from plotzker.project import PROJECT
 
 
 def test_holes_are_on_the_board_and_apart():
@@ -30,7 +32,7 @@ def test_fasteners_pass_through_their_holes():
 
 
 def test_layout_files_are_written(tmp_path):
-    svg, template, sheets, table = cli.export_layout(tmp_path)
+    svg, template, sheets, table = write_drilling(PROJECT, ["baseboard"], tmp_path)
     root = ET.parse(svg).getroot()
     assert root.get("width") == "700mm" and root.get("height") == "900mm"
     assert template.read_bytes().startswith(b"%PDF") and sheets.read_bytes().startswith(b"%PDF")

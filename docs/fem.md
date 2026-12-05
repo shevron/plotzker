@@ -6,9 +6,8 @@ which parts need a check, where its data lives, and its own modeling choices. Cu
 listed in `STATUS.md`. The
 checks are done by the `cadder:fem-analyst` sub-agent (cadder's Claude Code plugin), which reads this file as the project's FEM notes (`PROJECT.notes`).
 
-Commands: `python -m plotzker fem NAME... [--viz]` (`make fem NAMES="..."`), `python -m
-plotzker fem-status` (`make fem-status`), `python -m plotzker part NAME [--json]`,
-`python -m plotzker fem-setup` (installs CalculiX once; `make develop` runs it).
+Commands: `cadder fem NAME... [--viz]` (`make fem NAMES="..."`), `cadder fem-status`
+(`make fem-status`), `cadder part NAME [--json]`, `cadder fem-setup` (installs CalculiX once; `make develop` runs it).
 
 ## Which parts
 
@@ -57,6 +56,6 @@ mount deflections still add up.
 takes a rigid term (`rigid_mm`) for play that the FEM cannot see; none is in use now.
 
 ```
-python -m plotzker fem idler_slider y_idler_mount_left   # also runs y_idler_tensioner_left
-python -m plotzker fem x_idler_tensioner                        # from the recorded member results
+cadder fem idler_slider y_idler_mount_left   # also runs y_idler_tensioner_left
+cadder fem x_idler_tensioner                        # from the recorded member results
 ```

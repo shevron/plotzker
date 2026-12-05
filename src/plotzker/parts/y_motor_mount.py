@@ -25,6 +25,7 @@ FEM (left; the right is the mirror image): the motor is a rigid body screwed to 
 the two wood screws and the baseboard; see :data:`PART_LEFT`.
 """
 
+import math
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
@@ -34,7 +35,7 @@ from cadder.hardware import NEMA17_SPEC
 from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
-from pythonscad import cube, cylinder, hull
+from pythonscad import cube, cylinder, hull, linear_extrude, polygon
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
@@ -49,6 +50,8 @@ if TYPE_CHECKING:
 
 AXIS_Z = Y_AXIS.pulley_axis_z  #: motor axis height
 SCREW_INSET = WOOD_SCREW.boss_dia / 2 + 0.5  #: foot screws from the plate ends (y)
+ARC_STEPS = 24  #: facets of a gusset's run-out arc
+GUSSET_TIP = 1.0  #: a gusset's thickness off the plate where its run-out ends (x)
 WEB_REACH = 8.0  #: how much of each gusset's end the web to its screw boss takes in (x)
 
 #: Motor mounting screws: on the plate's outboard face (the pulley side), axis along +x
@@ -75,6 +78,29 @@ HANDLES: dict[str, HandleSet] = {
 }
 
 
+def gusset(x0: float, y: float) -> Solid:
+    """A gusset from the foot up the plate's outboard face (at ``x0``), ``gusset_thickness`` thick
+    from ``y``. Its slope rises at 45° from the foot, ``gusset_length`` out from the plate, then
+    turns up toward the plate face on an arc tangent to it (``gusset_runout_radius``)."""
+    radius, z0 = Y_DRIVE.gusset_runout_radius, Y_DRIVE.foot_thickness
+    toe = x0 - Y_DRIVE.gusset_length
+    # the arc's center: radius from the plate face and from the 45° slope (x - z = toe - z0)
+    center = (x0 - radius, z0 + Y_DRIVE.gusset_length - radius + radius * math.sqrt(2))
+    # the arc stops where the gusset is still GUSSET_TIP thick: a knife edge neither meshes nor prints
+    last = math.degrees(math.acos(1 - GUSSET_TIP / radius))
+    arc = [
+        (center[0] + radius * math.cos(a), center[1] - radius * math.sin(a))
+        for a in (math.radians(45 - (45 - last) * i / ARC_STEPS) for i in range(ARC_STEPS + 1))
+    ]
+    profile = [(toe, z0), *arc, (x0, arc[-1][1]), (x0, z0)]
+    sheet = polygon([[x, z] for x, z in profile])
+    return (
+        linear_extrude(sheet, height=Y_DRIVE.gusset_thickness)
+        .rotate([90, 0, 0])
+        .translate([0, y + Y_DRIVE.gusset_thickness, 0])
+    )
+
+
 def y_motor_mount_installed() -> Solid:
     """The mount in the left side frame."""
     x0, x1 = Y_DRIVE.motor_plate_x
@@ -84,17 +110,7 @@ def y_motor_mount_installed() -> Solid:
     )
     pocket_frame, pocket_cut = sk10_pocket(PocketEnd.REAR, Y_DRIVE.motor_foot_x0)
     plate = cube([x1 - x0, y1 - y0, Y_DRIVE.motor_top_z]).translate([x0, y0, 0])
-    gussets = [
-        hull(
-            cube([Y_DRIVE.gusset_length, Y_DRIVE.gusset_thickness, EPS]).translate(
-                [x0 - Y_DRIVE.gusset_length, y, Y_DRIVE.foot_thickness - EPS]
-            ),
-            cube([EPS, Y_DRIVE.gusset_thickness, Y_DRIVE.gusset_length]).translate(
-                [x0 - EPS, y, Y_DRIVE.foot_thickness]
-            ),
-        )
-        for y in (y0, y1 - Y_DRIVE.gusset_thickness)
-    ]
+    gussets = [gusset(x0, y) for y in (y0, y1 - Y_DRIVE.gusset_thickness)]
     plate_cx = (x0 + x1) / 2
     boss = teardrop_x(NEMA17_SPEC.boss_dia + 0.4, Y_DRIVE.motor_plate_thickness + 2).translate(
         [plate_cx, Y_DRIVE.motor_y, AXIS_Z]
@@ -122,9 +138,7 @@ def y_motor_mount_installed() -> Solid:
         )
         for y in screw_ys
     ]
-    webs = [
-        hull(boss, gusset & reach) - clear for boss, gusset, clear in zip(bosses, gussets, head_clear, strict=True)
-    ]
+    webs = [hull(boss, brace & reach) - clear for boss, brace, clear in zip(bosses, gussets, head_clear, strict=True)]
     foot = foot | bosses[0] | bosses[1] | webs[0] | webs[1]
     mount = (foot | plate | gussets | pocket_frame) - pocket_cut - boss - screws - holes
     return mount

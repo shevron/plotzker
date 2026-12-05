@@ -135,14 +135,16 @@ Open:
       front counterbore. The clamp squeeze is a large share of it (the sustained case governs).
       The analyst suggests a 2–3 mm fillet there, a rib beside the -x bolt, and a washer or a
       measured preload. The printed part (without the wedge) works in the X-axis tests;
-    - `y_motor_mount_left` FAIL at 170 % preload / 135 % peak (the mesh converges). The gusset
-      used to end beside the rear screw boss in a sharp crevice (620 %). Each gusset now runs
-      into its boss through a web: the hull of the boss and the gusset's last 8 mm, cut back
-      on a 45° cone above the screw head. That joint no longer governs. What governs now is
-      delamination where the rear gusset's top meets the plate's outboard face. The belt tips
-      the plate forward and pulls its rear edge up, and the gusset stops abruptly there. The
-      analyst suggests a gradual run-out (a long taper or tangent fillet, or carrying the gusset
-      up the plate), or a wider rear gusset;
+    - `y_motor_mount_left` FAIL at 108 % preload (MARGINAL 87 % peak; the mesh converges). It
+      went 620 % → 170 % → 108 % in two changes. First, each gusset now runs into its screw
+      boss through a web: the hull of the boss and the gusset's last 8 mm, cut back on a 45°
+      cone above the screw head. That replaced a sharp crevice. Second, each gusset's top now
+      turns up into the plate on a 20 mm arc tangent to it (`gusset_runout_radius`), ending
+      1 mm off the plate, instead of a blunt end. Neither spot governs now. What governs is
+      layer tension at the plate's outboard root by the rear boss (-17.5, 837.9, 6.6): the belt
+      pull high on the plate lifts its rear heel. The analyst suggests a 3–5 mm fillet at that
+      root, a thicker plate root over the rear 10–15 mm, or the rear screw nearer the plate. It
+      passes at about 63 N of belt preload (80 N assumed);
     - `y_idler_mount_left` / `_right` FAIL: the tower seat moves 0.165 mm vertically (limit 0.1)
       and 0.120 mm sideways at belt peak. About 90 % of the vertical movement is the foot plate
       bending up over the 27 mm between the screw line and the tower, where nothing holds it.

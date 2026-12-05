@@ -1229,6 +1229,9 @@ class YDrive:
     motor_foot_out: float = 26  #: foot beyond the plate, outboard (screws under the open side)
     gusset_length: float = 16
     gusset_thickness: float = 3
+    #: the gusset's slope turns into the plate face on an arc of this radius, tangent to it (no blunt
+    #: end on the plate: its top was where the plate delaminated, FEM)
+    gusset_runout_radius: float = 20
 
     @property
     def gantry_front_y(self) -> float:

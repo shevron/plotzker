@@ -41,13 +41,14 @@ from typing import TYPE_CHECKING
 from cadder.component import HandleSet
 from cadder.geometry import FN_HOLE
 from cadder.handles import Handle, compose, face_handle, frame_handle, handle, mirror_matrix
-from cadder.part import PrintedPart, Support
+from cadder.part import PrintedPart
 from cadder.regions import Box, Cylinder, Placement, bond_zone
 from cadder.types import Matrix, Side
 from pythonscad import cube, cylinder, union
 
+from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.hardware import ENDSTOP_SPEC
-from plotzker.loads import Y_BELT_LOADS
+from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE, Y_ENDSTOP, Y_IDLER, FloatingIdler
 from plotzker.parts.floating_idler import mount_fem, tower
@@ -184,8 +185,19 @@ SCREW_SEATS = [
 #: The foot's underside resting on the baseboard
 FOOT_BEARING = Box(lo=(_FOOT_X[0], _FOOT_Y[0], -0.3), hi=(_FOOT_X[1], _FOOT_Y[1], 0.3), facing=(0, 0, -1))
 
-#: Friction around each wood screw: the foot's underside is bonded to the baseboard
+#: Friction around each wood screw: the foot's underside, held in the plane of the baseboard
 BOND_ZONES = [bond_zone((_SCREW_X, y, 0.0)) for y in _SCREW_YS]
+
+#: The foot on the baseboard, clamped by the two wood screws (loads.WOOD_SCREW_PRELOAD)
+FOOT = clamped_foot(
+    [
+        Screw(f"wood_screw_{end}", f"screw_zone_{end}", f"the {end} wood screw", seat, zone)
+        for end, seat, zone in zip(("front", "rear"), SCREW_SEATS, BOND_ZONES, strict=True)
+    ],
+    FOOT_BEARING,
+    "the baseboard",
+    WOOD_SCREW_PRELOAD,
+)
 
 PART_LEFT = PrintedPart(
     name="y_idler_mount_left",
@@ -201,19 +213,7 @@ PART_LEFT = PrintedPart(
         PLACEMENT,
         Y_BELT_LOADS,
         "loads.Y_BELT_LOADS",
-        supports=(
-            Support("wood_screw_front", SCREW_SEATS[0], "Front wood screw: countersink seat, fixed"),
-            Support("wood_screw_rear", SCREW_SEATS[1], "Rear wood screw: countersink seat, fixed"),
-            Support(
-                "foot_bearing",
-                FOOT_BEARING,
-                "Foot resting on the baseboard: pushes up only",
-                constrain=(False, False, True),
-                pushes=(0, 0, 1),
-            ),
-            Support("screw_zone_front", BOND_ZONES[0], "Friction round the front screw: bonded"),
-            Support("screw_zone_rear", BOND_ZONES[1], "Friction round the rear screw: bonded"),
-        ),
+        FOOT,
     ),
 )
 

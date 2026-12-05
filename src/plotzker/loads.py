@@ -31,3 +31,9 @@ PEN_PRESSURE = 0.080 * G
 PEN_DRAG = 0.5 * PEN_PRESSURE
 #: ASSUMED: pen tip height above the baseboard for the knock levers (mm, middle of the media)
 PEN_TIP_Z = 22.5
+
+#: ASSUMED: preload a screw keeps on a printed foot once the PETG under its head has crept (N):
+#: a 4 × 25 mm wood screw driven snug into the baseboard, and an M5 bolt tightened into its nut.
+#: Kept low on purpose (a hand-tightened M5 starts near 2 kN); to be measured
+WOOD_SCREW_PRELOAD = 150.0
+M5_PRELOAD = 300.0

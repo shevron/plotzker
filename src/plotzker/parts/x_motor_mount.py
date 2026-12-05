@@ -33,12 +33,13 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC, SCS10UU_SPEC, metric
-from cadder.part import FemSpec, PrintedPart, Support
+from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
 from pythonscad import cube, cylinder, hull
 
-from plotzker.loads import X_BELT_LOADS
+from plotzker.foot_fem import Screw, clamped_foot
+from plotzker.loads import M5_PRELOAD, X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
 from plotzker.params import BRACKET, LOOM, TOL, X_BELT, X_DRIVE, Y_AXIS
@@ -185,8 +186,19 @@ FOOT_BEARING = Box(
 )
 
 
-#: Friction around each front bolt: the foot's underside is bonded to the bracket within BOND_RADIUS
+#: Friction around each front bolt: the foot's underside within BOND_RADIUS, held in the bracket's plane
 BOND_ZONES = [bond_zone((hx * SCS10UU_SPEC.hole_pitch_x / 2, X_DRIVE.bolt_rows[0], FOOT_Z0)) for hx in (-1, 1)]
+
+#: The foot on the bracket's base, clamped by the two front M5s (loads.M5_PRELOAD)
+FOOT = clamped_foot(
+    [
+        Screw(f"front_bolt_{side}", f"front_bolt_zone_{side}", f"the {sign}x front M5", seat, zone)
+        for side, sign, seat, zone in zip("ab", "-+", BOLT_SEATS, BOND_ZONES, strict=True)
+    ],
+    FOOT_BEARING,
+    "the bracket's base",
+    M5_PRELOAD,
+)
 
 
 PART = PrintedPart(
@@ -210,19 +222,7 @@ PART = PrintedPart(
         load_cases=motor_cases(
             X_BELT_LOADS, "loads.X_BELT_LOADS, loads.MOTOR_LOADS", FACE_POINT, PULL, SHAFT, "inboard (+x)"
         ),
-        supports=(
-            Support("front_bolt_a", BOLT_SEATS[0], "Front M5 head, -x side: recess floor, fixed"),
-            Support("front_bolt_b", BOLT_SEATS[1], "Front M5 head, +x side: recess floor, fixed"),
-            Support(
-                "foot_bearing",
-                FOOT_BEARING,
-                "Foot resting on the bracket's base: pushes up only",
-                constrain=(False, False, True),
-                pushes=(0, 0, 1),
-            ),
-            Support("front_bolt_zone_a", BOND_ZONES[0], "Friction round the -x front bolt: bonded"),
-            Support("front_bolt_zone_b", BOND_ZONES[1], "Friction round the +x front bolt: bonded"),
-        ),
+        supports=FOOT,
         rigid_bodies=(MOTOR_BODY,),
         rigid_limits=pulley_limits(PULL, SHAFT),
     ),

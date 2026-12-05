@@ -33,10 +33,13 @@ Commands: `cadder fem NAME... [--viz]` (`make fem NAMES="..."`), `cadder fem-sta
 
 ## Modeling choices
 
-- Mount feet clamped by a screw: a bonded zone round the screw (`regions.bond_zone`) and a
-  push-only support for the rest of the foot (`pushes=(0, 0, 1)`, D49). The baseboard or
-  bracket base pushes the foot up but can't hold it down, so where the belt lifts the foot it
-  is free; the report notes how much of the foot stays in contact. The beam on a bracket's face
+- Mount feet clamped by screws (`foot_fem.clamped_foot`, D49): the foot rests on its base
+  through a push-only support (`pushes=(0, 0, 1)`). The baseboard or bracket base pushes it up
+  but can't hold it down. Each screw's head seat carries its preload (`loads.WOOD_SCREW_PRELOAD`,
+  `loads.M5_PRELOAD`, *assumed*). The preload first squeezes the foot onto its base, then the
+  seat stays put, because a steel screw is far stiffer than PETG. Friction is a zone round each
+  screw (`regions.bond_zone`), held in the plane of the base. The report notes how much of the
+  foot stays in contact; displacements count from the clamped part. The beam on a bracket's face
   plate is a support, not a load.
 - The belt tensioner's parts build their spec from one description (`slider_fem`, `mount_fem` in
   `parts/floating_idler.py`) placed in each part's frame with a `Placement`.

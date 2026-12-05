@@ -31,12 +31,13 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, teardrop_x
 from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC
-from cadder.part import FemSpec, PrintedPart, Support
+from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
 from pythonscad import cube, hull
 
-from plotzker.loads import Y_BELT_LOADS
+from plotzker.foot_fem import Screw, clamped_foot
+from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
 from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE
@@ -148,8 +149,19 @@ SCREW_SEATS = [
 FOOT_BEARING = Box(lo=(Y_DRIVE.motor_foot_x0, _Y0, -0.3), hi=(_X1, _Y1, 0.3), facing=(0, 0, -1))
 
 
-#: Friction around each wood screw: the foot's underside is bonded to the baseboard
+#: Friction around each wood screw: the foot's underside, held in the plane of the baseboard
 BOND_ZONES = [bond_zone((_FOOT_X, y, 0.0)) for y in _SCREW_YS]
+
+#: The foot on the baseboard, clamped by the two wood screws (loads.WOOD_SCREW_PRELOAD)
+FOOT = clamped_foot(
+    [
+        Screw(f"wood_screw_{end}", f"screw_zone_{end}", f"the {end} wood screw", seat, zone)
+        for end, seat, zone in zip(("front", "rear"), SCREW_SEATS, BOND_ZONES, strict=True)
+    ],
+    FOOT_BEARING,
+    "the baseboard",
+    WOOD_SCREW_PRELOAD,
+)
 
 
 PART_LEFT = PrintedPart(
@@ -165,19 +177,7 @@ PART_LEFT = PrintedPart(
         load_cases=motor_cases(
             Y_BELT_LOADS, "loads.Y_BELT_LOADS, loads.MOTOR_LOADS", FACE_POINT, PULL, SHAFT, "forward (-y)"
         ),
-        supports=(
-            Support("wood_screw_front", SCREW_SEATS[0], "Front wood screw: countersink, fixed"),
-            Support("wood_screw_rear", SCREW_SEATS[1], "Rear wood screw: countersink, fixed"),
-            Support(
-                "foot_bearing",
-                FOOT_BEARING,
-                "Foot resting on the baseboard: pushes up only",
-                constrain=(False, False, True),
-                pushes=(0, 0, 1),
-            ),
-            Support("screw_zone_front", BOND_ZONES[0], "Friction round the front screw: bonded"),
-            Support("screw_zone_rear", BOND_ZONES[1], "Friction round the rear screw: bonded"),
-        ),
+        supports=FOOT,
         rigid_bodies=(MOTOR_BODY,),
         rigid_limits=pulley_limits(PULL, SHAFT),
     ),

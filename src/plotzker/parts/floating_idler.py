@@ -252,10 +252,10 @@ def mount_fem(
     place: Placement,
     belt: BeltLoads,
     source: str,
-    supports: tuple[Support, ...],
+    foot: tuple[Support, ...],
 ) -> FemSpec:
     """FEM spec of a part that carries only the tower (the Y idler mount): the screw's head pushes
-    the plate with the idler's whole pull; ``supports`` say how the part is held."""
+    the plate with the idler's whole pull; the part is held by the supports of its screwed-down ``foot``."""
     cases = []
     for name, run_n, sustained in (
         ("belt_preload", belt.preload_n, True),
@@ -271,4 +271,4 @@ def mount_fem(
                 sustained=sustained,
             )
         )
-    return FemSpec(load_cases=tuple(cases), supports=supports, displacement_limits=tower_limits(idler, place))
+    return FemSpec(load_cases=tuple(cases), supports=foot, displacement_limits=tower_limits(idler, place))

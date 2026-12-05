@@ -51,19 +51,19 @@ spec = "de22b8991a8e127b"
 verdict = "INCONCLUSIVE"
 date = "2026-12-05"
 geometry = "e85964779a208b46"
-spec = "caba5dd7b9eb4cd5"
+spec = "bf94a5dddd4d539d"
 
 [y_idler_mount_left]
 verdict = "FAIL"
 date = "2026-12-05"
 geometry = "90b853438bfb7e43"
-spec = "c4cc500f24722feb"
+spec = "39216d64c73d9ce3"
 
 [y_idler_mount_right]
 verdict = "FAIL"
 date = "2026-12-05"
 geometry = "01c5f4d395f2bbda"
-spec = "eb2a8e64adfab48c"
+spec = "9f1858661a7dc97f"
 
 [y_idler_tensioner_left]
 verdict = "PASS"
@@ -79,4 +79,4 @@ spec = "e1ac85157d77b3f6"
 verdict = "INCONCLUSIVE"
 date = "2026-12-05"
 geometry = "95825638bafde21c"
-spec = "e266efc22492789a"
+spec = "073122d0b9a83ce3"

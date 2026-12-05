@@ -11,19 +11,17 @@ license = "CC-BY-SA-4.0"  # the plotter's designs; README §8 has the whole repo
 license-files = ["LICENSE", "LICENSES/CC-BY-SA-4.0.txt"]
 requires-python = ">=3.14"
 dependencies = [
-    "cadder",
-    "pyserial>=3.5",
+    # cadder with what the plotter uses: the design diff, FEM checks, measuring from photos
+    # (docs/photo-measurement.md) and cadder studio
+    "cadder[diff,fem,photo,studio]",
+    "pyserial>=3.5",  # the bench scripts (firmware/)
     "pythonscad>=1.1",
-    "typer>=0.29.2",
+    "typer>=0.29.2",  # the bench scripts' command lines (firmware/)
 ]
 
-[project.optional-dependencies]
-diff = ["cadder[diff]"]
-fem = ["cadder[fem]"]  # FEM checks: gmsh, VTK and the CalculiX installer (cadder's docs/fem.md)
-photo = ["cadder[photo]"]  # measuring parts from photos (docs/photo-measurement.md)
-studio = ["cadder[studio]"]  # cadder studio, the project browser (`cadder studio`)
+[dependency-groups]
 dev = [
-    "httpx2>=2.17",  # FastAPI's test client (cadder studio's tests)
+    "deptry>=0.23",
     "mypy>=1.10",
     "pytest>=8",
     "ruff>=0.6",
@@ -63,11 +61,15 @@ known-third-party = ["cadder", "pythonscad", "vtk"]
 # Mypy checks plotzker; cadder is typed (py.typed) and checked in its own repository.
 [tool.mypy]
 python_version = "3.14"
-mypy_path = ["src"]  # pythonscad's types: cadder's pythonscad-stubs package
-packages = ["plotzker"]
+mypy_path = ["src", "firmware"]  # pythonscad's types: cadder's pythonscad-stubs package
+files = ["src/plotzker", "firmware"]  # the package and the bench scripts (pyserial, typer)
 strict = true
 cache_dir = ".mypy_cache"
 
 [[tool.mypy.overrides]]
 module = ["manifold3d", "pillow_heif", "rectpack", "reportlab.*", "svglib.*"]  # no type stubs
 ignore_missing_imports = true
+
+# deptry (`make check`): every import is a declared dependency, every dependency is imported
+[tool.deptry]
+known_first_party = ["plotzker", "bench"]  # bench: the firmware scripts' shared module (firmware/)

@@ -4,7 +4,7 @@
 .PHONY: help develop clean check typecheck format lint test stl layout render render-inspect plates freecad fem fem-status diff studio studio-run
 
 PYTHON_VERSION := $(shell cat .python-version)
-UV_RUN := uv run --extra dev --extra diff --extra fem --extra photo --extra studio
+UV_RUN := uv run
 # The cadder checkout; its own Makefile builds studio, links the CPSK addon and tests cadder
 CADDER_DIR ?= ../cadder
 
@@ -15,16 +15,17 @@ develop:  ## Set up the development environment (.venv on pyenv's Python, all de
 	@test -d $(CADDER_DIR) || { echo "cadder is not checked out at $(CADDER_DIR): git clone git@github.com:shevron/cadder.git $(CADDER_DIR)" >&2; exit 1; }
 	pyenv install --skip-existing $(PYTHON_VERSION)
 	test -d .venv || uv venv --python "$$(pyenv which python)"
-	uv sync --extra dev --extra diff --extra fem --extra photo --extra studio
-	uv run --extra fem cadder fem-setup
+	uv sync
+	uv run cadder fem-setup
 
 clean:  ## Remove all generated files (STLs, plates, renders, FreeCAD assembly, caches, build output); keeps .venv
 	rm -rf stl plates renders fem/results freecad/*/ freecad/*.FCStd freecad/*.FCBak build dist .pytest_cache .ruff_cache .mypy_cache
 	find . -path ./.venv -prune -o -name __pycache__ -type d -exec rm -rf {} +
 
-check: typecheck  ## Run the static code checks (ruff lint + formatting, mypy)
+check: typecheck  ## Run the static code checks (ruff lint + formatting, mypy, deptry)
 	$(UV_RUN) ruff check .
 	$(UV_RUN) ruff format --check .
+	$(UV_RUN) deptry .
 
 typecheck:  ## Run the type checks (mypy)
 	$(UV_RUN) mypy

@@ -419,16 +419,17 @@ git clone git@github.com:shevron/cadder.git     # beside this repository: CAD/ca
 cd Plotter
 pyenv install --skip-existing 3.14            # any 3.14.x
 uv venv --python "$(pyenv which python)"      # creates .venv on the pyenv interpreter
-uv sync --extra dev --extra diff --extra fem --extra photo --extra studio   # plotzker + cadder (editable, ../cadder) + pythonscad + pytest + ruff + mypy + gmsh + VTK + OpenCV + FastAPI
+uv sync                                       # plotzker + cadder (editable, ../cadder, with its diff, fem, photo and studio extras) + the dev group (pytest, ruff, mypy, deptry)
 uv run cadder fem-setup                       # CalculiX for the FEM checks (conda-forge's build, ~26 MB, no conda needed)
 source .venv/bin/activate                     # or prefix commands with `uv run`
 ```
 
 `make develop` runs these steps (the FEM checks no longer need FreeCAD, D44). After changing dependencies in `pyproject.toml`, run it
-(or `uv sync --extra dev`) again; it updates `uv.lock`.
+(or `uv sync`) again; it updates `uv.lock`. Dependencies follow cadder's rule (its
+`CODING_STANDARDS.md` §2): only what the code imports, checked by deptry.
 
 **Shortcuts (`Makefile`):** `make develop` (set up the environment), `make check` (mypy,
-ruff lint + format check; changes nothing), `make typecheck` (mypy only), `make format`
+ruff lint + format check, deptry; changes nothing), `make typecheck` (mypy only), `make format`
 (re-format the code), `make lint` (ruff lint with automatic fixes), `make test` (pytest),
 `make stl` (all STLs), `make layout` (baseboard drilling template, dimension sheets and hole table), `make render` (all PNG renders; needs the PythonSCAD app),
 `make render-inspect` (every view of each part and assembly into `renders/inspect/`; `NAMES="x_carriage gantry_end_left"` limits it),
@@ -453,18 +454,18 @@ baseboard's drilling template). Every command: cadder's
 | `cadder stl [names]` | Export the parts to `stl/` |
 | `cadder render [names]` | PNGs of parts and assemblies to `renders/` (needs the app; `--pythonscad PATH` or `$PYTHONSCAD`); `--inspect` renders iso, rear iso, front, rear, left, right and top views into `renders/inspect/<name>_<view>.png` |
 | `cadder part [--list] [NAME] [--json]` | Print profile, material and FEM properties of the parts (`--json` is what the FEM sub-agent reads; `--stl PATH` writes the part in its analysis frame) |
-| `cadder fem NAMES...` (`make fem NAMES="..."`) | FEM check of parts (needs the `fem` extra and `fem-setup`): verdict, `fem/results/<name>/report.md` (with the change since the previous run), `fem/verdicts.toml`; `--size MM` sets the element size near loads, `--refine auto|always|never` controls the second (finer) mesh, `--uniform` turns off grading, `--viz` also writes pictures (`<case>_sheet.png`: the key views on one image) and `.vtu` files into `fem/results/<name>/viz/` |
+| `cadder fem NAMES...` (`make fem NAMES="..."`) | FEM check of parts (needs `fem-setup`, which `make develop` runs): verdict, `fem/results/<name>/report.md` (with the change since the previous run), `fem/verdicts.toml`; `--size MM` sets the element size near loads, `--refine auto|always|never` controls the second (finer) mesh, `--uniform` turns off grading, `--viz` also writes pictures (`<case>_sheet.png`: the key views on one image) and `.vtu` files into `fem/results/<name>/viz/` |
 | `cadder fem-setup` | Installs CalculiX (conda-forge, into `~/.cache/cadder/tools`) and shows which `ccx`, gmsh and VTK the FEM checks use; `CADDER_CCX` picks a `ccx` of your own |
 | `cadder fem ASSEMBLY` | Assembly check (e.g. `x_idler_tensioner`): sums the members' recorded deflections and the play between them (cadder's `docs/fem.md`, `docs/fem.md`); also runs after a `fem` of all its members |
 | `cadder fem-status` (`make fem-status`) | FEM state of every part and assembly check; flags verdicts that are stale (properties or geometry changed since the check) |
-| `cadder diff [REV_A [REV_B]]` (`make diff REV_A=HEAD~3 REV_B=HEAD`) | What changed between two git revisions (default `HEAD` → working tree): parts and assemblies added, removed, changed or moved, as text and as a self-contained HTML report with a 3D before/after viewer (`--open`, `--serve`, `--json`, `--all`, `--no-html`; the report needs `make studio` once). Also the **Changes** tab of `make studio-run`. Needs the `diff` extra (numpy, manifold3d). Usage and limits: cadder's [`docs/diff.md`](../cadder/docs/diff.md) |
+| `cadder diff [REV_A [REV_B]]` (`make diff REV_A=HEAD~3 REV_B=HEAD`) | What changed between two git revisions (default `HEAD` → working tree): parts and assemblies added, removed, changed or moved, as text and as a self-contained HTML report with a 3D before/after viewer (`--open`, `--serve`, `--json`, `--all`, `--no-html`; the report needs `make studio` once). Also the **Changes** tab of `make studio-run`. Usage and limits: cadder's [`docs/diff.md`](../cadder/docs/diff.md) |
 | `cadder plates ASSEMBLY` (`make plates`) | An assembly's printed parts laid out on print beds: `plates/<assembly>/plate_N.stl` (one STL per bed, separate bodies; a plate per print profile) and `parts.txt`; the printer's 250 × 210 mm bed and 210 mm height by default (`--bed`, `--height`), `--gap 5` |
-| `cadder studio` (`make studio-run`) | cadder studio at http://127.0.0.1:8766/: the assemblies and parts in 3D, their handles and connections, BOM and part information, parameter sliders (`machine`: gantry_position, carriage_position, pen_up), a part's STL and an assembly's print plates. Needs the `studio` extra and `make studio` once (Node.js) |
+| `cadder studio` (`make studio-run`) | cadder studio at http://127.0.0.1:8766/: the assemblies and parts in 3D, their handles and connections, BOM and part information, parameter sliders (`machine`: gantry_position, carriage_position, pen_up), a part's STL and an assembly's print plates. Needs `make studio` once (Node.js) |
 | `cadder freecad` (`make freecad`) | The FreeCAD assembly `freecad/PenPlotter.FCStd` (needs FreeCAD 1.x; `--export-only` writes only the STLs and manifest). See [`freecad/README.md`](freecad/README.md) |
 | `cadder drilling` | Baseboard drilling layout into `docs/` (`make layout`): 1:1 template `baseboard-layout.svg` and `baseboard-layout-a0.pdf` (print on A0 at 100 %), dimension sheets `baseboard-dimensions-a4.pdf` (home printer, for marking by hand) and `baseboard-holes.md` |
 | `cadder all` | `check`, `stl`, `drilling`, `render` |
 | `python -m pytest` | The plotter's tests (`tests/`): design rules hold, every part is a sane printable solid, assembly parts connect (philosophy: cadder's `CODING_STANDARDS.md` §7). cadder's tests run in its own repository |
-| `mypy` | Type checks (cadder's `CODING_STANDARDS.md` §3) |
+| `mypy` | Type checks of `src/plotzker` and the bench scripts in `firmware/` (cadder's `CODING_STANDARDS.md` §3) |
 | `ruff format . && ruff check .` | Formatting and lint (PEP 8) |
 
 After an intentional geometry change: review the new STLs/renders.

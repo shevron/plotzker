@@ -173,15 +173,21 @@ Open:
     countersink and solder cups *assumed*.
   - ✅ (2026-12-03) The XT60 cutout follows the body's rounded corners, at the top (toward the
     PSU): the connector goes in one way only.
-  - ✅ (2026-12-04) A test print of the hood's XT60 corner fits perfectly (user) with a 3 mm body radius and
-    **0 cutout fit** (0.3 and 0.2 per side were loose); the cutout's bridge is 5.6 mm.
+  - ✅ (2026-12-04) A test print of the hood's XT60 corner fits perfectly (user) with a 3 mm
+    body radius and **0 cutout fit** (0.3 and 0.2 per side were loose); the cutout's bridge is
+    5.6 mm.
+  - ✅ (2026-12-05) The plain nuts were hard to hold while screwing (user): each XT60 nut now
+    presses into a hex trap in a Ø9 × 2.35 boss on the wall's inner face, the nut on the wall
+    (so the M3×8 still goes through it), a flat toward the body. The traps open into the
+    cutout (the 0.25 left would not print): connector in first, then the nuts; the body
+    closes them.
   - ✅ FEM of `psu_bracket`: **accepted by the user, print as is.** Agreed limits: 0.5 mm under
     the PSU's weight, 1 mm if leant on. Last result: weight 0.18 mm, leant on 0.71 mm, official
     verdict INCONCLUSIVE (mesh convergence 5.8 % vs 5 %), abuse strength 0.93–1.09 at the flange
     fillet. If more margin is wanted: flange 9 → 11 mm with 4 × 30 screws. `fem --viz` crashed
     on this part (KeyError in cadder's FEM visualization).
   - ⬜ Reprint the hood: fit on the case (0 clearance; −0.05 if loose), the 48 mm inlet bridge,
-    the XT60E-F's cutout and holes (the lower hole has a flat top), wire room behind the XT60
+    the XT60E-F's cutout, holes (the lower hole has a flat top) and nut traps, wire room behind the XT60
     and inlet.
   - ⬜ Test-print a bracket.
   - ⬜ Ease the baseboard's lower right edge 1 mm × 45° at the brackets (y 340–368 and 490–518)

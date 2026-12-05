@@ -589,8 +589,12 @@ class PsuMount:
     xt60_y: float = -22
     #: the body's cutout through the wall, per side round the body
     xt60_cutout_fit: float = 0.0
-    #: countersunk M3 supplied with the connector (user); plain nuts on the wall's inner face
+    #: countersunk M3 supplied with the connector (user), into nuts pressed into bosses on the
+    #: wall's inner face
     xt60_screw_length: float = 8
+    #: DESIGN (T3.31): boss round each XT60 nut on the wall's inner face (plain nuts were hard to
+    #: hold while screwing, user); its trap opens into the cutout, the body closes it
+    xt60_boss_dia: float = 9
 
     @property
     def xt60_cutout(self) -> tuple[float, float]:
@@ -602,6 +606,11 @@ class PsuMount:
     def xt60_cutout_radius(self) -> float:
         """The cutout's two rounded corners at its top (+y), following the body's."""
         return XT60_SPEC.body_radius + self.xt60_cutout_fit
+
+    @property
+    def xt60_boss_thickness(self) -> float:
+        """The XT60 nuts' bosses: as thick as their traps, so each nut lies on the wall."""
+        return TOL.nut_trap_height(XT60_SPEC.hole_screw_size)
 
     @property
     def xt60_hole_ys(self) -> tuple[float, float]:
@@ -2058,10 +2067,9 @@ def design_checks() -> Iterator[tuple[bool, str]]:
     )
     hole_offset = XT60_SPEC.hole_spacing / 2
     yield (
-        # the nuts, a flat toward the body, clear it; their corners clear the front wall
+        # the nuts, a flat toward the body, clear it; their bosses clear the front wall
         hole_offset - m3.nut_across_flats / 2 - XT60_SPEC.body[0] / 2 >= 0.2
-        and min(PSU_MOUNT.xt60_hole_ys) - m3.nut_across_flats / 2 / math.cos(math.radians(30))
-        >= -PSU_MOUNT.depth + PSU_MOUNT.wall_thickness
+        and min(PSU_MOUNT.xt60_hole_ys) - PSU_MOUNT.xt60_boss_dia / 2 >= -PSU_MOUNT.depth + PSU_MOUNT.wall_thickness
         # wall left between each screw hole and the cutout
         and hole_offset - TOL.bolt_hole_dia(XT60_SPEC.hole_screw_size) / 2 - cut_y / 2 >= 0.8
         and cut_x < flange_h - 2,

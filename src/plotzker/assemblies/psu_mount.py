@@ -76,10 +76,10 @@ def _define_psu_mount(asm: AssemblyBuilder) -> None:
     xt60.connect(xt60.handle("holes", 0), hood.handle("xt60_holes", 0))
     xt60.connect(xt60.handle("holes", 1), hood.handle("xt60_holes", 1), check=True)
     xt60_nuts = []
-    for k, seat in enumerate(hood.handles("xt60_nuts")):  # on the wall's inner face
+    for k, trap in enumerate(hood.handles("xt60_nuts")):  # pressed into the bosses, on the wall
         nut = asm.add(HexNut(XT60_SPEC.hole_screw_size), name=f"xt60_nut_{k}")
-        nut.connect("bottom", seat)
-        xt60_nuts.append(nut.handle("bottom"))  # the screw enters it from the wall
+        nut.connect("bottom", trap, Fixed(aligned=True))
+        xt60_nuts.append(nut.handle("top"))  # the screw enters it from the wall
     for k, sink in enumerate(xt60.handles("countersinks")):
         cs_screw = CountersunkScrew(XT60_SPEC.hole_screw_size, PSU_MOUNT.xt60_screw_length, XT60_SPEC.countersink_dia)
         asm.fasten(cs_screw, sink, thread=xt60_nuts, name=f"xt60_screw_{k}")

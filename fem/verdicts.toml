@@ -2,81 +2,81 @@
 
 [gantry_end_bracket_left]
 verdict = "FAIL"
-date = "2026-11-23"
+date = "2026-12-05"
 geometry = "449d6c93797e4563"
-spec = "ea8cc51f3534028d"
+spec = "fb47b4ce83f28f56"
 
 [gantry_end_bracket_right]
 verdict = "PASS"
-date = "2026-11-23"
+date = "2026-12-05"
 geometry = "0407e7a5a2abb832"
-spec = "16cc5f2a6ba76b00"
+spec = "b3f0784c413d8f8a"
 
 [idler_slider]
 verdict = "MARGINAL"
-date = "2026-11-23"
+date = "2026-12-05"
 geometry = "296465b6ee31f2fb"
-spec = "efa0272ef444134e"
+spec = "c9c10a4bc18e3f12"
 
 [pen_holder_body]
 verdict = "MARGINAL"
-date = "2026-11-27"
+date = "2026-12-05"
 geometry = "26a8ce2b618c4bde"
-spec = "ecfa7812c0c9d005"
+spec = "d4f42281af9ec9ba"
 
 [pen_slide]
 verdict = "PASS"
-date = "2026-11-20"
+date = "2026-12-05"
 geometry = "71e3e974667f5031"
-spec = "379a728b4ead2147"
+spec = "9d62fcf76935dc48"
 
 [psu_bracket]
 verdict = "INCONCLUSIVE"
-date = "2026-11-24"
+date = "2026-12-05"
 geometry = "f1e84e1b347d8f44"
-spec = "53b7350c6624364f"
+spec = "20a2f6ac5524273e"
 
 [x_carriage]
 verdict = "PASS"
-date = "2026-11-23"
+date = "2026-12-05"
 geometry = "7e6a5142bb443096"
-spec = "b8c4a6a801ca6919"
+spec = "223bfc60a64ba92b"
 
 [x_idler_tensioner]
 verdict = "PASS"
-date = "2026-11-23"
-spec = "b4a0f2b5fadfd05b"
+date = "2026-12-05"
+spec = "de22b8991a8e127b"
 
 [x_motor_mount]
 verdict = "FAIL"
-date = "2026-11-20"
+date = "2026-12-05"
 geometry = "64e42f3713936bcd"
-spec = "a4108eede4c1c67a"
+spec = "bbd9a807e3ce97a2"
 
 [y_idler_mount_left]
 verdict = "PASS"
-date = "2026-11-24"
+date = "2026-12-05"
 geometry = "90b853438bfb7e43"
-spec = "7bd9e074379a5b51"
+spec = "ab4e9805732f3aa4"
 
 [y_idler_mount_right]
 verdict = "PASS"
-date = "2026-11-24"
+date = "2026-12-05"
 geometry = "01c5f4d395f2bbda"
-spec = "9a278db9af9fa9c6"
+spec = "2bf19c11b398d5f1"
 
 [y_idler_tensioner_left]
 verdict = "PASS"
-date = "2026-11-24"
-spec = "36d84d5956952400"
+date = "2026-12-05"
+spec = "dcbdd49aeff7fc2e"
 
 [y_idler_tensioner_right]
 verdict = "PASS"
-date = "2026-11-24"
-spec = "8f5bc7cc8c5e1e6a"
+date = "2026-12-05"
+spec = "e1ac85157d77b3f6"
 
 [y_motor_mount_left]
 verdict = "FAIL"
-date = "2026-11-20"
+date = "2026-12-05"
 geometry = "95825638bafde21c"
-spec = "7f15c2d3bda111ac"
+spec = "5c43eaeedfd57f5d"

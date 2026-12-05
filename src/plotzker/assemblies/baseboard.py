@@ -28,7 +28,7 @@ from cadder.hardware import (
     VSlot,
     Washer,
 )
-from cadder.part import Part, PurchasedPart
+from cadder.part import Part, PartKind, PurchasedPart
 from pythonscad import cube, cylinder
 
 from plotzker.assemblies.psu_mount import PSU_MOUNT_UNIT, fasten_to_board, pilot_handles
@@ -100,7 +100,7 @@ BOARD = Part(
     description="The plywood baseboard, drilled to the layout (docs/layout)",
     builder=baseboard,
     handles=_board_handles(),
-    stl=False,
+    kind=PartKind.SHEET,  # plywood cut to size: on the cut list
 )
 
 
@@ -134,7 +134,7 @@ BED_PANEL = Part(
     description="The bed panel, cut to size and drilled for its four posts",
     builder=bed_panel,
     handles=_panel_handles(),
-    stl=False,
+    kind=PartKind.SHEET,  # plywood cut to size: on the cut list
 )
 
 STEEL_SHEET = PurchasedPart(

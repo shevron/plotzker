@@ -76,7 +76,7 @@ date = "2026-12-05"
 spec = "e1ac85157d77b3f6"
 
 [y_motor_mount_left]
-verdict = "INCONCLUSIVE"
+verdict = "FAIL"
 date = "2026-12-05"
-geometry = "95825638bafde21c"
+geometry = "86aedcca2ca8fe3c"
 spec = "073122d0b9a83ce3"

@@ -28,13 +28,13 @@ the two wood screws and the baseboard; see :data:`PART_LEFT`.
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
-from cadder.geometry import EPS, teardrop_x
+from cadder.geometry import EPS, FN_HOLE, teardrop_x
 from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC
 from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
-from pythonscad import cube, hull
+from pythonscad import cube, cylinder, hull
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
@@ -49,6 +49,7 @@ if TYPE_CHECKING:
 
 AXIS_Z = Y_AXIS.pulley_axis_z  #: motor axis height
 SCREW_INSET = WOOD_SCREW.boss_dia / 2 + 0.5  #: foot screws from the plate ends (y)
+WEB_REACH = 8.0  #: how much of each gusset's end the web to its screw boss takes in (x)
 
 #: Motor mounting screws: on the plate's outboard face (the pulley side), axis along +x
 MOTOR_SCREWS = [
@@ -108,7 +109,23 @@ def y_motor_mount_installed() -> Solid:
     screw_ys = (y0 + SCREW_INSET, y1 - SCREW_INSET)
     bosses = [wood_screw_boss(foot_x, y) for y in screw_ys]
     holes = [wood_screw_hole(foot_x, y) for y in screw_ys]
-    foot = foot | bosses[0] | bosses[1]
+    # Each gusset lands beside a screw boss: a web joins the two, the hull of the boss and the
+    # gusset's last WEB_REACH mm. Its top runs from the boss's rim up the gusset's own slope, so the
+    # joint has no crevice and no sharp inside edge, which crush under the belt pull (FEM).
+    gusset_end = x0 - Y_DRIVE.gusset_length
+    reach = cube([WEB_REACH, y1 - y0 + 2, Y_DRIVE.motor_top_z]).translate([gusset_end - EPS, y0 - 1, 0])
+    # Above each screw head the web is cut back on a 45° cone, clear for the head and the driver
+    rise = Y_DRIVE.gusset_length
+    head_clear = [
+        cylinder(d1=WOOD_SCREW.sink_dia + 1, d2=WOOD_SCREW.sink_dia + 1 + 2 * rise, h=rise, fn=FN_HOLE).translate(
+            [foot_x, y, WOOD_SCREW.boss_thickness]
+        )
+        for y in screw_ys
+    ]
+    webs = [
+        hull(boss, gusset & reach) - clear for boss, gusset, clear in zip(bosses, gussets, head_clear, strict=True)
+    ]
+    foot = foot | bosses[0] | bosses[1] | webs[0] | webs[1]
     mount = (foot | plate | gussets | pocket_frame) - pocket_cut - boss - screws - holes
     return mount
 

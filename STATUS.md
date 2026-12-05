@@ -135,12 +135,14 @@ Open:
       front counterbore. The clamp squeeze is a large share of it (the sustained case governs).
       The analyst suggests a 2–3 mm fillet there, a rib beside the -x bolt, and a washer or a
       measured preload. The printed part (without the wedge) works in the X-axis tests;
-    - `y_motor_mount_left` INCONCLUSIVE officially. A converged diagnostic (1.3 mm) gives FAIL at
-      620 % / 524 %: crushing where the rear countersink boss meets the sloped gusset. The belt
-      tips the plate forward onto the boss. It is not the preload (about 3 MPa of 25). The
-      analyst's band says redesign: fillet the boss-gusset joint (≥ 2–3 mm) or end the gusset
-      clear of the boss, and thicken the foot under the rear screw. The compressive strength
-      defaults to the tensile one;
+    - `y_motor_mount_left` FAIL at 170 % preload / 135 % peak (the mesh converges). The gusset
+      used to end beside the rear screw boss in a sharp crevice (620 %). Each gusset now runs
+      into its boss through a web: the hull of the boss and the gusset's last 8 mm, cut back
+      on a 45° cone above the screw head. That joint no longer governs. What governs now is
+      delamination where the rear gusset's top meets the plate's outboard face. The belt tips
+      the plate forward and pulls its rear edge up, and the gusset stops abruptly there. The
+      analyst suggests a gradual run-out (a long taper or tangent fillet, or carrying the gusset
+      up the plate), or a wider rear gusset;
     - `y_idler_mount_left` / `_right` FAIL: the tower seat moves 0.165 mm vertically (limit 0.1)
       and 0.120 mm sideways at belt peak. About 90 % of the vertical movement is the foot plate
       bending up over the 27 mm between the screw line and the tower, where nothing holds it.

@@ -48,10 +48,10 @@ date = "2026-12-05"
 spec = "de22b8991a8e127b"
 
 [x_motor_mount]
-verdict = "FAIL"
+verdict = "INCONCLUSIVE"
 date = "2026-12-05"
 geometry = "64e42f3713936bcd"
-spec = "bbd9a807e3ce97a2"
+spec = "4ac92df0d1580440"
 
 [y_idler_mount_left]
 verdict = "PASS"
@@ -76,7 +76,7 @@ date = "2026-12-05"
 spec = "e1ac85157d77b3f6"
 
 [y_motor_mount_left]
-verdict = "FAIL"
+verdict = "INCONCLUSIVE"
 date = "2026-12-05"
 geometry = "95825638bafde21c"
-spec = "5c43eaeedfd57f5d"
+spec = "b48d4dfb04e0e49a"

@@ -20,8 +20,9 @@ Hardware: 4 × M3×10 ISO 4762 (motor, from the pulley side); 20T GT2 pulley on 
 into the baseboard (through 9 mm bosses on the foot).
 Print: default profile (``profiles/default.toml``); foot down; no supports.
 
-FEM (left; the right is the mirror image): the motor's belt pull, weight and stall torque act on
-the plate's motor face; held by the two wood screws and the baseboard; see :data:`PART_LEFT`.
+FEM (left; the right is the mirror image): the motor is a rigid body screwed to the plate
+(``motor_fem``), loaded by the belt pull at the pulley, its weight and the stall torque; held by
+the two wood screws and the baseboard; see :data:`PART_LEFT`.
 """
 
 from typing import TYPE_CHECKING
@@ -30,14 +31,14 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, teardrop_x
 from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC
-from cadder.loads import motor_loads
-from cadder.part import DisplacementLimit, FemSpec, LoadCase, PrintedPart, Support
+from cadder.part import FemSpec, PrintedPart, Support
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
 from pythonscad import cube, hull
 
-from plotzker.loads import MOTOR_LOADS, Y_BELT_LOADS
+from plotzker.loads import Y_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
+from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
 from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE
 from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
@@ -114,13 +115,21 @@ def y_motor_mount_installed() -> Solid:
 # --- FEM definition (left side frame = installed frame) ---------------------------------
 _X0, _X1 = Y_DRIVE.motor_plate_x
 _Y0, _Y1 = Y_DRIVE.motor_plate_y
-#: Pulley belt center, and the motor's seat on the plate (the motor presses on the inboard face)
+#: Pulley belt center, and the middle of the motor's face on the plate (its inboard face)
 PULLEY_POINT = (Y_AXIS.belt_x, Y_DRIVE.motor_y, AXIS_Z)
 FACE_POINT = (_X1, Y_DRIVE.motor_y, AXIS_Z)
-MOTOR_FACE = Box(
-    lo=(_X1 - 0.3, Y_DRIVE.motor_y - NEMA17_SPEC.width / 2, AXIS_Z - NEMA17_SPEC.width / 2),
-    hi=(_X1 + 0.3, Y_DRIVE.motor_y + NEMA17_SPEC.width / 2, AXIS_Z + NEMA17_SPEC.width / 2),
-    facing=(1, 0, 0),
+#: Belt pull (toward the idler: -y) and the shaft (outboard: -x)
+PULL, SHAFT = (0, -1, 0), (-1, 0, 0)
+#: The motor, screwed to the plate's inboard face
+MOTOR_BODY = motor_body(
+    [
+        (_X1, Y_DRIVE.motor_y + dy * NEMA17_SPEC.hole_pitch / 2, AXIS_Z + dz * NEMA17_SPEC.hole_pitch / 2)
+        for dy in (-1, 1)
+        for dz in (-1, 1)
+    ],
+    (1, 0, 0),
+    Y_DRIVE.motor_plate_thickness,
+    PULLEY_POINT,
 )
 _FOOT_X = Y_DRIVE.motor_foot_x0 + WOOD_SCREW.boss_dia / 2
 _SCREW_YS = (_Y0 + SCREW_INSET, _Y1 - SCREW_INSET)
@@ -143,20 +152,6 @@ FOOT_BEARING = Box(lo=(Y_DRIVE.motor_foot_x0, _Y0, -0.3), hi=(_X1, _Y1, 0.3), fa
 BOND_ZONES = [bond_zone((_FOOT_X, y, 0.0)) for y in _SCREW_YS]
 
 
-def _case(name: str, jam: bool) -> LoadCase:
-    """Belt pull (toward the idler: -y), weight and, at a jam, the stall torque."""
-    return LoadCase(
-        name,
-        "Two belt runs pull the pulley forward (-y); the motor's weight; "
-        + ("a jam adds the stall torque and the peak run tension" if jam else "preload tension"),
-        tuple(
-            motor_loads(MOTOR_FACE, MOTOR_LOADS, Y_BELT_LOADS, jam, PULLEY_POINT, FACE_POINT, (0, -1, 0), (-1, 0, 0))
-        ),
-        "loads.Y_BELT_LOADS, loads.MOTOR_LOADS",
-        sustained=not jam,
-    )
-
-
 PART_LEFT = PrintedPart(
     name="y_motor_mount_left",
     description="Y motor mount (left): plate for the NEMA17 behind the rear SK10",
@@ -167,7 +162,9 @@ PART_LEFT = PrintedPart(
     profile=DEFAULT_PRINT,
     material=DEFAULT_MATERIAL,
     fem=FemSpec(
-        load_cases=(_case("belt_preload", False), _case("belt_peak", True)),
+        load_cases=motor_cases(
+            Y_BELT_LOADS, "loads.Y_BELT_LOADS, loads.MOTOR_LOADS", FACE_POINT, PULL, SHAFT, "forward (-y)"
+        ),
         supports=(
             Support("wood_screw_front", SCREW_SEATS[0], "Front wood screw: countersink, fixed"),
             Support("wood_screw_rear", SCREW_SEATS[1], "Rear wood screw: countersink, fixed"),
@@ -180,11 +177,8 @@ PART_LEFT = PrintedPart(
             Support("screw_zone_front", BOND_ZONES[0], "Friction round the front screw: bonded"),
             Support("screw_zone_rear", BOND_ZONES[1], "Friction round the rear screw: bonded"),
         ),
-        displacement_limits=(
-            DisplacementLimit("motor_face_along_belt", MOTOR_FACE, 0.3, (0, 1, 0)),
-            DisplacementLimit("motor_face_sideways", MOTOR_FACE, 0.1, (1, 0, 0)),
-            DisplacementLimit("motor_face_vertical", MOTOR_FACE, 0.1, (0, 0, 1)),
-        ),
+        rigid_bodies=(MOTOR_BODY,),
+        rigid_limits=pulley_limits(PULL, SHAFT),
     ),
 )
 PART_RIGHT = PrintedPart(

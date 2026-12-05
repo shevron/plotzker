@@ -22,8 +22,9 @@ of the right bracket's front row; 20T GT2 pulley on the motor (hub toward the mo
 at the X belt line — slide it on the shaft to align with the idler).
 Print: default profile (``profiles/default.toml``); foot down; no supports.
 
-FEM: the motor's belt pull, weight and stall torque act on the plate's motor face; the foot is
-held by the front M5 heads and rests on the bracket's base; see :data:`PART`.
+FEM: the motor is a rigid body screwed to the plate (``motor_fem``), loaded by the belt pull at
+the pulley, its weight and the stall torque; the foot is held by the front M5 heads and rests on
+the bracket's base; see :data:`PART`.
 """
 
 from typing import TYPE_CHECKING
@@ -32,14 +33,14 @@ from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC, SCS10UU_SPEC, metric
-from cadder.loads import motor_loads
-from cadder.part import DisplacementLimit, FemSpec, LoadCase, PrintedPart, Support
+from cadder.part import FemSpec, PrintedPart, Support
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
 from pythonscad import cube, cylinder
 
-from plotzker.loads import MOTOR_LOADS, X_BELT_LOADS
+from plotzker.loads import X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
+from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
 from plotzker.params import BRACKET, TOL, X_BELT, X_DRIVE, Y_AXIS
 
 if TYPE_CHECKING:
@@ -129,13 +130,25 @@ def x_motor_mount_left() -> Solid:
 
 
 # --- FEM definition (left bracket-local frame = installed frame) --------------------
-#: Pulley belt center, and the motor's seat on the plate (the motor presses on the plate's back)
+#: Pulley belt center, and the middle of the motor's face on the plate (the plate's back)
 PULLEY_POINT = (X_DRIVE.motor_x, X_BELT.y, AXIS_Z)
 FACE_POINT = (X_DRIVE.motor_x, X_DRIVE.motor_face_y, AXIS_Z)
-MOTOR_FACE = Box(
-    lo=(X_DRIVE.motor_x - NEMA17_SPEC.width / 2, X_DRIVE.motor_face_y - 0.3, AXIS_Z - NEMA17_SPEC.width / 2),
-    hi=(X_DRIVE.motor_x + NEMA17_SPEC.width / 2, X_DRIVE.motor_face_y + 0.3, AXIS_Z + NEMA17_SPEC.width / 2),
-    facing=(0, 1, 0),
+#: Belt pull (toward the idler: +x in this frame) and the shaft (toward the beam)
+PULL, SHAFT = (1, 0, 0), (0, -1, 0)
+#: The motor, screwed to the plate's back face
+MOTOR_BODY = motor_body(
+    [
+        (
+            X_DRIVE.motor_x + dx * NEMA17_SPEC.hole_pitch / 2,
+            X_DRIVE.motor_face_y,
+            AXIS_Z + dz * NEMA17_SPEC.hole_pitch / 2,
+        )
+        for dx in (-1, 1)
+        for dz in (-1, 1)
+    ],
+    (0, 1, 0),
+    X_DRIVE.motor_plate_thickness,
+    PULLEY_POINT,
 )
 #: The front row's M5 heads in their recesses (the rear row's bolts don't pass the foot)
 BOLT_SEATS = [
@@ -164,20 +177,6 @@ FOOT_BEARING = Box(
 BOND_ZONES = [bond_zone((hx * SCS10UU_SPEC.hole_pitch_x / 2, X_DRIVE.bolt_rows[0], FOOT_Z0)) for hx in (-1, 1)]
 
 
-def _case(name: str, jam: bool) -> LoadCase:
-    """Belt pull (toward the idler: +x in this frame), weight and, at a jam, the stall torque."""
-    return LoadCase(
-        name,
-        "Two belt runs pull the pulley inboard (+x); the motor's weight; "
-        + ("a jam adds the stall torque and the peak run tension" if jam else "preload tension"),
-        tuple(
-            motor_loads(MOTOR_FACE, MOTOR_LOADS, X_BELT_LOADS, jam, PULLEY_POINT, FACE_POINT, (1, 0, 0), (0, -1, 0))
-        ),
-        "loads.X_BELT_LOADS, loads.MOTOR_LOADS",
-        sustained=not jam,
-    )
-
-
 PART = PrintedPart(
     name="x_motor_mount",
     description="X motor mount: plate for the NEMA17 (designed in the left bracket frame)",
@@ -196,7 +195,9 @@ PART = PrintedPart(
     profile=DEFAULT_PRINT,
     material=DEFAULT_MATERIAL,
     fem=FemSpec(
-        load_cases=(_case("belt_preload", False), _case("belt_peak", True)),
+        load_cases=motor_cases(
+            X_BELT_LOADS, "loads.X_BELT_LOADS, loads.MOTOR_LOADS", FACE_POINT, PULL, SHAFT, "inboard (+x)"
+        ),
         supports=(
             Support("front_bolt_a", BOLT_SEATS[0], "Front M5 head, -x side: recess floor, fixed"),
             Support("front_bolt_b", BOLT_SEATS[1], "Front M5 head, +x side: recess floor, fixed"),
@@ -209,10 +210,7 @@ PART = PrintedPart(
             Support("front_bolt_zone_a", BOND_ZONES[0], "Friction round the -x front bolt: bonded"),
             Support("front_bolt_zone_b", BOND_ZONES[1], "Friction round the +x front bolt: bonded"),
         ),
-        displacement_limits=(
-            DisplacementLimit("motor_face_along_belt", MOTOR_FACE, 0.3, (1, 0, 0)),
-            DisplacementLimit("motor_face_sideways", MOTOR_FACE, 0.1, (0, 1, 0)),
-            DisplacementLimit("motor_face_vertical", MOTOR_FACE, 0.1, (0, 0, 1)),
-        ),
+        rigid_bodies=(MOTOR_BODY,),
+        rigid_limits=pulley_limits(PULL, SHAFT),
     ),
 )

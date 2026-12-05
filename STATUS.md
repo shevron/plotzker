@@ -5,7 +5,7 @@ detailed decisions, inventory, key numbers, as-built design notes and ideas. Goa
 requirements, the high-level design and the coding standards are in
 [`README.md`](README.md); references like "README §3.2" point there.
 
-> **Status** (2026-12-04; cadder now lives in its own repository, D47): the **X axis is built and works** on the bench (Creality V4.2.2,
+> **Status** (2026-12-05; motor mounts re-checked with the motor as a rigid body, D48): the **X axis is built and works** on the bench (Creality V4.2.2,
 > D41): all printed X parts are tested, it homes and travels (T2.7). The pen servo runs from the
 > board's 5 V (T2.4). The rest of the mechanical
 > CAD for v1 is designed; open are the X cable (T3.8), the PSU hood (now with a flanged XT60E-F, ready to reprint) and brackets (T3.31) and a
@@ -125,9 +125,19 @@ Open:
 - ⬜ **Open FEM verdicts** (`make fem-status`). The user will re-analyze these; some parts
   still need testing and changes. None is accepted:
   - `gantry_end_bracket_left` FAIL (the tower seat's vertical movement at belt peak, over its
-    0.1 mm limit) and `x_motor_mount` FAIL (the motor plate bends under the belt pull); both
-    printed parts work in the X-axis tests;
-  - `y_motor_mount_left` FAIL (same plate bending), not yet printed and tested;
+    0.1 mm limit); the printed part works in the X-axis tests;
+  - the motor mounts, re-checked 2026-12-05 with the motor as a rigid body (D48): the pulley
+    limits pass widely (shaft tilt 0.13° X, 0.06° Y, of 0.5°). Both official runs are
+    INCONCLUSIVE only by the convergence check (6.5 % X, 5.01 % Y, limit 5 %); finer diagnostic
+    meshes converge. What is left is strength, from the plate bending in its own plane under the
+    belt pull, which loads the layers at the plate's root:
+    - `x_motor_mount`: 147 % (preload), rising on finer meshes (179 %) at the sharp plate-to-foot
+      corner on the -x side; the field around it is about 1.0–1.3. Printed part works in the
+      X-axis tests. Options: fillet and a -x gusset at the root, a thicker root, or print it on its
+      back;
+    - `y_motor_mount_left` MARGINAL in substance (0.93 official, 0.99 fine mesh, preload case);
+      the analyst sees no need to redesign; not yet printed and tested;
+    - both scale with the assumed 80 N belt preload (2 × 40 N): to be measured;
   - `pen_holder_body` MARGINAL (2026-11-27, after the horn fix: sideways knock 0.95 and
     back knock 0.90 of the limit at the lower rod seat, as before; servo stall passes, 0.80,
     was 0.76), not yet printed and tested.
@@ -473,6 +483,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D45 | **Assemblies by connected handles, and cadder studio:** cadder's model becomes parts, assemblies and handles (a part composes its geometry and carries its handles as data; hardware is `Part` subclasses; no booleans between parts); assemblies become a named tree; parts and hardware are placed by mating handles (z = the contact face's outward normal, mated faces opposite, overridable per connection), solved as a tree of joints with redundant connections as alignment checks; assembly parameters (joint values, build options) are changeable in a local web GUI, `cadder studio` (FastAPI on uvicorn; Lit, Web Awesome and three.js built with Vite, built files not committed), which also holds the design diff and downloads print-oriented STLs and packed print plates | ✅ | cadder's `docs/rfc/studio.md`; → cadder C4 |
 | D46 | **Belt clamp, loom parts and PSU hood are `PrintedPart`s, not structural** (PETG): the belt clamp's screws and the nuts in the bracket or carriage take the belt pull, the cap is only squeezed; the clamp prints on a new `fine` profile (0.4 mm nozzle, 0.12 mm layers, 4 perimeters, 100 % infill) for its tooth ridges, the others on `default` | ✅ | `docs/fem.md` |
 | D47 | **cadder in its own repository** ([shevron/cadder](https://github.com/shevron/cadder), public; amends D36): checked out beside this one (`../cadder`) and installed editable (`[tool.uv.sources]` path); its history kept (filter-repo). cadder owns the generic coding standards, contribution process, decision log (C1–C8) and the Claude Code plugin (`cadder:fem-analyst`, `cadder-project` skill); plotzker's docs reference them and add the plotter's rules. Generic helpers and tests moved into cadder (its pytest plugin runs the generic project tests); `cadder init` starts a new project without plotzker. The command line is cadder's alone (`cadder COMMAND`, 2026-12-05): the `plotzker` script and `python -m plotzker` are gone, and the baseboard template is a registered drilled board (`cadder drilling`). Revert point: git tag `pre-cadder-repo` | ✅ | README §5, §6 |
+| D48 | **Motor mounts: the motor is a rigid body, judged at the pulley** (2026-12-05): in the FEM of `x_motor_mount` and `y_motor_mount_*` the NEMA17 is a rigid body bonded to the plate on its four M3 screws' clamped areas (cadder's `RigidBody`, `clamp_zone`), loaded by the belt pull at the pulley, its weight at its middle and the stall torque. It replaced loads spread over the 42 × 42 face, which let the plate twist freely under a motor that really holds it. The face limits (largest movement over the face; a twist read as 1–2 mm "sideways" at the corners) became limits at the pulley: along the belt 0.3 mm, along the shaft 0.3 mm, vertical 0.1 mm, and **shaft tilt 0.5°** (timing-belt guidance: 0.25–0.5° of misalignment), all *assumed* | ✅ | `motor_fem.py`, `docs/fem.md` |
 
 ---
 

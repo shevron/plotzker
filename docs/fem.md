@@ -43,6 +43,13 @@ Commands: `cadder fem NAME... [--viz]` (`make fem NAMES="..."`), `cadder fem-sta
 - The brackets carry the force of a mount (and the motor's weight) on its footprint, but not its
   couple: the clamped joint takes that through bolt preload, and applied as forces it would pull
   on a surface that can only be pushed. The mounts' own checks include the couple.
+- Motor mounts (`motor_fem.py`, STATUS.md D48): the NEMA17 is a rigid body bonded to the plate on
+  its four M3 screws' clamped areas (`clamp_zone`: the pressure cone through the plate), so the
+  plate can't bend or twist under the motor. The belt pull acts at the pulley, the weight at the
+  motor's middle, the stall torque on the body. The limits are where the pulley goes (along the
+  belt 0.3 mm, along the shaft 0.3 mm, vertical 0.1 mm) and how far the shaft tilts (0.5°).
+  The motor's flange also bears on the plate around the screws, which the bonded rings leave
+  out; while the screws' preload is far above the loads, the joint behaves as bonded.
 - Gantry-level effects (shaft sag, extrusion bending) are hand calculations, not meshed.
 
 ## Assembly checks

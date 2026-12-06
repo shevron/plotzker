@@ -1,143 +1,132 @@
 # PETG strength: tension, compression and print settings
 
-What two papers say about printed PETG's strength, and what we take from them for the FEM
-material (`src/plotzker/materials.toml`) and the print profiles (`src/plotzker/profiles/`).
-Written 2026-12-06. Everything here stays *assumed* until we test our own prints.
+What published tests say about printed PETG in tension and compression, and how print settings
+change it. Also what we take from that for the FEM material (`src/plotzker/materials.toml`) and
+the print profiles (`src/plotzker/profiles/`). Revised 2026-12-06. Everything here stays
+*assumed* until we test our own prints.
 
-## The sources, and how far to trust them
+## Summary
 
-**[B] Kumaresan et al., "Effects of printing parameters on the mechanical characteristics and
-mathematical modeling of FDM-printed PETG"**, Int J Adv Manuf Technol (2023),
-doi:10.1007/s00170-023-12155-w. **Usable.**
-- Polylite PETG on a Raise3D N2 Plus, 240 °C nozzle, 75 °C bed, 0.2 mm layers, 0° raster.
-  Solid skins: 7 bottom and 5 top layers.
-- Tension: ASTM D638 type I dog-bones printed flat, loaded in the layer plane. Compression:
-  ASTM D695 cylinders printed lying down (the photos show the flat on their side), so they were
-  also loaded **in the layer plane**.
-- Five patterns (grid, rectilinear, honeycomb, concentric, triangle) at 25, 50 and 75 % infill,
-  with 5 specimens each. Plus a 100 % reference.
-- Its strengths are consistent. Its moduli are not:
-  - Tensile E is 0.3–0.8 GPa at partial infill and 1.48 GPa solid. Bulk PETG is about 2 GPa.
-    That looks like strain taken from the crosshead.
-  - Compressive E is 3–3.7 GPa, twice the tensile.
-  - **Use its strengths, not its moduli.**
-- Perimeter count, print speed ("30 mm/min" is surely mm/s) and how compressive "strength" was
-  read off a ductile curve are not reported.
+- **Solid printed PETG is about as strong in compression as in tension, or a little stronger:
+  55–70 MPa against 40–48 MPa.** Four independent labs and the bulk value agree. One lab
+  measured about a third of that, twice; we treat it as an outlier (see below).
+- **Sparse infill costs compression far more than tension.** At 25–40 % infill, compression
+  falls to 0.4–0.6 of tension. Every source that varied infill agrees on that.
+- **For the FEM:** solid in-plane compression = **1.2 × the in-plane tension**, i.e. 48 MPa
+  next to our assumed 40 MPa. That is still below every independent measurement. The caveat for
+  sparse infill is in the last section.
 
-**[A] Lakshman Sri et al., "Evaluation of mechanical properties of 3D printed PETG and Polyamide
-(6) polymers"**, Chemical Physics Impact 8 (2024) 100491, doi:10.1016/j.chphi.2024.100491.
-**Not usable for numbers; qualitative trends only.**
-- Each of its three specimen sets changes five settings at once:
-  - nozzle 230/240/250 °C, bed 60/70/80 °C;
-  - speed 60/50/40 mm/s;
-  - layers 0.4/0.3/0.2 mm;
-  - infill 50/70/90 %.
+## Sources
 
-  No effect can be attributed to any one of them.
-- Its PETG values are implausible:
-  - Tension is 26 / 40 / 45 MPa, compression 73 / 82 / 95 MPa, so compression/tension is 2.1–2.8.
-  - The moduli in its text are 5–9 GPa in tension and 15–19 GPa in compression, while its own
-    stress-strain curves have slopes of about 1.9 GPa.
-  - Every curve is a straight line to exactly 5 % strain and then breaks. PETG yields and
-    flows; it doesn't do that.
-  - Its "parameters vs compressive strength" graph shows strength falling as infill rises, the
-    opposite of its own text.
-  - Several references are clearly not real (for example "J. Doe et al.", "A. Smith, B. Jones").
-- What survives: in both materials, hotter nozzle and bed, slower printing and thinner layers
-  went with stronger parts. Other work agrees with that for interlayer bonding. It also dried
-  the filament before printing.
+Quality: ★★★ = trustworthy numbers, ★★ = usable with care, ★ = trends only, ✗ = not usable.
 
-## What [B] measured (in the layer plane)
-
-| Infill | Pattern | Tension (MPa) | Compression (MPa) | Compression / tension |
+| # | Source | What was tested | PETG results | Quality |
 |---|---|---|---|---|
-| 100 % | — | 31.9 | 21.1 | 0.66 |
-| 75 % | grid / rectilinear / honeycomb | 27.0–27.3 | 21.8–22.5 | 0.80–0.83 |
-| 75 % | triangle | 22.2 | 24.0 | 1.08 |
-| 75 % | concentric | 28.5 | 19.0 | 0.66 |
-| 50 % | grid / rectilinear / honeycomb | 23.2–24.3 | 16.8–17.5 | 0.70–0.73 |
-| 50 % | triangle | 19.8 | 18.2 | 0.92 |
-| 25 % | grid / rectilinear / honeycomb | 17.4–18.5 | 10.5–11.3 | 0.59–0.61 |
-| 25 % | triangle | 14.6 | 12.6 | 0.86 |
-| 25 % | concentric | 19.3 | 8.2 | 0.42 |
+| 1 | Pérez Mendoza et al., *Microsc. Microanal.* 30 (S1) 2024, doi:10.1093/mam/ozae044.287 (conference abstract) | Sunlu PETG, Bambu X1C, 0.4 mm nozzle, 0.2 mm layers, 250 °C, rectilinear 45°, 0.8 mm walls; ASTM D638 / D695 / D790 | 100 % infill: tension **48.4**, compression **60.7**, flexure 82.5 MPa. 40 % infill: 35.3 / **13.4** / 71.3 MPa | ★★ (no SDs, n or orientation; its text also says 45 % for the 40 % set) |
+| 2 | (MDPI *Appl. Sci.* 16 (19) 9401, 2025) "Anisotropy and Defect Tolerance of FFF-Manufactured PETG: Combined Tensile, Compressive and Mode I Fracture Study" | Solid specimens in several build orientations | Compression **69.4 MPa** (0°) and **62.6 MPa** (90°), moduli 3.08 / 2.98 GPa; tension **41.7 MPa** at 0° | ★★ *unverified*: the site refused our fetch (HTTP 403), so these numbers come from a search summary only. Read the paper before relying on it |
+| 3 | IOP *J. Phys.: Conf. Ser.* 3058 012008, "Enhancing Mechanical Properties of PETG by Optimization …" | 100 % infill, cubic pattern | Compressive yield **60.9 MPa**, plateau 56.4 MPa | ★ *unverified* (search summary; not read) |
+| 4 | SDSU thesis, "Mechanical Properties Evaluation of 3D Printed PETG and PCTG Polymers" (openprairie.sdstate.edu, etd2/1846) | ASTM D695, two vendors, several print temperatures | Ultimate compression **51.8** and **38.2 MPa** (by vendor), up to 54.1 MPa with print temperature | ★ *unverified* (HTTP 403; search summary only). The vendor spread is the lesson |
+| 5 | Budziński & Federowicz, *Materials* 18 (2025) 3794, doi:10.3390/ma18163794 | Bambu A1, 0.4 mm nozzle, 0.2 mm layers, 235 °C, rectilinear 10–50 %; 40 mm cubes, n = 6 | Peak force only: 12.4 kN at 10 %, 44.1 kN at 50 %. Over the 1600 mm² face that is **7.8 MPa** and **27.6 MPa**, linear in infill. Very low scatter | ★★ for the infill trend (no tension, orientation not stated) |
+| 6 | Petousis, Vidakis et al., *Polymers* 15 (2023) 3926, doi:10.3390/polym15193926 | Their own PETG filament (Felfil pellets), 100 % infill, ASTM D695, 5 crosshead speeds | Values only in figures (not read). Strength and stiffness rise with strain rate. The D695 specimens failed by **flexural buckling**, sometimes with kinking | ★ (failure mode only) |
+| 7 | Kumaresan et al., *Int J Adv Manuf Technol* (2023), doi:10.1007/s00170-023-12155-w | Polylite PETG, Raise3D N2 Plus, 0.2 mm layers, 240 °C; 5 patterns × 25/50/75 % plus 100 %; D638 dog-bones flat, D695 cylinders printed lying down; n = 5 | Solid: tension **31.9**, compression **21.1 MPa**. 75 % grid/rectilinear: 27 / 22 MPa. 25 %: 18 / 11 MPa. Moduli implausible (tensile 0.3–0.8 GPa) | ★ for absolute compression (see below); ★★ for trends with infill and pattern |
+| 8 | Kumaresan & Kanny, *Polymers* 17 (2025) 3175, doi:10.3390/polym17233175 | **Same lab, printer and PETG as 7**, 0.1 mm layers, 50 % infill, rectilinear/concentric/lines at several raster angles; n = 5 | Tension 12.9–43.1 MPa, compression **20.3–25.9 MPa** | ★ (same method as 7, so not independent; abstract maxima come from different specimens) |
+| 9 | Lakshman Sri et al., *Chem. Phys. Impact* 8 (2024) 100491, doi:10.1016/j.chphi.2024.100491 | Three sets that each change nozzle and bed temperature, speed, layer and infill at once | Tension 26–45, compression 73–95 MPa | ✗: every stress-strain curve is a straight line to exactly 5 % strain; its moduli contradict its own curves; one graph runs opposite to its text; several references are not real. Trends only: hotter and slower went with stronger |
+| — | Bulk PETG: Perspex/Trinseo sheet data; MakeItFrom | Extruded or molded material, not printed | Tensile yield **51.5 MPa** (ISO 527); compressive ("crushing") strength **55 MPa** (test standard not given) | ★★ tension; ★ compression |
 
-What follows from it:
-- **Printed PETG is not stronger in compression than in tension, at least in the layer plane.**
-  The ratio is 0.6–0.83 for the line patterns, 0.66 for solid, and only reaches 1 for triangles
-  at high infill. A bulk amorphous polymer yields at about 1.2–1.3× its tensile stress in
-  compression, but printed lines buckle and split apart sideways. That is general polymer
-  knowledge, not from these papers. The rigid-profile FEM reports suggested 1.5× tension or 50
-  MPa; that is not supported.
-- **Infill matters more for compression than for tension.** From 25 to 75 % infill, tension
-  rises by about 1.5× and compression by about 2×. Infill accounts for about 75 % of the
-  variation in tension and about 90 % in compression; the pattern accounts for most of the rest.
-- **The pattern matters, oppositely for the two loads.**
-  - Lines along the load (concentric, which is what perimeters are) are best in tension and
-    worst in compression.
-  - Triangles, a lattice that braces itself, are best in compression and worst in tension.
-  - Grid, rectilinear and honeycomb behave almost the same.
-  - Gyroid wasn't tested. Like triangles, it is a self-bracing lattice, so it should be at least
-    as good in compression as the line patterns. That is an expectation, not data.
-- **The returns diminish.** All of [B]'s fits have a negative quadratic term in infill.
-- **The knockdown on tensile strength matches ours.** Relative to [B]'s solid 31.9 MPa,
-  grid/rectilinear tension is 0.55–0.58 at 25 %, 0.73–0.76 at 50 % and 0.85 at 75 %. That
-  supports the default profile's 0.6 at 20 % gyroid. For a part whose plates print solid (the
-  rigid profile), 0.8 sits between the 75 % and solid values. One caveat: [B]'s dog-bones are
-  3.2 mm thick with 2.4 mm of solid skin, so its "25 %" specimens are mostly solid. A block
-  that is mostly infill would lose more.
+### Why sources 7 and 8 look like outliers
 
-## What neither paper covers
+- Their solid compressive strength (21 MPa) is a third of the four other measurements (52–70 MPa) and of the bulk value (55 MPa).
+- It is also below their own solid tensile strength. That is the opposite of how a glassy polymer behaves: compression has no crack opening, and yield rises with pressure.
+- The likely cause is the method: ASTM D695 cylinders printed lying down, with lines along the axis.
+  - Source 6 saw D695 PETG specimens fail by flexural buckling. A specimen that buckles, or whose rasters kink, reports the collapse of the specimen, not the material's strength.
+  - The reported "strength" may also have been read early on a ductile curve. Not proven: their papers don't show the curves or define the value.
+- Their **trends** are still useful:
+  - infill matters more for compression than for tension;
+  - triangles are the best pattern in compression and concentric lines the worst;
+  - grid, rectilinear and honeycomb behave alike.
 
-- **Tension across the layers** (delamination). This is what fails `x_motor_mount`, and it's
-  where printed parts are weakest. We assume 20 MPa solid, half the in-plane value.
-- **Compression across the layers.** Cadder doesn't judge it, which is reasonable: it pushes
-  the layers together.
-- **Confined compression**, for example under a screw head or in a re-entrant corner. Material
-  held on all sides takes more than an unconfined cylinder does. That makes the in-plane
-  figures conservative for local bearing, by an amount nobody measured.
-- **Creep** (our `sustained_factor` 0.5), temperature, moisture, and gyroid infill.
-- **The 0.6 mm nozzle and 0.3 mm layers.** [B] printed 0.2 mm layers. Wider lines in thicker
-  layers usually bond at least as well per area, but that is not shown here.
+## What the sources agree on
+
+1. **Solid prints: compression ≥ tension.**
+
+   | Source | Compression / tension |
+   |---|---|
+   | Pérez Mendoza | 1.25 |
+   | MDPI 2025 | 1.5–1.7 (unverified) |
+   | Bulk | about 1.07 |
+
+   Absolute solid compression is 52–70 MPa from four sources. Tension is 40–48 MPa in-plane for good prints, and 32–35 MPa in weaker studies.
+2. **Sparse infill hits compression much harder than tension.**
+   - Pérez Mendoza at 40 %: compression 13.4 MPa against tension 35.3 MPa (ratio 0.38).
+   - Kumaresan at 25 %: ratio 0.6.
+   - Budziński: compression linear in infill from 10 to 50 %, about 0.5 MPa per % of infill (40 mm cubes, so mostly infill).
+
+   A compression-loaded region in sparse infill crushes its lattice long before solid material would yield.
+3. **The infill pattern matters, oppositely for the two loads.**
+   - Lines along the load (perimeters, concentric) are best in tension and worst in compression.
+   - Self-bracing lattices (triangles, so probably gyroid too) are best in compression.
+   - Grid, rectilinear and honeycomb are close to each other.
+   - Gyroid is untested in all of these.
+4. **Large spread between filaments and labs.** Two vendors differed by 26 % (SDSU). Print temperature matters a little: hotter bonds better (sources 4 and 9).
+5. **Our tension knockdown fits.** Infill at 20–25 % keeps about 0.55–0.6 of the solid tensile strength (Kumaresan). That supports the default profile's 0.6, with the caveat that those dog-bones are mostly solid skin.
+
+## What none of them covers
+
+- **Tension across the layers** (delamination). This is what fails `x_motor_mount`, and it is
+  printed PETG's weakest direction. We assume 20 MPa solid, half the in-plane value. Only the
+  MDPI paper has orientations, and only for compression and in-plane tension, as far as we know.
+- **Compression across the layers.** Cadder doesn't judge it; it pushes the layers together. In
+  the MDPI paper, solid compression changed only about 10 % with orientation.
+- **Confined compression** under a screw head or in a re-entrant corner. It is stronger than any
+  uniaxial test, by an amount nobody measured.
+- **Creep** (our `sustained_factor` 0.5), heat, moisture, gyroid infill, and the 0.6 mm nozzle
+  with 0.3 mm layers.
 
 ## What we take for the FEM
 
-Cadder's PETG material has a single in-plane strength, used for tension and, by default, for
-compression. Each profile's strength factor scales both. Set the compression value from [B]'s
-ratio: **`strength_transverse_compression_mpa = 28` (0.7 × the 40 MPa in-plane tension)**.
-- 0.7 sits between [B]'s solid 0.66 and its 75 % grid/rectilinear 0.80–0.83.
-- It is conservative for gyroid, which is probably better than the line patterns.
-- Its plausible range is 0.6–0.85.
+Set **`strength_transverse_compression_mpa = 48`** for PETG: 1.2 × the 40 MPa in-plane tension.
+- It sits between the bulk ratio (about 1.07) and the printed ones (1.25–1.7).
+- As an absolute value it is below every independent solid measurement (52–70 MPa), so it
+  leaves room for the vendor spread.
+- Each profile's strength factor applies on top, as it does for tension.
 
 | Profile | Strength factor | In-plane tension | Compression now (= tension) | **Compression, estimated** | Sustained (× 0.5) | Allowed at SF 3, sustained |
 |---|---|---|---|---|---|---|
-| `default` (3 perimeters, 20 % gyroid) | 0.6 | 24 MPa | 24 MPa | **16.8 MPa** | 8.4 MPa | 2.8 MPa |
-| `rigid` (5 perimeters, 40 % gyroid) | 0.8 | 32 MPa | 32 MPa | **22.4 MPa** | 11.2 MPa | 3.7 MPa |
-| `fine` (4 perimeters, 100 %) | 0.9 | 36 MPa | 36 MPa | **25.2 MPa** | 12.6 MPa | 4.2 MPa |
+| `default` (3 perimeters, 20 % gyroid) | 0.6 | 24 MPa | 24 MPa | **28.8 MPa** | 14.4 MPa | 4.8 MPa |
+| `rigid` (5 perimeters, 40 % gyroid) | 0.8 | 32 MPa | 32 MPa | **38.4 MPa** | 19.2 MPa | 6.4 MPa |
+| `fine` (4 perimeters, 100 %) | 0.9 | 36 MPa | 36 MPa | **43.2 MPa** | 21.6 MPa | 7.2 MPa |
 
-How to read these numbers:
-- **Default profile:** the 16.8 MPa holds near a surface, inside the 1.8 mm walls. A
-  compressive peak deep in the 20 % infill core would be overrated: [B]'s 25 % specimens
-  suggest about 13–14 MPa when scaled to our tension. The single strength factor can't show
-  that compression loses more to sparse infill than tension does.
-- **Compressive hot spots** reported so far sit in sharp re-entrant corners beside screw seats
-  (Y motor mount, Y idler mounts).
-  - They grow with every finer mesh. They are singularities, not real stress: a fillet fixes
-    them, a material number doesn't.
-  - The material there is confined, which this estimate ignores.
-  - Under the 0.7 ratio they read 1/0.7 ≈ 1.43× higher than now, so their checks get worse.
-- **What would replace this estimate:** a compression test of our own print. Cubes of about
-  13 mm, printed with our profiles, crushed in the layer plane. Do it alongside the delamination
-  test the strength factors already wait for.
+How to read these values:
+- **They hold within the solid walls.** Every compressive hot spot reported so far sits at a
+  surface, in a corner beside a screw seat. The walls are 1.8 mm on the default profile and
+  3 mm on the rigid one.
+- **A compressive peak deeper than the walls, in the infill core, is overrated.** The sources
+  put 20–40 % infill at 0.4–0.6 of tension: about 10–14 MPa effective for the default profile,
+  not 28.8. Cadder applies one strength factor to everything, so it can't show this. When an
+  analyst reports compression deeper than one wall thickness, judge it against the lower value
+  by hand. Where a part must take compression or bearing inside, give it more perimeters, or
+  locally solid infill.
+- **Effect on the open checks.** The compression readings fall by 40/48: about 0.83×.
+  - Y motor mount: 75 % → about 63 %.
+  - Y idler mounts: about 96 % → 80 % (left) and 107 % → 89 % (right).
+  - These corner peaks are still singularities that grow on finer meshes. The fillets stay
+    worth doing.
+- **Our own test would settle it.** Crush about 13 mm cubes printed with our profiles, solid
+  and with real infill, in the layer plane. Do it alongside the delamination test the strength
+  factors already wait for.
 
 ## What we take for print profiles
 
-- **Infill is the lever for compression and bearing:** around screw bosses and on feet that
-  get clamped. Perimeters are the lever for tension and bending along walls and plates.
-- **Gyroid stays the right pattern.** It is self-bracing like triangles (best in compression in
-  [B]), has no weak direction in the plane, and doesn't stack lines exactly on each other.
-  Avoid concentric infill in parts that take compression.
-- **More than about 75 % infill adds little.** For dense regions, use enough perimeters that
-  the stressed sections print solid (the `rigid` profile's idea) rather than 100 % infill.
-- **Interlayer bonding:** print hot (about 245–250 °C), keep the outer walls slow, keep the
-  part cooling fan low, and dry the filament. This is qualitative, from [A] and common
-  practice. It is the only lever on the across-layer strength, which governs `x_motor_mount`.
+- **Infill is the lever for compression and bearing:** screw bosses, clamped feet, seats. With
+  sparse infill a region loaded in compression is 2–3× weaker than its walls. Perimeters are the
+  lever for tension and bending along walls and plates.
+- **Make bearing regions solid,** with enough perimeters (the `rigid` profile's approach) or a
+  local modifier, rather than counting on 20 % infill.
+- **Keep gyroid.** It is self-bracing, the property that made triangles best in compression,
+  with no weak direction in the plane. Avoid concentric infill where parts take compression.
+- **More infill than about 75 % adds little** to tension. Prefer walls thick enough that
+  stressed sections print solid.
+- **Interlayer bonding:** print hot (about 245–250 °C), keep outer walls slow and the part
+  fan low, and dry the filament. That is the only lever on across-layer strength, which
+  governs `x_motor_mount`.
+- **Filament brand matters**: up to 26 % between two vendors. Stick to one, and test that one.

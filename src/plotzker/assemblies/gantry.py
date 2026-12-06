@@ -111,7 +111,8 @@ def _define_end(asm: AssemblyBuilder, side: Side) -> None:
     for k, bolt in enumerate(rear_bolts):
         if k in clamped:  # through the mount's foot
             seat = mount.handle("foot_seats", clamped.index(k))
-            asm.fasten(SocketHeadScrew(5, 25), seat, thread=rear_holes, name=f"block_bolt_rear_{k}")
+            bolt_part = x_motor_mount.FOOT_BOLT if side is Side.RIGHT else SocketHeadScrew(5, 25)
+            asm.fasten(bolt_part, seat, thread=rear_holes, name=f"block_bolt_rear_{k}")
         else:
             asm.fasten(SocketHeadScrew(5, 20), bolt, thread=rear_holes, name=f"block_bolt_rear_{k}")
     if side is Side.RIGHT:

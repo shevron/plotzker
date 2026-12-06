@@ -42,7 +42,8 @@ wheels and beam before printing the rest.
 | 4020 V-slot beam, 520 mm, M5 tapped in the end bores | 1 |
 | SCS10UU blocks | 4 |
 | M5×20 socket head | 16 (12 into the blocks, 4 into the beam ends) |
-| M5×25 socket head | 4 for the bolts that pass through the motor-mount and endstop-mount feet, plus 1 for the idler axle |
+| M5×25 socket head | 2 for the bolts that pass through the endstop-mount foot, plus 1 for the idler axle |
+| M5×25 low-head (DIN 7984, 3 mm key) | 2 for the bolts that pass through the motor-mount foot |
 | M5×42 socket head + washer + nyloc nut | 4 each (V-wheel axles) |
 | V-wheels Ø24 × 10 (625 bearings) | 4 |
 | Eccentric spacers (10 mm hex) | 2 (bottom wheels) |
@@ -85,7 +86,8 @@ table, a non-slip mat.
    bracket to its 2 blocks with M5×20.
 5. **Motor and endstop feet.** Place the motor mount's foot on the right bracket and the
    endstop mount's foot on the left bracket, under the rear block's bolt heads, and fit
-   the M5×25 bolts that pass through them (the foot clamps under the head): 2 per side.
+   the M5×25 bolts that pass through them (the foot clamps under the head): 2 per side; the
+   motor mount's are low-head (DIN 7984, 3 mm key), and the motor goes on after them.
 6. **Motor.** Fit the NEMA17 with 4 × M3×10 (shaft toward the beam). Put the 20T pulley on
    the shaft, **hub toward the motor**, belt line level with the idler, set screw on the
    shaft's flat. Tighten it after the belt is on.

@@ -1146,17 +1146,37 @@ class XDrive:
     """X drive: motor, idler and mounting feet."""
 
     foot_thickness: float = 5  #: foot clamped under the rear SCS bolts
-    #: DESIGN (T3.11): counterbore for the motor mount's M5 heads, so they clear the motor's
-    #: lowest M3 screw heads (the thread engagement of the M5×25 grows to the block's 12 mm)
-    foot_head_recess: float = 2
     # Motor
     motor_x: float = 1  #: DESIGN: motor shaft x (near the beam end)
-    motor_plate_thickness: float = 5  #: front face = plate_y0
+    #: DESIGN (T3.4): front face = plate_y0; 6 mm (5 before) for the root's bending across the
+    #: layers, still printed solid by the rigid profile's walls; M3×10 keep 4 mm of thread
+    motor_plate_thickness: float = 6
     motor_rib_thickness: float = 6  #: rib under the motor
-    #: DESIGN (D48): the plate's base widens outboard (-x), in the plate's own plane, as a wedge up
-    #: to the loom anchor: the belt pull bends the plate in its plane, pulling up its outboard edge
-    root_wedge_height: float = 20  #: above the foot's top
-    root_wedge_gap: float = 0.5  #: to the loom anchor
+    #: DESIGN (T3.4): a flange across the plate's outboard (-x) edge, in front of the plate, from the
+    #: base to the plate's top: the belt pull bends the plate in its own plane and lifts its outboard
+    #: edge, so the flange is the tension chord that takes it
+    flange_loom_gap: float = 0.5  #: outboard, to the loom anchor
+    flange_head_gap: float = 0.6  #: inboard, to the room for the -x M5 head
+    flange_top_depth: float = 3  #: in front of the plate, at the plate's top
+    #: DESIGN (T3.4): a rib in front of the plate just inboard of the -x M5 head, under the pulley:
+    #: with the flange it braces the plate's root either side of the head
+    inner_rib_width: float = 5
+    inner_rib_pulley_gap: float = 1.5  #: below the pulley's flange
+    #: DESIGN (T3.4): a 45° chamfer along the plate's front root on the foot (the sharp corner there
+    #: was the hot spot). Not a cove: cadder's mesher merges faces meeting at under 40°, and a
+    #: faceted cove's merged patch can't be meshed
+    root_chamfer: float = 2.5
+    #: DESIGN (T3.4): a flange at the plate's inboard (+x) end too, base to top like the outboard
+    #: one, that the chamfer runs into (its bare end there was the hot spot; a short 45° gusset
+    #: put its toe where the plate bends most): from the plate's end to the +x motor M3 heads
+    end_flange_depth: float = 6  #: in front of the plate, on the base
+    end_flange_head_gap: float = 0.5  #: to the M3 heads
+    #: DESIGN (T3.4): the plate's front face behind the front M5 heads: room for the root chamfer
+    #: clear of the heads (0.75 notched the root: a chamfer cut back round the heads, or a
+    #: counterbore, left a thin trench there). It moves the motor back and the pulley out along
+    #: the shaft: with the 6 mm plate, 12 mm of the pulley's 16 mm bore stays on the shaft (8.7 on
+    #: a 19 mm shaft; its 7 mm set-screw hub always)
+    plate_head_gap: float = 3
     # Idler: a floating slider tied to a tower on the bracket (X_IDLER, T3.22)
     #: DESIGN (T3.16): idler axle at mid-travel, outboard of the beam end
     idler_x: float = -21
@@ -1173,7 +1193,7 @@ class XDrive:
     @property
     def plate_y0(self) -> float:
         """Plates start behind the first bolt row."""
-        return self.bolt_rows[0] + metric(5).head_dia / 2 + 0.75
+        return self.bolt_rows[0] + metric(5).head_dia / 2 + self.plate_head_gap
 
     @property
     def foot_y(self) -> tuple[float, float]:

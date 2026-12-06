@@ -132,14 +132,36 @@ Open:
     0.5°). What is left:
     - all three print on the `rigid` profile since 2026-12-06 (D50), which alone scales the
       strength numbers by 0.75 and the movements by about 0.7;
-    - `x_motor_mount` INCONCLUSIVE, strength FAIL: 137 % preload / 106 % peak (183 % / 142 % on
-      the default profile; the mesh nearly converges, the peak doesn't move). The layers
-      separate at the plate's inboard root 2.5 mm above the base, beside the -x front
-      counterbore (-13.4, 39.5, 15.5): the belt pull high on the plate bends it in its own plane
-      and lifts its -x end; about 2/3 belt, 1/3 bolt preload. The analyst suggests, best first,
-      a rib or gusset tying the plate's -x end to the base outboard of the -x bolt, a 3–5 mm root
-      fillet with the counterbore clear of it, a wider plate, or printing the plate face down.
-      The printed part (without the wedge) works in the X-axis tests;
+    - `x_motor_mount` INCONCLUSIVE (2026-12-06), only because convergence missed by a hair
+      (5.0 / 5.6 % against 5 %; the 1.3 mm diagnostic converges at 3.9 / 4.1 %): strength 65 %
+      sustained / 51 % peak on the official mesh, all axial; pulley at most 20 % along the belt,
+      tilt 0.08° of 0.5°. It was 137 % / 106 %. Real figures: the plate root's middle 30 %, the
+      chamfer's top edge behind the -x M5 64–70 %, the flanges' roots 29–34 % (-x) and up to
+      65 % (+x); the diagnostic's 96 % is a singular point 1.4 mm from the +x M5 head seat (and
+      67 % peak by the -x seat), which the model holds rigid. The interlayer strength may be
+      ~1.6× lower than assumed (`docs/petg-strength.md`), which would bring the real 70 % to
+      ~110 %: a measured value would settle it. Changed (T3.4, D52): the front M5s are DIN 7984
+      low-head on the foot's flat top (no counterbore: its rim 0.65 mm from the plate notched
+      the root); the plate is 6 mm and 3 mm behind the heads (the motor moves back 3.25 mm, the
+      pulley out along the shaft); a 2.5 mm 45° chamfer along its front root, running into a
+      full-height flange at each end (-x outboard, clear of the loom; +x clear of the motor's
+      M3 heads); a 5 mm rib under the pulley. Tried and dropped: ribs alone (114 %), printing
+      on the motor face (crushing under the heads), a chamfer cut back round the heads (a
+      notch, 160 %), a faceted cove (cadder's mesher can't mesh faces merged under its 40°
+      classify angle), a short end gusset (its toe, 154 %). **Head bearing by hand**: 300 N
+      preload on 33.8 mm² (Ø8.5 head on a Ø5.4 hole) is 8.9 MPa; with the whole belt tipping
+      load added to the -x bolt (an upper bound) 10.6 MPa sustained, 12.0 peak. The head bears
+      on the hole's perimeters (5 × 0.6 mm: a solid ring Ø11.4, wider than the head) and the
+      top solid layers. Against 48 MPa (D51) × 0.8 (profile) × 0.5 (sustained) = 19.2 MPa it
+      is 46–55 %, peak 31 %; with the FEM's SF 3 it would be 139–166 % / 94 %, so a decision
+      for the user: whether SF 3 applies to local bearing under a screw head, and whether to
+      raise the strength factor where the walls are solid or add a local modifier (more walls
+      or 100 % infill round the holes, then note it here and in the part's docstring). No
+      washer fits (the motor's M3 heads). Follow-ups: the carriage at full travel (skeleton
+      `moving_parts(…, 1.0)`) touches the foot's front +x corner (18 mm³; the foot is
+      unchanged, so this predates T3.4's change); `gantry_end_bracket_right`'s motor footprint
+      grew with the foot (to y 47.75), so its re-check should use this geometry. The printed
+      part (the old design) works in the X-axis tests;
     - `y_motor_mount_left` INCONCLUSIVE, 75 % preload / 64 % peak, pulley along the belt 20 %
       (convergence missed by 0.5 %). It went 620 % → 170 % → 108 % → 100 % → 75 %. First,
       each gusset runs into its screw boss through a web: the hull of the boss and the
@@ -522,6 +544,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D49 | **Screwed-down feet rest on a push-only base, clamped by preloaded screws** (2026-12-05): in the FEM of `x_motor_mount`, `y_motor_mount_*` and `y_idler_mount_*` (`foot_fem.clamped_foot`) the base only pushes the foot up (cadder's `Support.pushes`). Each screw's head seat is preloaded (`Support.preload`; 150 N per wood screw, 300 N per M5, *assumed*, low for creep in PETG). The preload alone first squeezes the foot down, then the seat stays where it settled, because the screw is far stiffer than PETG. Friction zones round the screws hold only in the plane of the base, and displacements count from the clamped part. It replaced a foot glued to its base in z, which held the foot down where it really lifts off. With it, the Y idler mounts fail (their foot peels up at the tower) | ✅ | `docs/fem.md`, cadder `docs/fem.md` |
 | D50 | **A rigid print profile for the mounts that carry the belt pull** (2026-12-06): `x_motor_mount`, `y_motor_mount_*` and `y_idler_mount_*` print on `profiles/rigid.toml` (`RIGID_PRINT`): PETG, 0.6 mm nozzle, 0.3 mm layers, **5 perimeters, 40 % gyroid**. Its 3 mm walls print the 5–6 mm plates, ribs and gussets solid, so the FEM factors are 0.85 stiffness / 0.8 strength (*assumed*, between the default's 0.6 and the solid fine profile's 1.0 / 0.9; a print test should confirm them). It costs print time and filament on four parts only; the rest stay on the default | ✅ | `profiles/rigid.toml`, `docs/fem.md` |
 | D51 | **PETG in-plane compression strength 48 MPa** (2026-12-06): `strength_transverse_compression_mpa = 48`, 1.2 × the 40 MPa in-plane tension (it had defaulted to equal it). Independent tests of solid printed PETG give 52–70 MPa, with a 0.2 % yield of 58–64 MPa, almost regardless of orientation (Azcaray et al. 2026; Pérez Mendoza 2024; bulk 55 MPa). One lab's 21 MPa is treated as an outlier (its specimens likely buckled). Sparse infill is far weaker in compression (0.4–0.6 of tension), which the single profile factor can't show; judge compressive peaks inside infill by hand. Open: the same review found tension across bead welds of 12.3 MPa, against our 20 MPa across the layers (*assumed*), not yet changed | ✅ | `docs/petg-strength.md` |
+| D52 | **Low-head M5 on the X motor mount's foot** (2026-12-06, user's decision): the two front M5×25 that clamp `x_motor_mount` are DIN 7984 (head Ø8.5 × 3.5, 3 mm key; cadder `LowHeadScrew`) on the foot's flat top, instead of ISO 4762 heads in 2 mm counterbores. The ISO head would reach the motor's lowest M3 heads; the counterbore's rim, 0.65 mm from the plate face, notched the plate's root, and the layers separated there in the FEM (137 %). The plate also stands 3 mm behind the heads, so a root chamfer clears them. The bearing under the heads goes into the hole's solid perimeters; if needed, a local slicer modifier (more walls or 100 % infill round those holes) | ✅ | `x_motor_mount.py`, `docs/hardware.md`, README §7.1 |
 
 ---
 
@@ -608,7 +631,8 @@ Printed on the `fine` profile (0.4 mm nozzle, 0.12 mm layers, 100 % infill) for 
 end the floating idler (`idler_slider.py`) hangs on an M3×25 screw from the bracket's tower, and
 `x_endstop_mount.py` is the foot of the X− endstop board (the trigger head presses the lever
 along the board). Both the motor mount and the endstop mount are clamped by two of the rear SCS
-block's bolts (M5×25 instead of M5×20), so the brackets need no extra holes.
+block's bolts (M5×25 instead of M5×20), so the brackets need no extra holes; the motor mount's
+are DIN 7984 low-head (D52), seated on the foot's flat top under the motor's lowest M3 heads.
 
 **Y drive:** per side, the motor sits behind the rear SK10 with its shaft outboard
 (`y_motor_mount.py`). In front of the front SK10, `y_idler_mount.py` carries the idler tower

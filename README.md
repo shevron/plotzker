@@ -515,7 +515,8 @@ this section adds the plotter's rules.
    (M2.5/M3/M4/M5, ISO 4762 socket head preferred), pressed-in (captive) hex nuts (**no heat-set inserts**, D29),
    NEMA17 steppers, GT2 belts/pulleys, T8 lead screws, 608/625 bearings, LM6UU/LM8UU,
    Ø10 mm shafts with SK10 supports and SCS10UU blocks, 2020/2040/4020/4040 V-slot extrusion.
-   Anything else must be justified and noted in this README.
+   Anything else must be justified and noted in this README: DIN 7984 low-head M5 on the X motor
+   mount's foot, whose heads must sit on a flat seat under the motor's lowest M3 heads (T3.4).
 3. **CAD is PythonSCAD (Python).** The `plotzker` package under `src/` is the only CAD
    source (D2), built on cadder. No other CAD formats as sources, with one exception on trial (D23):
    2D sketches as SVG files next to the module that extrudes them

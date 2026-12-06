@@ -5,6 +5,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
+from cadder.geometry import cos_deg
 from cadder.handles import mate, shift_handle
 from cadder.hardware import Sk10, SocketHeadScrew, VSlot, Xt60Female
 from cadder.testing import bounding_box, connected_groups, flatten, touching, volume
@@ -284,20 +285,26 @@ def test_loom_anchor_is_held_by_its_screws():
 
 
 def test_x_motor_screws_clear_the_mount_bolts():
-    """T3.11: the motor's M3 heads and the mount's M5 heads must both fit."""
+    """T3.11, T3.4: the motor's M3 heads clear the mount's low M5 heads on the foot's flat top, and
+    a 3 mm key reaches each M5 socket straight from above."""
     mount = x_motor_mount_left()
-    m3 = [SocketHeadScrew(3, 10).solid().align(h) for h in x_motor_mount.MOTOR_SCREWS]
-    m5 = [
-        SocketHeadScrew(5, 25)
-        .solid()
-        .align(shift_handle(h, [0, 0, X_DRIVE.foot_thickness - X_DRIVE.foot_head_recess]))
+    m3 = union(*[SocketHeadScrew(3, 10).solid().align(h) for h in x_motor_mount.MOTOR_SCREWS])
+    seats = [
+        shift_handle(h, [0, 0, X_DRIVE.foot_thickness])
         for h in gantry_end_bracket.BLOCK_BOLTS_REAR
         if h[1][3] < Y_AXIS.scs_pitch / 2
     ]
-    assert len(m3) == 4 and len(m5) == 2
-    assert volume(union(*m3) & union(*m5)) < 1e-3
-    # and the heads sit inside the counterbores
+    m5 = [x_motor_mount.FOOT_BOLT.solid().align(h) for h in seats]
+    assert len(seats) == 2
+    assert volume(m3 & union(*m5)) < 1e-3
+    # the heads sit on the foot, not in it
     assert volume(union(*m5) & mount) < 1e-3
+    # the key's path: its across-corners width, from the socket up past the plate's top
+    key = x_motor_mount.FOOT_BOLT.key / cos_deg(30)
+    for h in seats:
+        x, y, z = h[0][3], h[1][3], h[2][3]
+        path = cube([key, key, 60]).translate([x - key / 2, y - key / 2, z])
+        assert volume(path & (m3 | mount)) < 1e-3
 
 
 def test_x_endstop_board_seats_flat_over_its_solder():

@@ -23,7 +23,7 @@ Quality: ★★★ = trustworthy numbers, ★★ = usable with care, ★ = trend
 | # | Source | What was tested | PETG results | Quality |
 |---|---|---|---|---|
 | 1 | Pérez Mendoza et al., *Microsc. Microanal.* 30 (S1) 2024, doi:10.1093/mam/ozae044.287 (conference abstract) | Sunlu PETG, Bambu X1C, 0.4 mm nozzle, 0.2 mm layers, 250 °C, rectilinear 45°, 0.8 mm walls; ASTM D638 / D695 / D790 | 100 % infill: tension **48.4**, compression **60.7**, flexure 82.5 MPa. 40 % infill: 35.3 / **13.4** / 71.3 MPa | ★★ (no SDs, n or orientation; its text also says 45 % for the 40 % set) |
-| 2 | (MDPI *Appl. Sci.* 16 (19) 9401, 2025) "Anisotropy and Defect Tolerance of FFF-Manufactured PETG: Combined Tensile, Compressive and Mode I Fracture Study" | Solid specimens in several build orientations | Compression **69.4 MPa** (0°) and **62.6 MPa** (90°), moduli 3.08 / 2.98 GPa; tension **41.7 MPa** at 0° | ★★ *unverified*: the site refused our fetch (HTTP 403), so these numbers come from a search summary only. Read the paper before relying on it |
+| 2 | Azcaray, Gomez-Lendinez, Tarancón, Tejado & Braun, *Appl. Sci.* 16 (2026) 9401, doi:10.3390/app16199401 | Winkle PETG (datasheet tensile 50.4 MPa), dried 4 h at 65 °C; enclosed Ender 3 V3, 0.4 mm nozzle, 0.2 mm layers, 240 °C, 100 % rectilinear. Solid (density 1.27–1.28, no measurable voids). D695 prisms 12 × 12 × 24 mm, D638 type IV, D5045 SENB; n = 3, extensometer for tension | **Compression**, filaments along the load: **69.4 ± 0.9 MPa** (0.2 % yield 63.7), E 3.08 GPa. Load across the layers: **62.6 ± 2.3 MPa** (yield 58.0), E 2.98 GPa; failure by barrelling with whitening and delamination. **Tension**, flat, rasters along the load: **41.7 ± 1.6 MPa** (yield 33.7), E 1.89 GPa, ductile. Rasters across the load: **12.3 ± 0.1 MPa**, E 1.41 GPa, brittle. K_IC 2.98 / 1.48 MPa√m | ★★★ (one section states the compression orientation the other way round, but the failure modes and discussion settle it, and the two differ by only 10 %) |
 | 3 | IOP *J. Phys.: Conf. Ser.* 3058 012008, "Enhancing Mechanical Properties of PETG by Optimization …" | 100 % infill, cubic pattern | Compressive yield **60.9 MPa**, plateau 56.4 MPa | ★ *unverified* (search summary; not read) |
 | 4 | SDSU thesis, "Mechanical Properties Evaluation of 3D Printed PETG and PCTG Polymers" (openprairie.sdstate.edu, etd2/1846) | ASTM D695, two vendors, several print temperatures | Ultimate compression **51.8** and **38.2 MPa** (by vendor), up to 54.1 MPa with print temperature | ★ *unverified* (HTTP 403; search summary only). The vendor spread is the lesson |
 | 5 | Budziński & Federowicz, *Materials* 18 (2025) 3794, doi:10.3390/ma18163794 | Bambu A1, 0.4 mm nozzle, 0.2 mm layers, 235 °C, rectilinear 10–50 %; 40 mm cubes, n = 6 | Peak force only: 12.4 kN at 10 %, 44.1 kN at 50 %. Over the 1600 mm² face that is **7.8 MPa** and **27.6 MPa**, linear in infill. Very low scatter | ★★ for the infill trend (no tension, orientation not stated) |
@@ -52,7 +52,7 @@ Quality: ★★★ = trustworthy numbers, ★★ = usable with care, ★ = trend
    | Source | Compression / tension |
    |---|---|
    | Pérez Mendoza | 1.25 |
-   | MDPI 2025 | 1.5–1.7 (unverified) |
+   | Azcaray 2026 | 1.5–1.7 against tension along the rasters (1.9 at 0.2 % yield) |
    | Bulk | about 1.07 |
 
    Absolute solid compression is 52–70 MPa from four sources. Tension is 40–48 MPa in-plane for good prints, and 32–35 MPa in weaker studies.
@@ -72,22 +72,49 @@ Quality: ★★★ = trustworthy numbers, ★★ = usable with care, ★ = trend
 
 ## What none of them covers
 
-- **Tension across the layers** (delamination). This is what fails `x_motor_mount`, and it is
-  printed PETG's weakest direction. We assume 20 MPa solid, half the in-plane value. Only the
-  MDPI paper has orientations, and only for compression and in-plane tension, as far as we know.
-- **Compression across the layers.** Cadder doesn't judge it; it pushes the layers together. In
-  the MDPI paper, solid compression changed only about 10 % with orientation.
+- **Tension across the layers** (delamination), measured directly along the build axis. This is
+  what fails `x_motor_mount`.
+  - The closest data is Azcaray's flat specimens with the rasters across the load. There the
+    load crosses the welds between neighbouring beads of a layer: **12.3 MPa**, brittle, 30 % of
+    the along-raster value.
+  - A weld between layers is the same kind of bond, and usually no stronger.
+  - **We assume 20 MPa** (`strength_axial_mpa`): 1.6× that measurement. **This is the
+    assumption most likely to be optimistic.** At 12.3 MPa, delamination readings would rise
+    by 1.6×.
+  - It also means in-plane tension *across* the infill lines is far below the 40 MPa we assume
+    for "in-plane". That holds wherever perimeters don't run along the load. Around holes and
+    along edges they do, which is why the in-plane value is defensible there.
+  - Both need a decision of their own (see below).
+- **Compression across the layers.** Cadder doesn't judge it, rightly: in Azcaray's tests it
+  reached 62.6 MPa, only 10 % below compression along the filaments. Once the voids close,
+  compression bypasses the welds.
 - **Confined compression** under a screw head or in a re-entrant corner. It is stronger than any
   uniaxial test, by an amount nobody measured.
 - **Creep** (our `sustained_factor` 0.5), heat, moisture, gyroid infill, and the 0.6 mm nozzle
   with 0.3 mm layers.
 
+## Tension across welds: an open question
+
+Azcaray's 12.3 MPa across the bead welds is a single, well-made measurement (n = 3, variation
+1 %), against our 20 MPa assumed across the layers. The difference matters:
+- `x_motor_mount` already fails in that mode (137 %);
+- the Y motor mount's old failure mode was this one too.
+
+Before changing `strength_axial_mpa`, find a second source for tension across the layers (Z
+direction) of solid PETG, or test our own. Our profile prints hotter and slower than theirs,
+in thicker layers, from a different filament. Until then, read every delamination reading as
+possibly about 1.6× low.
+
 ## What we take for the FEM
 
 Set **`strength_transverse_compression_mpa = 48`** for PETG: 1.2 × the 40 MPa in-plane tension.
 - It sits between the bulk ratio (about 1.07) and the printed ones (1.25–1.7).
-- As an absolute value it is below every independent solid measurement (52–70 MPa), so it
-  leaves room for the vendor spread.
+- As an absolute value it is below every independent solid measurement (52–70 MPa) and 17 %
+  below Azcaray's 0.2 % yield across the layers (58 MPa), so it leaves room for the spread
+  between vendors.
+- Compression barely depends on orientation (Azcaray: 10 %), so one value for "in-plane" is
+  fair. Cadder doesn't check compression across the layers, which is justified by the same
+  data.
 - Each profile's strength factor applies on top, as it does for tension.
 
 | Profile | Strength factor | In-plane tension | Compression now (= tension) | **Compression, estimated** | Sustained (× 0.5) | Allowed at SF 3, sustained |

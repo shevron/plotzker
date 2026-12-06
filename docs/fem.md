@@ -31,6 +31,8 @@ Commands: `cadder fem NAME... [--viz]` (`make fem NAMES="..."`), `cadder fem-sta
   mounts that carry the belt pull on thin plates (`x_motor_mount`, `y_motor_mount_*`,
   `y_idler_mount_*`): its 3 mm walls print their 5-6 mm plates solid. All
   assumptions until measured; calibrating against a loaded printed part is postponed.
+  What the literature says about PETG in tension and compression and against print settings, and
+  the estimates taken from it: [`petg-strength.md`](petg-strength.md).
 - **Region check:** `tests/test_part_specs.py` checks each region touches its part.
 - **Verdicts:** `fem/verdicts.toml` (committed); results in `fem/results/` (git-ignored).
 

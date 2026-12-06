@@ -43,6 +43,7 @@ PROJECT = Project(
     source_dirs=("src", "cadder/src"),  # cadder/src: revisions from before cadder moved out (D47)
     parts="plotzker.parts:PARTS",
     assemblies="plotzker.assemblies:ASSEMBLIES",
+    root_assembly="machine",  # the whole plotter: the others are views of parts of it
     assembly_checks="plotzker.assembly_checks:ASSEMBLY_CHECKS",
     freecad_assemblies=_freecad_assemblies,
     design_checks=_design_checks,

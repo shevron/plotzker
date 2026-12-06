@@ -140,7 +140,8 @@ How to read these values:
     worth doing.
 - **Our own test would settle it.** Crush about 13 mm cubes printed with our profiles, solid
   and with real infill, in the layer plane. Do it alongside the delamination test the strength
-  factors already wait for.
+  factors already wait for. The plan, with coupons and home-made rigs, is in
+  [`petg-tests.md`](petg-tests.md).
 
 ## What we take for print profiles
 

@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING
 from cadder.geometry import EPS, FN_HOLE
 from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import GT2_SPEC
-from cadder.part import PrintedPart, PurchasedPart
+from cadder.part import PartKind, PrintedPart, PurchasedPart
 from pythonscad import cube, cylinder
 
 from plotzker.materials import DEFAULT_MATERIAL, load_profile
@@ -88,6 +88,7 @@ PART = PrintedPart(
 BELT_END = PurchasedPart(
     name="belt_end",
     description="A GT2 belt's end under a clamp",
+    kind=PartKind.REFERENCE,  # shown, not bought: the belt's length is in the belt lines
     builder=lambda: cube([GT2_SPEC.width, CLAMP.length, GT2_SPEC.thickness]).translate(
         [-GT2_SPEC.width / 2, 0, -GT2_SPEC.thickness]
     ),

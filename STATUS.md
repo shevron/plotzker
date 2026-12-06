@@ -166,7 +166,8 @@ Open:
       front countersink rim, the fixed head-seat model) and because the edge is a 135° concave
       corner whose peak keeps rising on finer meshes (1.5 mm: 0.63 → 1.25), a singularity; the
       section stress is about 1.3 MPa against 8 MPa sustained. An R3 tangent fillet would be
-      better but gmsh can't mesh tangent coves from the STL (follow-up in cadder). The front
+      better but gmsh can't mesh tangent coves from the STL (cadder `docs/fem.md`, Limits:
+      known issue, with the idea of remeshing the surface first; chamfers until then). The front
       screw is 7 mm from the board's front edge (plywood). The tensioner assembly checks pass
       (at most 20 %);
     - all of them scale with the assumed 80 N belt preload (2 × 40 N): to be measured;

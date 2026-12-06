@@ -31,6 +31,7 @@ Quality: ★★★ = trustworthy numbers, ★★ = usable with care, ★ = trend
 | 7 | Kumaresan et al., *Int J Adv Manuf Technol* (2023), doi:10.1007/s00170-023-12155-w | Polylite PETG, Raise3D N2 Plus, 0.2 mm layers, 240 °C; 5 patterns × 25/50/75 % plus 100 %; D638 dog-bones flat, D695 cylinders printed lying down; n = 5 | Solid: tension **31.9**, compression **21.1 MPa**. 75 % grid/rectilinear: 27 / 22 MPa. 25 %: 18 / 11 MPa. Moduli implausible (tensile 0.3–0.8 GPa) | ★ for absolute compression (see below); ★★ for trends with infill and pattern |
 | 8 | Kumaresan & Kanny, *Polymers* 17 (2025) 3175, doi:10.3390/polym17233175 | **Same lab, printer and PETG as 7**, 0.1 mm layers, 50 % infill, rectilinear/concentric/lines at several raster angles; n = 5 | Tension 12.9–43.1 MPa, compression **20.3–25.9 MPa** | ★ (same method as 7, so not independent; abstract maxima come from different specimens) |
 | 9 | Lakshman Sri et al., *Chem. Phys. Impact* 8 (2024) 100491, doi:10.1016/j.chphi.2024.100491 | Three sets that each change nozzle and bed temperature, speed, layer and infill at once | Tension 26–45, compression 73–95 MPa | ✗: every stress-strain curve is a straight line to exactly 5 % strain; its moduli contradict its own curves; one graph runs opposite to its text; several references are not real. Trends only: hotter and slower went with stronger |
+| 10 | CNC Kitchen (Stefan Hermann), "TESTING 3D printed INFILL PATTERNS for their STRENGTH", YouTube, 27 Jul 2018 (youtube.com/watch?v=upELI0HmzHc); transcript and the result chart read from the video | **PLA** (Formfutura Premium), Prusa i3 Mk2s, 0.15 mm layers. 22 mm cubes with 1 perimeter and 3 top/bottom layers (0.45 mm shell), 10 % infill adjusted so all cubes weigh about the same. Crushed from the top (along the stacking axis) and from the side; one cube each. His machine stalls at about 350 kg | Failure load, top / side, in kg: rectilinear 309 / 191, grid ≥352 / ~203, triangle ≥357 / ~238, line ≥340 / ~207, honeycomb ≥343 / ~192 (≥ = stalled), cubic ~265 / ~272, 3D honeycomb ~277 / ~230, gyroid ~263 / ~263. Failure is buckling of the shell, held up by the infill | ★★ for comparing patterns (one specimen each, PLA, 10 %, values read off a chart); not a material value |
 | — | Bulk PETG: Perspex/Trinseo sheet data; MakeItFrom | Extruded or molded material, not printed | Tensile yield **51.5 MPa** (ISO 527); compressive ("crushing") strength **55 MPa** (test standard not given) | ★★ tension; ★ compression |
 
 ### Why sources 7 and 8 look like outliers
@@ -66,7 +67,16 @@ Quality: ★★★ = trustworthy numbers, ★★ = usable with care, ★ = trend
    - Lines along the load (perimeters, concentric) are best in tension and worst in compression.
    - Self-bracing lattices (triangles, so probably gyroid too) are best in compression.
    - Grid, rectilinear and honeycomb are close to each other.
-   - Gyroid is untested in all of these.
+   - CNC Kitchen's crush test (source 10, PLA, 10 % infill, thin shell) settles the gyroid
+     question for low infill:
+     - **2D patterns** (rectilinear, grid, triangle, line, honeycomb) take the most crushed from
+       the top, but are **30–45 % weaker from the side**.
+     - **Gyroid and cubic are isotropic**: the same from the top and from the side.
+     - Gyroid is about 15–25 % below the best 2D patterns from the top, but **10–40 % above
+       them from the side**. 3D honeycomb is a little worse than gyroid sideways.
+   - At low infill, a crushed part fails by **buckling of its shell**, which the infill holds up.
+     So the walls and how well the infill braces them set the capacity, not the material's
+     compressive strength.
 4. **Large spread between filaments and labs.** Two vendors differed by 26 % (SDSU). Print temperature matters a little: hotter bonds better (sources 4 and 9).
 5. **Our tension knockdown fits.** Infill at 20–25 % keeps about 0.55–0.6 of the solid tensile strength (Kumaresan). That supports the default profile's 0.6, with the caveat that those dog-bones are mostly solid skin.
 
@@ -150,8 +160,20 @@ How to read these values:
   lever for tension and bending along walls and plates.
 - **Make bearing regions solid,** with enough perimeters (the `rigid` profile's approach) or a
   local modifier, rather than counting on 20 % infill.
-- **Keep gyroid.** It is self-bracing, the property that made triangles best in compression,
-  with no weak direction in the plane. Avoid concentric infill where parts take compression.
+- **Keep gyroid.** It is self-bracing, the property that made triangles best in compression.
+  CNC Kitchen measured it equally strong from the top and the side, while 2D patterns lose
+  30–45 % from the side. Our parts are loaded in every direction, so its few percent less on
+  the best axis is the right trade. Avoid concentric infill where parts take compression.
+- **How much sparse infill takes in compression.** CNC Kitchen's 10 % cubes failed at 263–309 kg
+  over 22 × 22 mm. That is **5–6 MPa** averaged over the section, shell included, in PLA, which
+  is stiffer than PETG.
+  - Budziński's 10 % PETG cubes: 7.8 MPa.
+  - Our default 20 % gyroid core under a screw head or a clamped foot is in the 5–14 MPa
+    range, not the 28.8 MPa of solid walls.
+  - Size bearing areas accordingly, or make them solid.
+- **Perimeters before infill.** CNC Kitchen's earlier video (referred to in source 10) found
+  extra perimeters usually a more efficient use of plastic than extra infill. That is the
+  `rigid` profile's approach.
 - **More infill than about 75 % adds little** to tension. Prefer walls thick enough that
   stressed sections print solid.
 - **Interlayer bonding:** print hot (about 245–250 °C), keep outer walls slow and the part

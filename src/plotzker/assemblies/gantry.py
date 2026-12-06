@@ -162,8 +162,8 @@ GANTRY_END = {Side.LEFT: GANTRY_END_LEFT, Side.RIGHT: GANTRY_END_RIGHT}
 X_BELT_RETURN = PurchasedPart(
     name="x_belt_return",
     description="The X belt's upper run, idler to pulley",
-    builder=lambda: cube(
     kind=PartKind.REFERENCE,  # shown, not bought: the belt's length is in the belt lines
+    builder=lambda: cube(
         [Y_AXIS.shaft_spacing - X_DRIVE.idler_x - X_DRIVE.motor_x, GT2_SPEC.width, GT2_SPEC.thickness]
     ),
 )

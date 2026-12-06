@@ -22,6 +22,9 @@ g_axial_mpa = 600
 strength_axial_mpa = 20
 strength_transverse_mpa = 40
 shear_strength_mpa = 20
+# In-plane compression: 1.2 x the in-plane tension. Solid printed PETG measures 52-70 MPa
+# (0.2 % yield 58-64 MPa) and barely depends on orientation; docs/petg-strength.md
+strength_transverse_compression_mpa = 48
 sustained_factor = 0.5
 assumed = true
 source = "Generic PETG datasheet ranges, rounded down; ASSUMED until measured"

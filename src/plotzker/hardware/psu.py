@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 from cadder.component import HandleSet
 from cadder.geometry import box
 from cadder.handles import Handle, face_handle
+from cadder.naming import BomInfo
 from cadder.part import PurchasedPart
 from pythonscad import cube, cylinder, union
 
@@ -150,6 +151,13 @@ def _psu_handles() -> dict[str, HandleSet]:
 PSU = PurchasedPart(
     name="psu",
     description="Cheng Liang P360W24V: 24 V, 360 W supply",
+    bom=BomInfo(
+        name="Cheng Liang P360W24V PSU 24V 360W",
+        description="Cheng Liang P360W24V power supply, 24 V, 360 W",
+        ipn="VEND-ELEC-PSU-P360W24V",
+        manufacturer="Cheng Liang",
+        mpn="P360W24V",
+    ),
     builder=psu,
     handles=_psu_handles(),
 )

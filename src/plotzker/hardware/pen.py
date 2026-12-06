@@ -13,6 +13,7 @@ from cadder.geometry import FN
 from cadder.handles import Handle, face_handle
 from cadder.hardware import FT90M_SPEC
 from cadder.hardware.model import Hardware
+from cadder.naming import BomInfo, num
 from cadder.part import PurchasedPart
 from pythonscad import cylinder
 
@@ -37,8 +38,14 @@ class Pen(Hardware):
     length: float = 120.0  #: the model's length
     held_at: float = 0.0
 
-    def designation(self) -> str:
-        return f"Pen Ø{self.dia:g}"
+    def bom_name(self) -> str:
+        return f"Pen D{num(self.dia)}"
+
+    def bom_description(self) -> str:
+        return f"Pen, {num(self.dia)} mm diameter, as the pen holder clamps it"
+
+    def ipn_parts(self) -> tuple[str, ...]:
+        return ("PEN", f"D{num(self.dia)}")
 
     def standard_handles(self) -> dict[str, HandleSet]:
         apex = face_handle([0, -self.dia / math.sqrt(2), self.held_at], (0, -1, 0), (0, 0, 1))
@@ -53,6 +60,11 @@ class Pen(Hardware):
 HORN_PIN = PurchasedPart(
     name="horn_pin",
     description="M2 screw through the servo horn: the pin that lifts the pen slide",
+    bom=BomInfo(
+        name="M2 Screw Horn Pin",
+        description="M2 screw through the servo horn: the pin that lifts the pen slide",
+        ipn="COTS-FAST-M2-HORN-PIN",
+    ),
     builder=lambda: cylinder(d=PEN.pin_dia, h=PEN.pin_reach + FT90M_SPEC.horn_thickness, fn=16),
     handles={"horn": Handle(face_handle([0, 0, PEN.pin_reach], (0, 0, 1)), "shaft", PEN.pin_dia, symmetric=True)},
 )

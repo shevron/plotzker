@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from cadder.component import HandleSet
 from cadder.handles import Handle, face_handle
 from cadder.hardware.model import Hardware
+from cadder.naming import VEND, num
 from pythonscad import hull, sphere, union
 
 from plotzker.params import LOOM, Y_AXIS
@@ -83,11 +84,18 @@ class YLoom(Hardware):
     """
 
     CATEGORY = "cable"
+    SOURCING = VEND
 
     gantry_y: float
 
-    def designation(self) -> str:
-        return f"Y loom Ø{LOOM.dia:g}"
+    def bom_name(self) -> str:
+        return f"Y Loom D{num(LOOM.dia)}"
+
+    def bom_description(self) -> str:
+        return f"Y cable loom, {num(LOOM.dia)} mm diameter, shaped to follow the gantry"
+
+    def ipn_parts(self) -> tuple[str, ...]:
+        return ("YLOOM", f"D{num(LOOM.dia)}")
 
     def standard_handles(self) -> dict[str, HandleSet]:
         path = y_loom_path(self.gantry_y)

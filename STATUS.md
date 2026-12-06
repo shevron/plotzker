@@ -155,16 +155,20 @@ Open:
       at 1.3 mm), a singularity. Compression is judged at the tensile strength (no PETG
       compression value is set); the analyst suggests a 1–2 mm fillet in that corner, or a
       measured compression strength;
-    - `y_idler_mount_left` / `_right` FAIL: the tower seat moves 0.116 mm vertically at belt
-      peak (limit 0.1; 0.165 on the default profile), the same on a finer mesh. The tower tips
-      as the foot peels off the board: only about 21 % of the foot touches it, and the front
-      screw is about 27 mm beside the tower, so nothing holds the foot down under it. Even a
-      solid print (stiffness 1.0) would not pass. The analyst suggests, best first, a screw
-      beside the tower base (around x −30), a foot extended forward past the tower with a
-      gusset, or a thicker foot under the tower. Strength 96 % left / 107 % right at preload:
-      compression in the sharp corner between the front counterbore boss and the tower wall,
-      rising on every finer mesh (a singularity, worsened by the screw preload); a 1.5–2 mm
-      fillet should clear it. The tensioner assembly checks pass (at most 64 %);
+    - `y_idler_mount_left` / `_right` MARGINAL (2026-12-06; was FAIL: the tower tipped as the
+      foot peeled off, its front screw 27 mm beside the tower). The front wood screw now sits in
+      a 9 mm block right in front of the tower plate, under the tension screw, with a 4 mm 45°
+      chamfer into the plate's front face; the old front boss (and its corner singularity) is
+      gone, and the foot's bearing covers the whole underside (it missed the pad under the
+      inboard wall). Tower seat vertical 0.016 mm (16 %), all displacements ≤ 16 %; strength 55 %
+      L / 54 % R (belt preload, interlayer tension on the chamfer's upper edge), 44 % / 48 % at
+      belt peak. MARGINAL only by cadder's rule on raw peaks at a patch edge (1.26 / 1.34 on the
+      front countersink rim, the fixed head-seat model) and because the edge is a 135° concave
+      corner whose peak keeps rising on finer meshes (1.5 mm: 0.63 → 1.25), a singularity; the
+      section stress is about 1.3 MPa against 8 MPa sustained. An R3 tangent fillet would be
+      better but gmsh can't mesh tangent coves from the STL (follow-up in cadder). The front
+      screw is 7 mm from the board's front edge (plywood). The tensioner assembly checks pass
+      (at most 20 %);
     - all of them scale with the assumed 80 N belt preload (2 × 40 N): to be measured;
   - `pen_holder_body` MARGINAL (2026-11-27, after the horn fix: sideways knock 0.95 and
     back knock 0.90 of the limit at the lower rod seat, as before; servo stall passes, 0.80,
@@ -608,7 +612,9 @@ block's bolts (M5×25 instead of M5×20), so the brackets need no extra holes.
 **Y drive:** per side, the motor sits behind the rear SK10 with its shaft outboard
 (`y_motor_mount.py`). In front of the front SK10, `y_idler_mount.py` carries the idler tower
 (floating `idler_slider`, screw head at the front) and the Y endstop's tower, in the plane of
-the bracket's trigger screw. Each mount has an SK10 pocket (`sk10_pocket.py`, D26). The
+the bracket's trigger screw. One wood screw sits in a block right in front of the tower plate,
+under the tension screw (it holds the foot down where the belt's pull lifts it), the other
+behind the tower, outboard. Each mount has an SK10 pocket (`sk10_pocket.py`, D26). The
 right-hand parts are mirror images except the endstop tower (the board is chiral).
 
 **X carriage** (`x_carriage.py`): an 8 mm front plate with four V-wheels (top pair on printed

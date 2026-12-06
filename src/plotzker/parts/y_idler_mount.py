@@ -5,17 +5,19 @@ belt (30 mm outboard of the shaft), tensions the belt, and carries the Y endstop
 idler turns on an M5 axle held at both ends by the U-shaped :mod:`idler_slider`, which floats:
 no rail, held only by an M3 screw along the belt line at the axle's height, through the tower at
 the front of this foot (a plate with two side walls; see :mod:`floating_idler`). The screw's head
-is reachable from the front. The foot is screwed to the baseboard outboard of the tower. A second
+is reachable from the front. The foot is screwed to the baseboard in front of the tower plate,
+right under the tension screw, and behind the tower, outboard (DESIGN (T3.5, FEM)). A second
 tower carries the endstop board in the plane of the gantry bracket's trigger screw (see
 ``params.YEndstopMount``): the screw tip, moving −y, pushes the lever toward the board 2 mm before
 the end of travel; the screw's length sets the exact trip point.
 
   top view (left side)
   ┌───────────────┐ ← endstop tower (the board stands on its inboard face)
-  │  ┌──┐ slider  │
+  │○ ┌──┐ slider  │ ← rear wood screw
   │  │▓ walls      │ ← the idler's tower walls along the slider
-  │ ▓│ plate       │
-  └──┴─M3 screw head, front
+  │  │▓ plate      │
+  └──┴─M3 screw head
+       ○ front wood screw, on a block in front of the plate
 
 Frame: left side frame (``params.YDrive``: x from the shaft, machine y, z = baseboard
 top); the part is printed foot down in the same orientation. The right-hand part is the
@@ -25,26 +27,26 @@ so that both sides take the same unmirrored slider (:func:`idler_for`).
 
 Hardware: see :mod:`idler_slider` (idler, M5×25 axle + nut, M3 nut) + 1 × M3×``Y_IDLER.screw_length``
 ISO 4762 with a large M3 washer (tension screw, from the tower plate's front face); 2 × 4×25
-countersunk wood screws into the baseboard (through 13 mm bosses on the foot, outboard of the
-tower); the endstop board with 2 × M3×12 into 2 × M3 nuts pressed into the endstop tower's outboard
-face.
-Print: default profile (``profiles/default.toml``); foot down; no supports.
+countersunk wood screws into the baseboard (one through the block in front of the tower plate,
+one through a 13 mm boss outboard of the tower at the rear); the endstop board with 2 × M3×12
+into 2 × M3 nuts pressed into the endstop tower's outboard face.
+Print: rigid profile (``profiles/rigid.toml``, D50); foot down; no supports.
 
 FEM (left): the screw's head pushes the tower plate with the idler's whole pull; held by the two
-wood screws (their countersinks) and the baseboard under the foot; see :data:`PART_LEFT`. The right
-mount has its own part (its endstop tower differs), with the same load path.
+wood screws (their countersinks) and the baseboard under the foot (D49); see :data:`PART_LEFT`.
+The right mount has its own part (its endstop tower differs), with the same load path.
 """
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
-from cadder.geometry import FN_HOLE
+from cadder.geometry import EPS, FN_HOLE
 from cadder.handles import Handle, compose, face_handle, frame_handle, handle, mirror_matrix
 from cadder.part import PrintedPart
 from cadder.regions import Box, Cylinder, Placement, bond_zone
 from cadder.types import Matrix, Side
-from pythonscad import cube, cylinder, union
+from pythonscad import cube, cylinder, hull, union
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.hardware import ENDSTOP_SPEC
@@ -60,9 +62,26 @@ if TYPE_CHECKING:
 
 T = Y_IDLER
 AXIS_Z = T.axle_z  #: idler axle height
-SCREW_INSET = WOOD_SCREW.boss_dia / 2 + 0.5  #: foot screws from the foot's ends (y)
-#: The wood screws' x: bosses just outboard of the tower's wall
+SCREW_INSET = WOOD_SCREW.boss_dia / 2 + 0.5  #: the rear wood screw from the foot's rear end (y)
+#: The rear wood screw's x: its boss just outboard of the tower's wall
 SCREW_X = Y_DRIVE.idler_foot_x0 + WOOD_SCREW.boss_dia / 2 + 0.5
+#: DESIGN (T3.5, FEM): the front wood screw sits in front of the tower plate, under the tension
+#: screw, on a block as thick as a boss: the belt's pull tips the tower toward +y and lifts the
+#: foot's front, which a screw beside the tower (27 mm off the belt line) did not hold. The
+#: screwdriver clears the tension screw's head and washer (front face at y ≈ 10.4).
+FRONT_SCREW = (Y_AXIS.belt_x, Y_DRIVE.idler_foot_y[0] - WOOD_SCREW.boss_dia / 2 - 0.5)
+#: The rear wood screw
+REAR_SCREW = (SCREW_X, Y_DRIVE.idler_foot_y[1] - SCREW_INSET)
+#: x range of the tower's pad (under both walls) and of the front block
+PAD_X = (T.belt_position - T.tower_half, T.belt_position + T.tower_half)
+#: front edge of the front block (machine y; the baseboard's front edge is y = 0)
+BLOCK_Y0 = FRONT_SCREW[1] - WOOD_SCREW.boss_dia / 2
+#: DESIGN (FEM): 45° chamfer where the block's top meets the plate's front face. It thickens the
+#: plate's root, which the belt's pull bends toward +y (interlayer tension on its front face); a 2 mm
+#: chamfer left that edge at 84-124 % (mesh-dependent). A tangent fillet would be better but gmsh
+#: can't mesh tangent coves from the STL. The chamfer's foot reaches over the front screw's
+#: countersink rim, so a bore of the countersink's diameter clears the head.
+BLOCK_CHAMFER = 4.0
 
 
 def idler_for(side: Side) -> FloatingIdler:
@@ -88,13 +107,23 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
     y0, y1 = Y_DRIVE.idler_foot_y
     foot = cube([x1 - x0, y1 - y0, Y_DRIVE.foot_thickness]).translate([x0, y0, 0])
     # the tower's pad: under both walls, along the slider
-    pad_x = (T.belt_position - T.tower_half, T.belt_position + T.tower_half)
-    foot = foot | cube([pad_x[1] - pad_x[0], T.wall_end_s - y0, Y_DRIVE.foot_thickness]).translate([pad_x[0], y0, 0])
+    pad_x0, width = PAD_X[0], PAD_X[1] - PAD_X[0]
+    foot = foot | cube([width, T.wall_end_s - y0, Y_DRIVE.foot_thickness]).translate([pad_x0, y0, 0])
+    # the front block, in front of the tower plate, carries the front wood screw (as thick as a
+    # boss); a 45° chamfer fills its corner with the plate's front face
+    top = WOOD_SCREW.boss_thickness
+    block = cube([width, y0 - BLOCK_Y0 + 1, top]).translate([pad_x0, BLOCK_Y0, 0])
+    c = BLOCK_CHAMFER
+    chamfer = hull(
+        cube([width, EPS, c]).translate([pad_x0, y0 - EPS, top - EPS]),
+        cube([width, c, EPS]).translate([pad_x0, y0 - c, top - EPS]),
+    )
+    head_bore = cylinder(d=WOOD_SCREW.sink_dia, h=c + 1, fn=FN_HOLE).translate([*FRONT_SCREW, top])
+    foot = (foot | block | chamfer) - head_bore
     pocket_frame, pocket_cut = sk10_pocket(PocketEnd.FRONT, x1)
     idler_tower = to_side_frame(tower(idler_for(side)))
-    screw_ys = (y0 + SCREW_INSET, y1 - SCREW_INSET)
-    holes = [wood_screw_hole(SCREW_X, y) for y in screw_ys]
-    foot = foot | wood_screw_boss(SCREW_X, screw_ys[0]) | wood_screw_boss(SCREW_X, screw_ys[1])
+    holes = [wood_screw_hole(*FRONT_SCREW), wood_screw_hole(*REAR_SCREW)]
+    foot = foot | wood_screw_boss(*REAR_SCREW)
     # endstop tower (not the idler's): the board stands against its inboard face
     u_z = -1 if side is Side.LEFT else 1
     z_top = Y_ENDSTOP.board_z(u_z)[1]
@@ -165,14 +194,11 @@ def _handles(side: Side) -> dict[str, HandleSet]:
 
 # --- FEM definition (left mount, left side frame = print frame) -----------------------
 PLACEMENT = Placement(1, (Y_AXIS.belt_x, Y_DRIVE.idler_block_y, 0.0))  #: the tensioner frame
-_FOOT_X = (Y_DRIVE.idler_foot_x0, Y_DRIVE.idler_foot_x1)
-_FOOT_Y = Y_DRIVE.idler_foot_y
-_SCREW_X = SCREW_X
-_SCREW_YS = (_FOOT_Y[0] + SCREW_INSET, _FOOT_Y[1] - SCREW_INSET)
-#: The wood screws' heads seat on the countersink cones and the boss top around them
-SCREW_SEATS = [
-    Cylinder(
-        center=(_SCREW_X, y, WOOD_SCREW.boss_thickness - WOOD_SCREW.sink_height / 2),
+_SCREWS = {"front": FRONT_SCREW, "rear": REAR_SCREW}
+#: The wood screws' heads seat on the countersink cones and the boss (block) top around them
+SCREW_SEATS = {
+    end: Cylinder(
+        center=(x, y, WOOD_SCREW.boss_thickness - WOOD_SCREW.sink_height / 2),
         axis=(0, 0, 1),
         radius=WOOD_SCREW.sink_dia / 2,
         inner_radius=WOOD_SCREW.hole_dia / 2,
@@ -180,19 +206,24 @@ SCREW_SEATS = [
         facing=(0, 0, 1),
         facing_tol_deg=60,
     )
-    for y in _SCREW_YS
-]
-#: The foot's underside resting on the baseboard
-FOOT_BEARING = Box(lo=(_FOOT_X[0], _FOOT_Y[0], -0.3), hi=(_FOOT_X[1], _FOOT_Y[1], 0.3), facing=(0, 0, -1))
+    for end, (x, y) in _SCREWS.items()
+}
+#: The whole underside resting on the baseboard: the foot, the front block, the tower's pad and
+#: the SK10 pocket's frame (it reaches x = 3)
+FOOT_BEARING = Box(
+    lo=(Y_DRIVE.idler_foot_x0, BLOCK_Y0, -0.3),
+    hi=(-Y_DRIVE.pocket_half + Y_DRIVE.pocket_end_len, Y_DRIVE.front_pocket_y[1], 0.3),
+    facing=(0, 0, -1),
+)
 
 #: Friction around each wood screw: the foot's underside, held in the plane of the baseboard
-BOND_ZONES = [bond_zone((_SCREW_X, y, 0.0)) for y in _SCREW_YS]
+BOND_ZONES = {end: bond_zone((x, y, 0.0)) for end, (x, y) in _SCREWS.items()}
 
 #: The foot on the baseboard, clamped by the two wood screws (loads.WOOD_SCREW_PRELOAD)
 FOOT = clamped_foot(
     [
-        Screw(f"wood_screw_{end}", f"screw_zone_{end}", f"the {end} wood screw", seat, zone)
-        for end, seat, zone in zip(("front", "rear"), SCREW_SEATS, BOND_ZONES, strict=True)
+        Screw(f"wood_screw_{end}", f"screw_zone_{end}", f"the {end} wood screw", SCREW_SEATS[end], BOND_ZONES[end])
+        for end in _SCREWS
     ],
     FOOT_BEARING,
     "the baseboard",

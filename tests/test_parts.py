@@ -50,3 +50,23 @@ def test_one_slider_serves_all_three_idlers():
     other = slider_for_print(Y_IDLER)
     assert volume(other - reference) < 1e-3 and volume(reference - other) < 1e-3
     assert idler_for(Side.RIGHT).head_side == -idler_for(Side.LEFT).head_side
+
+
+@pytest.mark.parametrize("side", ["left", "right"])
+def test_y_idler_front_wood_screw_can_be_driven(side):
+    """T3.5: the front wood screw, in front of the tower plate, sits on the baseboard (front edge
+    at y = 0) and a screwdriver (Ø6 shaft) reaches it straight down: it clears the mount and the
+    tension screw's head on its large washer (DIN 9021, 0.8 mm)."""
+    from cadder.hardware import metric
+    from cadder.types import Side
+    from pythonscad import cylinder
+
+    from plotzker.params import WOOD_SCREW, Y_DRIVE
+    from plotzker.parts.y_idler_mount import BLOCK_Y0, FRONT_SCREW, y_idler_mount_installed
+
+    assert BLOCK_Y0 >= 0
+    x, y = FRONT_SCREW
+    driver = cylinder(d=6, h=80, fn=24).translate([x, y, WOOD_SCREW.boss_thickness + 0.1])
+    assert volume(driver & y_idler_mount_installed(Side(side))) < 1e-3
+    head_front = Y_DRIVE.idler_block_y - 0.8 - metric(3).head_height
+    assert y + 3 < head_front

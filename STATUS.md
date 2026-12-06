@@ -153,10 +153,10 @@ Open:
       load added to the -x bolt (an upper bound) 10.6 MPa sustained, 12.0 peak. The head bears
       on the hole's perimeters (5 × 0.6 mm: a solid ring Ø11.4, wider than the head) and the
       top solid layers. Against 48 MPa (D51) × 0.8 (profile) × 0.5 (sustained) = 19.2 MPa it
-      is 46–55 %, peak 31 %; with the FEM's SF 3 it would be 139–166 % / 94 %, so a decision
-      for the user: whether SF 3 applies to local bearing under a screw head, and whether to
-      raise the strength factor where the walls are solid or add a local modifier (more walls
-      or 100 % infill round the holes, then note it here and in the part's docstring). No
+      is 46–55 %, peak 31 %; with the FEM's SF 3 it would be 139–166 % / 94 %. **Accepted
+      (user, 2026-12-06) without SF 3**: the head bears on confined, solid perimeters, and an
+      overload would only creep the seat and lose some preload, not crack the part. So check
+      the two front M5s and retighten them after the first week of use (bring-up step 5). No
       washer fits (the motor's M3 heads). Follow-ups: the carriage at full travel (skeleton
       `moving_parts(…, 1.0)`) touches the foot's front +x corner (18 mm³; the foot is
       unchanged, so this predates T3.4's change); `gantry_end_bracket_right`'s motor footprint

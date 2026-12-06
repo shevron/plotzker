@@ -88,6 +88,9 @@ table, a non-slip mat.
    endstop mount's foot on the left bracket, under the rear block's bolt heads, and fit
    the M5×25 bolts that pass through them (the foot clamps under the head): 2 per side; the
    motor mount's are low-head (DIN 7984, 3 mm key), and the motor goes on after them.
+   **After the first week of use, check those two low-head bolts and retighten them**: their
+   heads press hard on the PETG, which may creep a little and let the preload drop
+   (STATUS.md, `x_motor_mount`).
 6. **Motor.** Fit the NEMA17 with 4 × M3×10 (shaft toward the beam). Put the 20T pulley on
    the shaft, **hub toward the motor**, belt line level with the idler, set screw on the
    shaft's flat. Tighten it after the belt is on.

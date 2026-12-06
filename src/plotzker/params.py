@@ -1232,6 +1232,12 @@ class YDrive:
     #: the gusset's slope turns into the plate face on an arc of this radius, tangent to it (no blunt
     #: end on the plate: its top was where the plate delaminated, FEM)
     gusset_runout_radius: float = 20
+    #: the rear wood screw's boss edge to the plate's outboard face: room for the lower motor screw's
+    #: head (3 mm). Close to the plate, the screw holds the plate's heel down against the belt pull
+    #: (FEM: layer tension at the plate's rear root)
+    rear_screw_plate_gap: float = 3.5
+    #: the rear wood screw from the plate's rear end (y): its head clears the rear gusset
+    rear_screw_inset: float = 8.0
 
     @property
     def gantry_front_y(self) -> float:

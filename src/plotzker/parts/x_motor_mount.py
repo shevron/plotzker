@@ -40,7 +40,7 @@ from pythonscad import cube, cylinder, hull
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import M5_PRELOAD, X_BELT_LOADS
-from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
+from plotzker.materials import DEFAULT_MATERIAL, RIGID_PRINT
 from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
 from plotzker.params import BRACKET, LOOM, TOL, X_BELT, X_DRIVE, Y_AXIS
 
@@ -216,7 +216,7 @@ PART = PrintedPart(
     print_pose=compose(handle([0, 0, -FOOT_Z0]), mirror_matrix((1, 0, 0))),
     frame="installed",
     build_direction=(0, 0, 1),
-    profile=DEFAULT_PRINT,
+    profile=RIGID_PRINT,
     material=DEFAULT_MATERIAL,
     fem=FemSpec(
         load_cases=motor_cases(

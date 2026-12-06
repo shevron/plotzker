@@ -30,3 +30,6 @@ def profile_names() -> list[str]:
 DEFAULT_PRINT = LIBRARY.profile()
 #: Its material
 DEFAULT_MATERIAL = LIBRARY.material(DEFAULT_PRINT.material)
+#: The print setup of the parts that carry the belt pull on thin plates (``profiles/rigid.toml``):
+#: more perimeters and infill, so the plates print solid
+RIGID_PRINT = LIBRARY.profile("rigid")

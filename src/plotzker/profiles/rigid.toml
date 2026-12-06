@@ -1,0 +1,18 @@
+# Rigid profile: the parts that carry the belt pull on thin plates (the motor and idler mounts).
+# With 5 perimeters of 0.6 mm the walls are 3 mm a side, so the 5-6 mm plates, ribs and gussets
+# print solid; the infill only fills the thicker blocks (feet, towers).
+
+description = "PETG, 0.6 mm nozzle, 0.3 mm layers, 5 perimeters, 40 % gyroid infill"
+material = "petg"
+nozzle_mm = 0.6
+layer_height_mm = 0.3
+perimeters = 5
+infill_percent = 40
+infill_pattern = "gyroid"
+
+# How the FEM turns the printed part into a solid model. ASSUMED: the stressed plates are solid
+# perimeters, close to the fine profile's solid print (1.0 / 0.9); a little lower for the infilled
+# blocks. Tighten after measuring a printed part.
+[fem]
+stiffness_factor = 0.85
+strength_factor = 0.8

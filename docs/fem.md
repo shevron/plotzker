@@ -26,7 +26,10 @@ Commands: `cadder fem NAME... [--viz]` (`make fem NAMES="..."`), `cadder fem-sta
 - **Materials:** `src/plotzker/materials.toml`; **print profiles:** `src/plotzker/profiles/`
   (`plotzker.materials.DEFAULT_PRINT`: `default.toml` is PETG, 0.6 mm nozzle, 0.3 mm layers, 3
   perimeters, 20 % gyroid; stiffness and strength factors 0.6, `sustained_factor` 0.5). `fine.toml`
-  (0.4 mm nozzle, 0.12 mm layers, 100 % infill) is for the belt clamp's ridges. All
+  (0.4 mm nozzle, 0.12 mm layers, 100 % infill) is for the belt clamp's ridges. `rigid.toml`
+  (`RIGID_PRINT`: PETG, 0.6 mm nozzle, 5 perimeters, 40 % gyroid; factors 0.85 / 0.8) is for the
+  mounts that carry the belt pull on thin plates (`x_motor_mount`, `y_motor_mount_*`,
+  `y_idler_mount_*`): its 3 mm walls print their 5-6 mm plates solid. All
   assumptions until measured; calibrating against a loaded printed part is postponed.
 - **Region check:** `tests/test_part_specs.py` checks each region touches its part.
 - **Verdicts:** `fem/verdicts.toml` (committed); results in `fem/results/` (git-ignored).

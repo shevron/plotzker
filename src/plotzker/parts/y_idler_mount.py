@@ -49,7 +49,7 @@ from pythonscad import cube, cylinder, union
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.hardware import ENDSTOP_SPEC
 from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
-from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
+from plotzker.materials import DEFAULT_MATERIAL, RIGID_PRINT
 from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE, Y_ENDSTOP, Y_IDLER, FloatingIdler
 from plotzker.parts.floating_idler import mount_fem, tower
 from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
@@ -206,7 +206,7 @@ PART_LEFT = PrintedPart(
     handles=_handles(Side.LEFT),
     frame="installed",
     build_direction=(0, 0, 1),
-    profile=DEFAULT_PRINT,
+    profile=RIGID_PRINT,
     material=DEFAULT_MATERIAL,
     fem=mount_fem(
         Y_IDLER,
@@ -225,7 +225,7 @@ PART_RIGHT = PrintedPart(
     print_pose=mirror_matrix((1, 0, 0)),  # printed as the mirror image
     frame="installed",
     build_direction=(0, 0, 1),
-    profile=DEFAULT_PRINT,
+    profile=RIGID_PRINT,
     material=DEFAULT_MATERIAL,
     fem=PART_LEFT.fem,
 )

@@ -130,27 +130,41 @@ Open:
     foot on a push-only base held by preloaded screws (D49; 150 N per wood screw, 300 N per M5,
     *assumed*). The pulley limits pass (at most 64 % along the belt, shaft tilt ≤ 0.19° of
     0.5°). What is left:
-    - `x_motor_mount` INCONCLUSIVE, strength FAIL: 183 % preload / 142 % peak (225 % on a 1.3 mm
-      mesh, still rising), delamination at the inside corner of plate and foot beside the -x
-      front counterbore. The clamp squeeze is a large share of it (the sustained case governs).
-      The analyst suggests a 2–3 mm fillet there, a rib beside the -x bolt, and a washer or a
-      measured preload. The printed part (without the wedge) works in the X-axis tests;
-    - `y_motor_mount_left` FAIL at 108 % preload (MARGINAL 87 % peak; the mesh converges). It
-      went 620 % → 170 % → 108 % in two changes. First, each gusset now runs into its screw
-      boss through a web: the hull of the boss and the gusset's last 8 mm, cut back on a 45°
-      cone above the screw head. That replaced a sharp crevice. Second, each gusset's top now
-      turns up into the plate on a 20 mm arc tangent to it (`gusset_runout_radius`), ending
-      1 mm off the plate, instead of a blunt end. Neither spot governs now. What governs is
-      layer tension at the plate's outboard root by the rear boss (-17.5, 837.9, 6.6): the belt
-      pull high on the plate lifts its rear heel. The analyst suggests a 3–5 mm fillet at that
-      root, a thicker plate root over the rear 10–15 mm, or the rear screw nearer the plate. It
-      passes at about 63 N of belt preload (80 N assumed);
-    - `y_idler_mount_left` / `_right` FAIL: the tower seat moves 0.165 mm vertically (limit 0.1)
-      and 0.120 mm sideways at belt peak. About 90 % of the vertical movement is the foot plate
-      bending up over the 27 mm between the screw line and the tower, where nothing holds it.
-      Only about 21 % of the foot touches the board, with or without belt load. A stiffer
-      preload wouldn't change this; a screw by the tower or a rib along the foot would.
-      Strength is 128–143 % preload, crushing beside the front countersink from the clamp;
+    - all three print on the `rigid` profile since 2026-12-06 (D50), which alone scales the
+      strength numbers by 0.75 and the movements by about 0.7;
+    - `x_motor_mount` INCONCLUSIVE, strength FAIL: 137 % preload / 106 % peak (183 % / 142 % on
+      the default profile; the mesh nearly converges, the peak doesn't move). The layers
+      separate at the plate's inboard root 2.5 mm above the base, beside the -x front
+      counterbore (-13.4, 39.5, 15.5): the belt pull high on the plate bends it in its own plane
+      and lifts its -x end; about 2/3 belt, 1/3 bolt preload. The analyst suggests, best first,
+      a rib or gusset tying the plate's -x end to the base outboard of the -x bolt, a 3–5 mm root
+      fillet with the counterbore clear of it, a wider plate, or printing the plate face down.
+      The printed part (without the wedge) works in the X-axis tests;
+    - `y_motor_mount_left` INCONCLUSIVE, 75 % preload / 64 % peak, pulley along the belt 20 %
+      (convergence missed by 0.5 %). It went 620 % → 170 % → 108 % → 100 % → 75 %. First,
+      each gusset runs into its screw boss through a web: the hull of the boss and the
+      gusset's last 8 mm, cut back on a 45° cone above the screw head, replacing a sharp
+      crevice. Second, each gusset's top turns up into the plate on a 20 mm arc
+      (`gusset_runout_radius`), ending 1 mm off the plate. Third, the rear wood screw sits 3.5
+      mm off the plate's outboard face (`rear_screw_plate_gap`, room for the lower motor
+      screw's head) and 8 mm in from the rear edge (`rear_screw_inset`), and both bosses flare
+      into the foot on a 1.5 mm chamfer (`BOSS_FLARE`): the plate's heel no longer lifts and
+      the pulley moves half as much. Last, the rigid profile. What governs now is transverse
+      compression in the corner where the rear boss's flare meets the plate (-19.1, 839.1,
+      6.0), by the screw seat and the motor's clamped ring; it rises on every finer mesh (135 %
+      at 1.3 mm), a singularity. Compression is judged at the tensile strength (no PETG
+      compression value is set); the analyst suggests a 1–2 mm fillet in that corner, or a
+      measured compression strength;
+    - `y_idler_mount_left` / `_right` FAIL: the tower seat moves 0.116 mm vertically at belt
+      peak (limit 0.1; 0.165 on the default profile), the same on a finer mesh. The tower tips
+      as the foot peels off the board: only about 21 % of the foot touches it, and the front
+      screw is about 27 mm beside the tower, so nothing holds the foot down under it. Even a
+      solid print (stiffness 1.0) would not pass. The analyst suggests, best first, a screw
+      beside the tower base (around x −30), a foot extended forward past the tower with a
+      gusset, or a thicker foot under the tower. Strength 96 % left / 107 % right at preload:
+      compression in the sharp corner between the front counterbore boss and the tower wall,
+      rising on every finer mesh (a singularity, worsened by the screw preload); a 1.5–2 mm
+      fillet should clear it. The tensioner assembly checks pass (at most 64 %);
     - all of them scale with the assumed 80 N belt preload (2 × 40 N): to be measured;
   - `pen_holder_body` MARGINAL (2026-11-27, after the horn fix: sideways knock 0.95 and
     back knock 0.90 of the limit at the lower rod seat, as before; servo stall passes, 0.80,
@@ -501,6 +515,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D47 | **cadder in its own repository** ([shevron/cadder](https://github.com/shevron/cadder), public; amends D36): checked out beside this one (`../cadder`) and installed editable (`[tool.uv.sources]` path); its history kept (filter-repo). cadder owns the generic coding standards, contribution process, decision log (C1–C8) and the Claude Code plugin (`cadder:fem-analyst`, `cadder-project` skill); plotzker's docs reference them and add the plotter's rules. Generic helpers and tests moved into cadder (its pytest plugin runs the generic project tests); `cadder init` starts a new project without plotzker. The command line is cadder's alone (`cadder COMMAND`, 2026-12-05): the `plotzker` script and `python -m plotzker` are gone, and the baseboard template is a registered drilled board (`cadder drilling`). Revert point: git tag `pre-cadder-repo` | ✅ | README §5, §6 |
 | D48 | **Motor mounts: the motor is a rigid body, judged at the pulley** (2026-12-05): in the FEM of `x_motor_mount` and `y_motor_mount_*` the NEMA17 is a rigid body bonded to the plate on its four M3 screws' clamped areas (cadder's `RigidBody`, `clamp_zone`), loaded by the belt pull at the pulley, its weight at its middle and the stall torque. It replaced loads spread over the 42 × 42 face, which let the plate twist freely under a motor that really holds it. The face limits (largest movement over the face; a twist read as 1–2 mm "sideways" at the corners) became limits at the pulley: along the belt 0.3 mm, along the shaft 0.3 mm, vertical 0.1 mm, and **shaft tilt 0.5°** (timing-belt guidance: 0.25–0.5° of misalignment), all *assumed* | ✅ | `motor_fem.py`, `docs/fem.md` |
 | D49 | **Screwed-down feet rest on a push-only base, clamped by preloaded screws** (2026-12-05): in the FEM of `x_motor_mount`, `y_motor_mount_*` and `y_idler_mount_*` (`foot_fem.clamped_foot`) the base only pushes the foot up (cadder's `Support.pushes`). Each screw's head seat is preloaded (`Support.preload`; 150 N per wood screw, 300 N per M5, *assumed*, low for creep in PETG). The preload alone first squeezes the foot down, then the seat stays where it settled, because the screw is far stiffer than PETG. Friction zones round the screws hold only in the plane of the base, and displacements count from the clamped part. It replaced a foot glued to its base in z, which held the foot down where it really lifts off. With it, the Y idler mounts fail (their foot peels up at the tower) | ✅ | `docs/fem.md`, cadder `docs/fem.md` |
+| D50 | **A rigid print profile for the mounts that carry the belt pull** (2026-12-06): `x_motor_mount`, `y_motor_mount_*` and `y_idler_mount_*` print on `profiles/rigid.toml` (`RIGID_PRINT`): PETG, 0.6 mm nozzle, 0.3 mm layers, **5 perimeters, 40 % gyroid**. Its 3 mm walls print the 5–6 mm plates, ribs and gussets solid, so the FEM factors are 0.85 stiffness / 0.8 strength (*assumed*, between the default's 0.6 and the solid fine profile's 1.0 / 0.9; a print test should confirm them). It costs print time and filament on four parts only; the rest stay on the default | ✅ | `profiles/rigid.toml`, `docs/fem.md` |
 
 ---
 

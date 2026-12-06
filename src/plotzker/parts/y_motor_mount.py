@@ -39,7 +39,7 @@ from pythonscad import cube, cylinder, hull, linear_extrude, polygon
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
-from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
+from plotzker.materials import DEFAULT_MATERIAL, RIGID_PRINT
 from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
 from plotzker.params import TOL, WOOD_SCREW, Y_AXIS, Y_DRIVE
 from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
@@ -49,8 +49,18 @@ if TYPE_CHECKING:
     from pythonscad import Solid
 
 AXIS_Z = Y_AXIS.pulley_axis_z  #: motor axis height
-SCREW_INSET = WOOD_SCREW.boss_dia / 2 + 0.5  #: foot screws from the plate ends (y)
+SCREW_INSET = WOOD_SCREW.boss_dia / 2 + 0.5  #: the front foot screw from the plate's front end (y)
+#: The wood screws through the foot (x, y): the front one out on the foot's open side, the rear one
+#: close to the plate, where it holds the plate's heel down against the belt pull
+WOOD_SCREWS = (
+    (Y_DRIVE.motor_foot_x0 + WOOD_SCREW.boss_dia / 2, Y_DRIVE.motor_plate_y[0] + SCREW_INSET),
+    (
+        Y_DRIVE.motor_plate_x[0] - Y_DRIVE.rear_screw_plate_gap - WOOD_SCREW.boss_dia / 2,
+        Y_DRIVE.motor_plate_y[1] - Y_DRIVE.rear_screw_inset,
+    ),
+)
 ARC_STEPS = 24  #: facets of a gusset's run-out arc
+BOSS_FLARE = 1.5  #: 45° chamfer round each wood-screw boss's base on the foot (mm)
 GUSSET_TIP = 1.0  #: a gusset's thickness off the plate where its run-out ends (x)
 WEB_REACH = 8.0  #: how much of each gusset's end the web to its screw boss takes in (x)
 
@@ -121,10 +131,23 @@ def y_motor_mount_installed() -> Solid:
         )
         for screw in MOTOR_SCREWS
     ]
-    foot_x = Y_DRIVE.motor_foot_x0 + WOOD_SCREW.boss_dia / 2
-    screw_ys = (y0 + SCREW_INSET, y1 - SCREW_INSET)
-    bosses = [wood_screw_boss(foot_x, y) for y in screw_ys]
-    holes = [wood_screw_hole(foot_x, y) for y in screw_ys]
+    # each boss flares into the foot on a 45° chamfer: the rear one, near the plate, crushed at
+    # its base corner under the screw's clamp (FEM)
+    flare = BOSS_FLARE
+    above_foot = cube([x1 - Y_DRIVE.motor_foot_x0, y1 - y0, Y_DRIVE.motor_top_z]).translate(
+        [Y_DRIVE.motor_foot_x0, y0, 0]
+    )
+    bosses = [
+        wood_screw_boss(x, y)
+        | (
+            cylinder(d1=WOOD_SCREW.boss_dia + 2 * flare, d2=WOOD_SCREW.boss_dia, h=flare, fn=FN_HOLE).translate(
+                [x, y, Y_DRIVE.foot_thickness]
+            )
+            & above_foot
+        )
+        for x, y in WOOD_SCREWS
+    ]
+    holes = [wood_screw_hole(x, y) for x, y in WOOD_SCREWS]
     # Each gusset lands beside a screw boss: a web joins the two, the hull of the boss and the
     # gusset's last WEB_REACH mm. Its top runs from the boss's rim up the gusset's own slope, so the
     # joint has no crevice and no sharp inside edge, which crush under the belt pull (FEM).
@@ -134,9 +157,9 @@ def y_motor_mount_installed() -> Solid:
     rise = Y_DRIVE.gusset_length
     head_clear = [
         cylinder(d1=WOOD_SCREW.sink_dia + 1, d2=WOOD_SCREW.sink_dia + 1 + 2 * rise, h=rise, fn=FN_HOLE).translate(
-            [foot_x, y, WOOD_SCREW.boss_thickness]
+            [x, y, WOOD_SCREW.boss_thickness]
         )
-        for y in screw_ys
+        for x, y in WOOD_SCREWS
     ]
     webs = [hull(boss, brace & reach) - clear for boss, brace, clear in zip(bosses, gussets, head_clear, strict=True)]
     foot = foot | bosses[0] | bosses[1] | webs[0] | webs[1]
@@ -163,11 +186,9 @@ MOTOR_BODY = motor_body(
     Y_DRIVE.motor_plate_thickness,
     PULLEY_POINT,
 )
-_FOOT_X = Y_DRIVE.motor_foot_x0 + WOOD_SCREW.boss_dia / 2
-_SCREW_YS = (_Y0 + SCREW_INSET, _Y1 - SCREW_INSET)
 SCREW_SEATS = [
     Cylinder(
-        center=(_FOOT_X, y, WOOD_SCREW.boss_thickness - WOOD_SCREW.sink_height / 2),
+        center=(x, y, WOOD_SCREW.boss_thickness - WOOD_SCREW.sink_height / 2),
         axis=(0, 0, 1),
         radius=WOOD_SCREW.sink_dia / 2,
         inner_radius=WOOD_SCREW.hole_dia / 2,
@@ -175,13 +196,13 @@ SCREW_SEATS = [
         facing=(0, 0, 1),
         facing_tol_deg=60,
     )
-    for y in _SCREW_YS
+    for x, y in WOOD_SCREWS
 ]
 FOOT_BEARING = Box(lo=(Y_DRIVE.motor_foot_x0, _Y0, -0.3), hi=(_X1, _Y1, 0.3), facing=(0, 0, -1))
 
 
 #: Friction around each wood screw: the foot's underside, held in the plane of the baseboard
-BOND_ZONES = [bond_zone((_FOOT_X, y, 0.0)) for y in _SCREW_YS]
+BOND_ZONES = [bond_zone((x, y, 0.0)) for x, y in WOOD_SCREWS]
 
 #: The foot on the baseboard, clamped by the two wood screws (loads.WOOD_SCREW_PRELOAD)
 FOOT = clamped_foot(
@@ -202,7 +223,7 @@ PART_LEFT = PrintedPart(
     handles=HANDLES,
     frame="installed",
     build_direction=(0, 0, 1),
-    profile=DEFAULT_PRINT,
+    profile=RIGID_PRINT,
     material=DEFAULT_MATERIAL,
     fem=FemSpec(
         load_cases=motor_cases(
@@ -221,7 +242,7 @@ PART_RIGHT = PrintedPart(
     print_pose=mirror_matrix((1, 0, 0)),  # the left one's mirror image
     frame="installed",
     build_direction=(0, 0, 1),
-    profile=DEFAULT_PRINT,
+    profile=RIGID_PRINT,
     material=DEFAULT_MATERIAL,
     mirror_of="y_motor_mount_left",
 )

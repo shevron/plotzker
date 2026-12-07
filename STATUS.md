@@ -177,21 +177,21 @@ Open:
       at 1.3 mm), a singularity. Compression is judged at the tensile strength (no PETG
       compression value is set); the analyst suggests a 1–2 mm fillet in that corner, or a
       measured compression strength;
-    - `y_idler_mount_left` / `_right` MARGINAL (2026-12-06; was FAIL: the tower tipped as the
-      foot peeled off, its front screw 27 mm beside the tower). The front wood screw now sits in
-      a 9 mm block right in front of the tower plate, under the tension screw, with a 4 mm 45°
-      chamfer into the plate's front face; the old front boss (and its corner singularity) is
+    - `y_idler_mount_left` PASS / `_right` MARGINAL (2026-12-07; was FAIL: the tower tipped as
+      the foot peeled off, its front screw 27 mm beside the tower). The front wood screw now
+      sits in a 9 mm block right in front of the tower plate, under the tension screw, with an
+      R4 fillet into the plate's front face; the old front boss (and its corner singularity) is
       gone, and the foot's bearing covers the whole underside (it missed the pad under the
-      inboard wall). Tower seat vertical 0.016 mm (16 %), all displacements ≤ 16 %; strength 55 %
-      L / 54 % R (belt preload, interlayer tension on the chamfer's upper edge), 44 % / 48 % at
-      belt peak. MARGINAL only by cadder's rule on raw peaks at a patch edge (1.26 / 1.34 on the
-      front countersink rim, the fixed head-seat model) and because the edge is a 135° concave
-      corner whose peak keeps rising on finer meshes (1.5 mm: 0.63 → 1.25), a singularity; the
-      section stress is about 1.3 MPa against 8 MPa sustained. An R3 tangent fillet would be
-      better but gmsh can't mesh tangent coves from the STL (cadder `docs/fem.md`, Limits:
-      known issue, with the idea of remeshing the surface first; chamfers until then). The front
-      screw is 7 mm from the board's front edge (plywood). The tensioner assembly checks pass
-      (at most 20 %);
+      inboard wall). Tower seat vertical 0.016 mm (16 %), all displacements ≤ 16 %; strength 45 %
+      L / 44 % R (belt preload, interlayer tension on the fillet beside the bore over the screw
+      head), 37 % / 36 % at belt peak. It converges (1.5 mm diagnostic: 0.61 → 0.68, +12 %),
+      where the 4 mm 45° chamfer it replaces (55 % / 54 %) rose 0.63 → 1.25 at its edge, a
+      singularity; the fillet meshes since cadder's fix of tangent-fillet meshing (issue #1).
+      The right mount is MARGINAL only by cadder's rule on raw peaks at a patch edge (1.05 at
+      the front screw's head seat, modeled fixed after the preload); the stress there is about
+      1.1–1.4 MPa against 8 MPa sustained. Moving the screw forward to clear it has no room
+      (the block starts 0.7 mm from the board's front edge). The front screw is 7 mm from the
+      board's edge (plywood, accepted). The tensioner assembly checks pass (at most 20 %);
     - all of them scale with the assumed 80 N belt preload (2 × 40 N): to be measured;
   - `pen_holder_body` MARGINAL (2026-11-27, after the horn fix: sideways knock 0.95 and
     back knock 0.90 of the limit at the lower rod seat, as before; servo stall passes, 0.80,

@@ -54,26 +54,26 @@ geometry = "bb220ee44fd2a0a5"
 spec = "1a15b633cd9cb8e9"
 
 [y_idler_mount_left]
-verdict = "MARGINAL"
-date = "2026-12-06"
-geometry = "19496892642d48ad"
+verdict = "PASS"
+date = "2026-12-07"
+geometry = "5d3a1e60e67f8faf"
 spec = "b3263bd5e27fd164"
 
 [y_idler_mount_right]
 verdict = "MARGINAL"
-date = "2026-12-06"
-geometry = "e6f7b4a49f9a3a6f"
+date = "2026-12-07"
+geometry = "90509822f462c85a"
 spec = "0acafa3a5f3d262f"
 
 [y_idler_tensioner_left]
 verdict = "PASS"
-date = "2026-12-06"
-spec = "ecd56464aec52a1a"
+date = "2026-12-07"
+spec = "e1c2eeb02a923432"
 
 [y_idler_tensioner_right]
 verdict = "PASS"
-date = "2026-12-06"
-spec = "e7961d1049ae1431"
+date = "2026-12-07"
+spec = "0f6155e935b7bebb"
 
 [y_motor_mount_left]
 verdict = "INCONCLUSIVE"

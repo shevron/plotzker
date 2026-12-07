@@ -41,12 +41,12 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE
+from cadder.geometry import EPS, FN, FN_HOLE
 from cadder.handles import Handle, compose, face_handle, frame_handle, handle, mirror_matrix
 from cadder.part import PrintedPart
 from cadder.regions import Box, Cylinder, Placement, bond_zone
 from cadder.types import Matrix, Side
-from pythonscad import cube, cylinder, hull, union
+from pythonscad import circle, cube, cylinder, linear_extrude, square, union
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.hardware import ENDSTOP_SPEC
@@ -76,12 +76,12 @@ REAR_SCREW = (SCREW_X, Y_DRIVE.idler_foot_y[1] - SCREW_INSET)
 PAD_X = (T.belt_position - T.tower_half, T.belt_position + T.tower_half)
 #: front edge of the front block (machine y; the baseboard's front edge is y = 0)
 BLOCK_Y0 = FRONT_SCREW[1] - WOOD_SCREW.boss_dia / 2
-#: DESIGN (FEM): 45° chamfer where the block's top meets the plate's front face. It thickens the
-#: plate's root, which the belt's pull bends toward +y (interlayer tension on its front face); a 2 mm
-#: chamfer left that edge at 84-124 % (mesh-dependent). A tangent fillet would be better but gmsh
-#: can't mesh tangent coves from the STL. The chamfer's foot reaches over the front screw's
-#: countersink rim, so a bore of the countersink's diameter clears the head.
-BLOCK_CHAMFER = 4.0
+#: DESIGN (FEM): fillet where the block's top meets the plate's front face. It thickens the plate's
+#: root, which the belt's pull bends toward +y (interlayer tension on its front face), without the
+#: sharp concave edge a chamfer leaves there (a 2 mm, then a 4 mm 45° chamfer: a peak that rose on
+#: every finer mesh). The fillet's foot reaches over the front screw's countersink rim, so a bore
+#: of the countersink's diameter clears the head.
+BLOCK_FILLET = 4.0
 
 
 def idler_for(side: Side) -> FloatingIdler:
@@ -110,16 +110,14 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
     pad_x0, width = PAD_X[0], PAD_X[1] - PAD_X[0]
     foot = foot | cube([width, T.wall_end_s - y0, Y_DRIVE.foot_thickness]).translate([pad_x0, y0, 0])
     # the front block, in front of the tower plate, carries the front wood screw (as thick as a
-    # boss); a 45° chamfer fills its corner with the plate's front face
+    # boss); a fillet fills its corner with the plate's front face
     top = WOOD_SCREW.boss_thickness
     block = cube([width, y0 - BLOCK_Y0 + 1, top]).translate([pad_x0, BLOCK_Y0, 0])
-    c = BLOCK_CHAMFER
-    chamfer = hull(
-        cube([width, EPS, c]).translate([pad_x0, y0 - EPS, top - EPS]),
-        cube([width, c, EPS]).translate([pad_x0, y0 - c, top - EPS]),
-    )
-    head_bore = cylinder(d=WOOD_SCREW.sink_dia, h=c + 1, fn=FN_HOLE).translate([*FRONT_SCREW, top])
-    foot = (foot | block | chamfer) - head_bore
+    r = BLOCK_FILLET
+    cove = square([r + EPS, r + EPS]).translate([y0 - r, top - EPS]) - circle(r=r, fn=FN).translate([y0 - r, top + r])
+    fillet = linear_extrude(cove, height=width).rotate([90, 0, 90]).translate([pad_x0, 0, 0])
+    head_bore = cylinder(d=WOOD_SCREW.sink_dia, h=r + 1, fn=FN_HOLE).translate([*FRONT_SCREW, top])
+    foot = (foot | block | fillet) - head_bore
     pocket_frame, pocket_cut = sk10_pocket(PocketEnd.FRONT, x1)
     idler_tower = to_side_frame(tower(idler_for(side)))
     holes = [wood_screw_hole(*FRONT_SCREW), wood_screw_hole(*REAR_SCREW)]

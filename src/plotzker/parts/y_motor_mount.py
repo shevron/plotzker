@@ -63,6 +63,9 @@ ARC_STEPS = 24  #: facets of a gusset's run-out arc
 BOSS_FILLET = 2.0  #: fillet round each wood-screw boss's base on the foot (mm)
 GUSSET_TIP = 1.0  #: a gusset's thickness off the plate where its run-out ends (x)
 WEB_REACH = 8.0  #: how much of each gusset's end the web to its screw boss takes in (x)
+#: FEM element size near loads and supports: the default 2 mm just missed the convergence check
+#: (5.5 %); a 1.3 mm diagnostic converged at 3.3 %
+MESH_SIZE = 1.5
 
 #: Motor mounting screws: on the plate's outboard face (the pulley side), axis along +x
 MOTOR_SCREWS = [
@@ -228,6 +231,7 @@ PART_LEFT = PrintedPart(
         supports=FOOT,
         rigid_bodies=(MOTOR_BODY,),
         rigid_limits=pulley_limits(PULL, SHAFT),
+        mesh_size_mm=MESH_SIZE,
     ),
 )
 PART_RIGHT = PrintedPart(

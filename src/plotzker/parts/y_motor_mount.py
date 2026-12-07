@@ -29,13 +29,13 @@ import math
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE, teardrop_x
+from cadder.geometry import EPS, FN, FN_HOLE, teardrop_x
 from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC
 from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
-from pythonscad import cube, cylinder, hull, linear_extrude, polygon
+from pythonscad import circle, cube, cylinder, hull, linear_extrude, polygon, rotate_extrude, square
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
@@ -60,7 +60,7 @@ WOOD_SCREWS = (
     ),
 )
 ARC_STEPS = 24  #: facets of a gusset's run-out arc
-BOSS_FLARE = 1.5  #: 45° chamfer round each wood-screw boss's base on the foot (mm)
+BOSS_FILLET = 2.0  #: fillet round each wood-screw boss's base on the foot (mm)
 GUSSET_TIP = 1.0  #: a gusset's thickness off the plate where its run-out ends (x)
 WEB_REACH = 8.0  #: how much of each gusset's end the web to its screw boss takes in (x)
 
@@ -131,20 +131,16 @@ def y_motor_mount_installed() -> Solid:
         )
         for screw in MOTOR_SCREWS
     ]
-    # each boss flares into the foot on a 45° chamfer: the rear one, near the plate, crushed at
-    # its base corner under the screw's clamp (FEM)
-    flare = BOSS_FLARE
+    # each boss runs into the foot on a fillet: the rear one, near the plate, crushed at its base
+    # corner under the screw's clamp, where a chamfer left a sharp inside edge (FEM)
+    r, boss_r = BOSS_FILLET, WOOD_SCREW.boss_dia / 2
     above_foot = cube([x1 - Y_DRIVE.motor_foot_x0, y1 - y0, Y_DRIVE.motor_top_z]).translate(
         [Y_DRIVE.motor_foot_x0, y0, 0]
     )
+    cove = square([r + EPS, r]).translate([boss_r - EPS, 0]) - circle(r=r, fn=FN).translate([boss_r + r, r])
+    fillet = rotate_extrude(cove, fn=FN_HOLE)
     bosses = [
-        wood_screw_boss(x, y)
-        | (
-            cylinder(d1=WOOD_SCREW.boss_dia + 2 * flare, d2=WOOD_SCREW.boss_dia, h=flare, fn=FN_HOLE).translate(
-                [x, y, Y_DRIVE.foot_thickness]
-            )
-            & above_foot
-        )
+        wood_screw_boss(x, y) | (fillet.translate([x, y, Y_DRIVE.foot_thickness - EPS]) & above_foot)
         for x, y in WOOD_SCREWS
     ]
     holes = [wood_screw_hole(x, y) for x, y in WOOD_SCREWS]

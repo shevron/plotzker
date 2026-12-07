@@ -164,21 +164,25 @@ Open:
       unchanged, so this predates T3.4's change); `gantry_end_bracket_right`'s motor footprint
       grew with the foot (to y 47.75), so its re-check should use this geometry. The printed
       part (the old design) works in the X-axis tests;
-    - `y_motor_mount_left` INCONCLUSIVE, 75 % preload / 64 % peak, pulley along the belt 20 %
-      (convergence missed by 0.5 %). It went 620 % → 170 % → 108 % → 100 % → 75 %. First,
-      each gusset runs into its screw boss through a web: the hull of the boss and the
-      gusset's last 8 mm, cut back on a 45° cone above the screw head, replacing a sharp
-      crevice. Second, each gusset's top turns up into the plate on a 20 mm arc
-      (`gusset_runout_radius`), ending 1 mm off the plate. Third, the rear wood screw sits 3.5
-      mm off the plate's outboard face (`rear_screw_plate_gap`, room for the lower motor
-      screw's head) and 8 mm in from the rear edge (`rear_screw_inset`), and both bosses flare
-      into the foot on a 1.5 mm chamfer (`BOSS_FLARE`): the plate's heel no longer lifts and
-      the pulley moves half as much. Last, the rigid profile. What governs now is transverse
-      compression in the corner where the rear boss's flare meets the plate (-19.1, 839.1,
-      6.0), by the screw seat and the motor's clamped ring; it rises on every finer mesh (135 %
-      at 1.3 mm), a singularity. Compression is judged at the tensile strength (no PETG
-      compression value is set); the analyst suggests a 1–2 mm fillet in that corner, or a
-      measured compression strength;
+    - `y_motor_mount_left` INCONCLUSIVE (2026-12-07), 82 % preload / 68 % peak, pulley along
+      the belt 19 %; only the official 2 mm mesh's convergence check fails (5.5 %). The finer
+      1.3 mm diagnostic mesh converges (3.3 %) and gives MARGINAL 84 % / 71 %. It went 620 % →
+      170 % → 108 % → 100 % → 75 % → 82 % (the last at D51's compression strength, so the two
+      don't compare). First, each gusset runs into its screw boss through a web: the hull of
+      the boss and the gusset's last 8 mm, cut back on a 45° cone above the screw head,
+      replacing a sharp crevice. Second, each gusset's top turns up into the plate on a 20 mm
+      arc (`gusset_runout_radius`), ending 1 mm off the plate. Third, the rear wood screw sits
+      3.5 mm off the plate's outboard face (`rear_screw_plate_gap`, room for the lower motor
+      screw's head) and 8 mm in from the rear edge (`rear_screw_inset`): the plate's heel no
+      longer lifts and the pulley moves half as much. Then the rigid profile. Last, both bosses
+      run into the foot on an R2 fillet (`BOSS_FILLET`, in place of a 1.5 mm chamfer whose foot
+      was a singularity, 135 % at 1.3 mm): the peak there now stays put on finer meshes. It
+      governs as transverse compression on the foot top 1.9 mm beyond the fillet (-5.2 MPa
+      against 19.2 sustained); on the 1.3 mm mesh it moves to tension across the layers in the
+      plate's lower rear corner, 5 mm from the lower rear M3 seat (+1.9 MPa against 8), likely
+      a seat-edge peak. The fillet meshes only through cadder's needle-collapse fallback (cadder#1).
+      Open: a finer official near size (about 1.5 mm) would settle the verdict (a tool setting,
+      user's call); a small fillet at that plate corner would add margin;
     - `y_idler_mount_left` PASS / `_right` MARGINAL (2026-12-07; was FAIL: the tower tipped as
       the foot peeled off, its front screw 27 mm beside the tower). The front wood screw now
       sits in a 9 mm block right in front of the tower plate, under the tension screw, with an

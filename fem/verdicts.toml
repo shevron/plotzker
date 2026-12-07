@@ -77,6 +77,6 @@ spec = "0f6155e935b7bebb"
 
 [y_motor_mount_left]
 verdict = "INCONCLUSIVE"
-date = "2026-12-06"
-geometry = "802a8f107ce718e6"
-spec = "aff9750b10d749ac"
+date = "2026-12-07"
+geometry = "76feed6473e378a9"
+spec = "98ec08026229c904"

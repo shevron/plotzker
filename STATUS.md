@@ -139,8 +139,8 @@ Open:
       the R2.5 root fillet behind the -x M5 52 % (59 % at its foot on the diagnostic, still
       climbing a little: the fillet starts 0.5 mm from the head seat's edge), behind the +x
       seat 40–50 %; the 69 % and the diagnostic's 94 % are singular points at the rim of the
-      +x M5 head seat, which the model holds rigid (+38 % with refinement; T3.41 would remove
-      them). All meshes came from cadder's fTetWild fallback: gmsh still failed, even after
+      +x M5 head seat, which the model holds rigid (+38 % with refinement). Pinned heads (T3.41)
+      don't remove them: the rigid ring's edge is a punch edge either way (101 %, +47 %). All meshes came from cadder's fTetWild fallback: gmsh still failed, even after
       cadder#1. The interlayer strength may be ~1.6× lower than assumed
       (`docs/petg-strength.md`), which would bring the real 59 % to ~95 %: a measured value
       would settle it. Changed (T3.4, D52): the front M5s are DIN 7984
@@ -268,17 +268,22 @@ Open:
   - ⬜ Measure the inlet's push-on tabs (9 mm *assumed*) and flange flats (32 *assumed*).
   - ⬜ Before closing the hood: set the output voltage (the ADJ pot gets covered), set the
     115/230 V selector to 230 V, fit a T3.15 A slow-blow fuse.
-- ⬜ **T3.41 Pins in the FEM: held rigid bodies** (from the review of
-  [shevron/cadder#15](https://github.com/shevron/cadder/pull/15), 2026-12-07). Once that PR is
-  merged and plotzker uses it, `RigidBody(..., held=(x, y, z))` models a joint that holds a
-  part along some axes but carries no moment; a patch `Support` resists turning. No spec changes
-  until then (an unset `held` leaves every spec hash and verdict as it is).
-  - ⬜ `floating_idler`: try its `screw_nut_seat` as a held body (reference on the tension
-    screw's axis, held along the belt), since D42 says the screw carries no couple.
-  - ⬜ Experiment only: the screw head seats of `y_idler_mount` and `gantry_end_bracket`
-    (fixed patches today; the rim peak in the `y_idler_mount` entry above is a fixed head-seat
-    artifact). A preloaded screw does carry some moment through friction, so a pin may be too
-    optimistic: compare, don't switch for its own sake.
+- ✅ **T3.41 Pins in the FEM: held rigid bodies** (from the review of
+  [shevron/cadder#15](https://github.com/shevron/cadder/pull/15), 2026-12-07; cadder 97343b6
+  leaves a support's nodes on a rigid body's seats to the body). `RigidBody(..., held=(x, y, z))`
+  models a joint that holds a part along some axes but carries no moment; a patch `Support`
+  resists turning.
+  - ✅ `floating_idler`: the slider's `screw_nut_seat` is a held body (reference on the tension
+    screw's axis, held along the belt; D42: the screw carries no couple). `idler_slider` stays
+    MARGINAL and unchanged (56 % / 50 %; the screw hole's edge peak 3.31 → 2.87); the nut takes
+    the whole 80 N and tilts ~1 mrad.
+  - ✅ Experiment on `x_motor_mount` (2026-12-07), not kept: each M5 head a rigid ring held on
+    its axis, free to tilt, pressed down by the 300 N preload. Official 65 % / 53 % (was 69 /
+    52 %), pulley unchanged; the head ring's rim peak stays (diagnostic 101 %, +47 % with
+    refinement; it was 94 %, +38 %): it comes from the ring being rigid, not from its moment.
+    Convergence got worse (10.3 / 8.6 %). A pin doesn't help a clamped head seat; an elastic
+    seat (`stiffness_n_mm3`) might. So `y_idler_mount` and `gantry_end_bracket` were not
+    tried.
   - Not a candidate: `pen_slide`'s rod sleeves (they resist tilt, they are not pins).
   - Each spec change is a load-path change: run the `cadder:fem-analyst` and report its
     verdict; never change loads, limits or safety factors to make a part pass without the

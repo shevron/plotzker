@@ -14,9 +14,9 @@ spec = "b3f0784c413d8f8a"
 
 [idler_slider]
 verdict = "MARGINAL"
-date = "2026-12-05"
+date = "2026-12-07"
 geometry = "296465b6ee31f2fb"
-spec = "c9c10a4bc18e3f12"
+spec = "ce4f71d210163bdf"
 
 [pen_holder_body]
 verdict = "MARGINAL"

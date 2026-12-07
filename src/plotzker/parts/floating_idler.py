@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 
 from cadder.geometry import EPS, FN, FN_HOLE, teardrop_x, teardrop_y
 from cadder.loads import BeltLoads
-from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, Support
+from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, RigidBody, Support
 from cadder.printing import nut_slot
 from cadder.regions import Box, Cylinder, Placement
 from pythonscad import cube, cylinder, hull
@@ -221,12 +221,6 @@ def slider_fem(idler: FloatingIdler, place: Placement, belt: BeltLoads, source: 
         load_cases=tuple(cases),
         supports=(
             Support(
-                "screw_nut_seat",
-                place.region(parts_regions.nut_seat),
-                "Tension screw's nut seat: holds the slider along the belt",
-                constrain=axes(place, (True, False, False)),
-            ),
-            Support(
                 "screw_tunnel",
                 place.region(parts_regions.tunnel),
                 "The screw in the thrust wall's hole and the tunnel: holds sideways and vertically",
@@ -237,6 +231,16 @@ def slider_fem(idler: FloatingIdler, place: Placement, belt: BeltLoads, source: 
                 place.region(parts_regions.guide),
                 "Tower wall beside the slider: stops the roll (no load)",
                 constrain=axes(place, (False, True, False)),
+            ),
+        ),
+        # T3.41: the nut holds the slider along the screw only; it carries no couple (D42)
+        rigid_bodies=(
+            RigidBody(
+                "screw_nut_seat",
+                (place.region(parts_regions.nut_seat),),
+                place.point((idler.rear_mid + TOL.nut_wall, 0.0, idler.screw_z)),
+                "Tension screw's nut on its seat: holds the slider along the belt, free to tilt",
+                held=axes(place, (True, False, False)),
             ),
         ),
         displacement_limits=(

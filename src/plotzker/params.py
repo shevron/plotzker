@@ -1162,16 +1162,17 @@ class XDrive:
     #: with the flange it braces the plate's root either side of the head
     inner_rib_width: float = 5
     inner_rib_pulley_gap: float = 1.5  #: below the pulley's flange
-    #: DESIGN (T3.4): a 45° chamfer along the plate's front root on the foot (the sharp corner there
-    #: was the hot spot). Not a cove: cadder's mesher merges faces meeting at under 40°, and a
-    #: faceted cove's merged patch can't be meshed
-    root_chamfer: float = 2.5
+    #: DESIGN (T3.4): a fillet along the plate's front root on the foot. The sharp corner there was
+    #: the hot spot, then a 45° chamfer's top edge (a concave edge in a layer plane); the fillet
+    #: thickens the root without one (cadder meshes tangent fillets since cadder#1). Its foot stays
+    #: clear of the M5 heads
+    root_fillet: float = 2.5
     #: DESIGN (T3.4): a flange at the plate's inboard (+x) end too, base to top like the outboard
-    #: one, that the chamfer runs into (its bare end there was the hot spot; a short 45° gusset
+    #: one, that the root fillet runs into (a chamfer's bare end there was the hot spot; a short 45° gusset
     #: put its toe where the plate bends most): from the plate's end to the +x motor M3 heads
     end_flange_depth: float = 6  #: in front of the plate, on the base
     end_flange_head_gap: float = 0.5  #: to the M3 heads
-    #: DESIGN (T3.4): the plate's front face behind the front M5 heads: room for the root chamfer
+    #: DESIGN (T3.4): the plate's front face behind the front M5 heads: room for the root fillet
     #: clear of the heads (0.75 notched the root: a chamfer cut back round the heads, or a
     #: counterbore, left a thin trench there). It moves the motor back and the pulley out along
     #: the shaft: with the 6 mm plate, 12 mm of the pulley's 16 mm bore stays on the shaft (8.7 on

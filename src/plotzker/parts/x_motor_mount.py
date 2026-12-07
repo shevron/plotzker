@@ -7,7 +7,7 @@ right gantry bracket's base over the rear SCS block and is clamped by that block
 A low rib under the motor rests on the base. A flange across the plate's outboard edge and a rib
 under the pulley, in front of the plate and either side of the outboard M5 head, tie the plate
 to the foot: the belt pull bends the plate in its own plane and lifts its outboard edge. A
-chamfer runs along the plate's front root, behind the M5 heads, into a second flange across
+fillet runs along the plate's front root, behind the M5 heads, into a second flange across
 the inboard edge.
 
   side view (looking along x)
@@ -38,13 +38,13 @@ the bracket's base; see :data:`PART`.
 from typing import TYPE_CHECKING
 
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE, teardrop_y
+from cadder.geometry import EPS, FN, FN_HOLE, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC, PULLEY_SPEC, SCS10UU_SPEC, LowHeadScrew, metric
 from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
-from pythonscad import cube, cylinder, hull
+from pythonscad import circle, cube, cylinder, hull, linear_extrude, square
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import M5_PRELOAD, X_BELT_LOADS
@@ -121,14 +121,14 @@ def _front_rib(x: tuple[float, float], y0: float, top: float) -> Solid:
     )
 
 
-def _root_wedge(x: tuple[float, float], leg: float) -> Solid:
-    """A 45° wedge in the plate's front root on the foot, legs ``leg``, from ``x[0]`` to ``x[1]``."""
+def _root_fillet(x: tuple[float, float], r: float) -> Solid:
+    """A fillet of radius ``r`` in the plate's front root on the foot, from ``x[0]`` to ``x[1]``."""
     foot_top = FOOT_Z0 + X_DRIVE.foot_thickness
-    w = x[1] - x[0]
-    return hull(
-        cube([w, leg, EPS]).translate([x[0], X_DRIVE.plate_y0 - leg, foot_top - EPS]),
-        cube([w, EPS, leg]).translate([x[0], X_DRIVE.plate_y0 - EPS, foot_top - EPS]),
+    y0 = X_DRIVE.plate_y0
+    cove = square([r + EPS, r + EPS]).translate([y0 - r, foot_top - EPS]) - circle(r=r, fn=FN).translate(
+        [y0 - r, foot_top + r]
     )
+    return linear_extrude(cove, height=x[1] - x[0]).rotate([90, 0, 90]).translate([x[0], 0, 0])
 
 
 def x_motor_mount_left() -> Solid:
@@ -144,9 +144,9 @@ def x_motor_mount_left() -> Solid:
     # the -x M5 head: deep on the base, narrowing up the plate's front face
     flange = _front_rib(FLANGE_X, FLANGE_Y0, PLATE_TOP)
     inner_rib = _front_rib(INNER_RIB_X, X_DRIVE.motor_foot_y[0], INNER_RIB_TOP)
-    # a chamfer along the plate's front root, clear of the M5 heads, running into a flange at the
+    # a fillet along the plate's front root, clear of the M5 heads, running into a flange at the
     # inboard end (base to top, clear of the motor's M3 heads)
-    chamfer = _root_wedge(PLATE_X, X_DRIVE.root_chamfer)
+    fillet = _root_fillet(PLATE_X, X_DRIVE.root_fillet)
     end_x0 = X_DRIVE.motor_x + NEMA17_SPEC.hole_pitch / 2 + metric(3).head_dia / 2 + X_DRIVE.end_flange_head_gap
     end_flange = _front_rib((end_x0, PLATE_X[1]), X_DRIVE.plate_y0 - X_DRIVE.end_flange_depth, PLATE_TOP)
     rib = cube(
@@ -173,7 +173,7 @@ def x_motor_mount_left() -> Solid:
         for dx in (-1, 1)
         for dz in (-1, 1)
     ]
-    mount = (foot | plate | flange | inner_rib | chamfer | end_flange | rib) - bolts - boss - screws
+    mount = (foot | plate | flange | inner_rib | fillet | end_flange | rib) - bolts - boss - screws
     return mount
 
 

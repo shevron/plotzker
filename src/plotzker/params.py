@@ -853,7 +853,7 @@ class Carriage:
     wheel_pitch_x: float = 64
     plate_thickness: float = 8  #: DESIGN (T3.3): front plate thickness
     #: DESIGN: counterbore depth for the axle bolts' washers and heads on the front face
-    #: (lets M5×42 bolts replace the M5×35)
+    #: (sized for M5×40 axle bolts)
     head_recess: float = 2
     margin_below_wheel: float = 3  #: DESIGN (T3.3): material below the lowest wheel edge
     #: Printed stand-off under each top wheel: bears on the 625 inner ring only (land ≈ 8)

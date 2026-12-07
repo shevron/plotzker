@@ -343,7 +343,7 @@ Open:
     data) under `Part` and `Assembly`; every part gives its geometry by `solid()` (built once by
     `build()` or a `builder`), and `print_pose` turns it onto the bed (`print_solid()`, replacing
     `MaterialPart.analysis` and the print-orientation functions); `mirrored()`; `PurchasedPart`;
-    hardware is `Hardware` classes (`SocketHeadScrew(5, 42)`, `B608`...) instead of functions;
+    hardware is `Hardware` classes (`SocketHeadScrew(5, 40)`, `B608`...) instead of functions;
     `handle_problems(part)`. plotzker moved over (13 parts, about 80 hardware calls). No part or
     assembly changed (design diff) and every FEM verdict is still current.
   - ✅ Phase 3 (2026-12-01): the assembly model and solver. `Assembly(define=...)` adds
@@ -427,7 +427,7 @@ Open:
     a carriage wheel mixed up by index). Findings: the loom anchor's 2 × M3×16 ended 0.25 mm
     short of the nut's far face (2.00 mm into a 2.25 mm nut); their heads now sit in 0.5 mm
     counterbores (`LOOM.anchor_head_recess`, Q15), so they reach through with 0.25 mm spare; the carriage's M5×42 axle
-    bolts stick out 12 mm past their nuts (the M5×35 they replaced: 5 mm);
+    bolts stuck out 12 mm past their nuts (now M5×40: 10 mm; the M5×35 before: 5 mm);
     nothing else is short or too long.
   - ✅ Phase 5 (2026-12-02): `cadder studio` (`python -m plotzker studio`, `make studio-run`;
     `make studio` builds the page once, with Node.js), read-only. A FastAPI server on
@@ -669,7 +669,7 @@ behind the tower, outboard. Each mount has an SK10 pocket (`sk10_pocket.py`, D26
 right-hand parts are mirror images except the endstop tower (the board is chiral).
 
 **X carriage** (`x_carriage.py`): an 8 mm front plate with four V-wheels (top pair on printed
-8.3 mm stand-offs, bottom pair on the eccentric spacers) on M5×42 bolts; a bridge under the
+8.3 mm stand-offs, bottom pair on the eccentric spacers) on M5×40 bolts; a bridge under the
 beam carries the rear block with the X belt clamp and the endstop trigger. Printed front face
 down.
 

@@ -44,7 +44,7 @@ wheels and beam before printing the rest.
 | M5×20 socket head | 16 (12 into the blocks, 4 into the beam ends) |
 | M5×25 socket head | 2 for the bolts that pass through the endstop-mount foot, plus 1 for the idler axle |
 | M5×25 low-head (DIN 7984, 3 mm key) | 2 for the bolts that pass through the motor-mount foot |
-| M5×42 socket head + washer + nyloc nut | 4 each (V-wheel axles) |
+| M5×40 socket head + washer + nyloc nut | 4 each (V-wheel axles) |
 | V-wheels Ø24 × 10 (625 bearings) | 4 |
 | Eccentric spacers (10 mm hex) | 2 (bottom wheels) |
 | M5 nut | 1 (idler axle) |
@@ -73,7 +73,7 @@ table, a non-slip mat.
 ## 2. Assemble the mechanics
 
 1. **Carriage.** Press M3 nuts into their pockets (see the part's docstring). Mount the 4
-   V-wheels with M5×42 bolts from the front (washer and head sit in the counterbores,
+   V-wheels with M5×40 bolts from the front (washer and head sit in the counterbores,
    nyloc nut on the wheel side). The bottom pair goes on the eccentric spacers (the Ø7.1
    boss goes into the plate). Leave the bottom wheels loose and the eccentrics open.
 2. **Carriage on the beam, then the brackets.** Slide the carriage onto the beam **before**

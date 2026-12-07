@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from pythonscad import Solid
 
 
-AXLE_BOLT_L = 42  #: M5 axle bolt length (washer and head sit in the counterbore)
+AXLE_BOLT_L = 40  #: M5 axle bolt length (washer and head sit in the counterbore)
 
 
 def _define_carriage(asm: AssemblyBuilder, ecc_rot: float) -> None:

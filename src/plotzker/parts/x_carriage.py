@@ -25,7 +25,7 @@ on the print bed (``PART.print_pose``).
 Hardware:
   4 × V-wheel Ø24 × 10 (625 bearings)
   2 × eccentric spacer (bottom wheels, D21)
-  4 × M5×42 ISO 4762 + 4 × M5 washers (front, in 2 mm counterbores) + 4 × M5 nuts (nyloc preferred)
+  4 × M5×40 ISO 4762 + 4 × M5 washers (front, in 2 mm counterbores) + 4 × M5 nuts (nyloc preferred)
   2 × M3 nuts (pressed in from the bottom edge) — tool-plate clamp screws (tool head
       supplies the M3 screws)
   4 × M3 nuts (rear pair pressed in from the back face, front pair from the block's ends)

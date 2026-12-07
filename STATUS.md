@@ -262,6 +262,21 @@ Open:
   - ⬜ Measure the inlet's push-on tabs (9 mm *assumed*) and flange flats (32 *assumed*).
   - ⬜ Before closing the hood: set the output voltage (the ADJ pot gets covered), set the
     115/230 V selector to 230 V, fit a T3.15 A slow-blow fuse.
+- ⬜ **T3.41 Pins in the FEM: held rigid bodies** (from the review of
+  [shevron/cadder#15](https://github.com/shevron/cadder/pull/15), 2026-12-07). Once that PR is
+  merged and plotzker uses it, `RigidBody(..., held=(x, y, z))` models a joint that holds a
+  part along some axes but carries no moment; a patch `Support` resists turning. No spec changes
+  until then (an unset `held` leaves every spec hash and verdict as it is).
+  - ⬜ `floating_idler`: try its `screw_nut_seat` as a held body (reference on the tension
+    screw's axis, held along the belt), since D42 says the screw carries no couple.
+  - ⬜ Experiment only: the screw head seats of `y_idler_mount` and `gantry_end_bracket`
+    (fixed patches today; the rim peak in the `y_idler_mount` entry above is a fixed head-seat
+    artifact). A preloaded screw does carry some moment through friction, so a pin may be too
+    optimistic: compare, don't switch for its own sake.
+  - Not a candidate: `pen_slide`'s rod sleeves (they resist tilt, they are not pins).
+  - Each spec change is a load-path change: run the `cadder:fem-analyst` and report its
+    verdict; never change loads, limits or safety factors to make a part pass without the
+    user's agreement.
 - ✅ **T3.33 ZRIB code moved to `plotzker.legacy.zrib`** (2026-11-26, D43): out of the machine,
   FreeCAD assembly, registries and drilling layout; the PSU mount and loom are unchanged.
 - ✅ **T3.34 Readable names** (2026-11-26, CODING_STANDARDS.md §1): constants used by name, hardware specs

@@ -26,7 +26,7 @@ import math
 from typing import TYPE_CHECKING
 
 from cadder.cad import cube, cylinder
-from cadder.geometry import EPS, FN_HOLE
+from cadder.geometry import EPS
 from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import GT2_SPEC
 from cadder.part import PartKind, PrintedPart, PurchasedPart
@@ -56,7 +56,7 @@ def belt_clamp() -> Solid:
         for i in range(math.floor(CLAMP.length / GT2_SPEC.pitch))
     ]
     holes = [
-        cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.total_thickness + 2, fn=FN_HOLE).translate(
+        cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.total_thickness + 2).translate(
             [sx * CLAMP.screw_dx, CLAMP.length / 2, -1]
         )
         for sx in (-1, 1)

@@ -37,6 +37,19 @@ if TYPE_CHECKING:
     from cadder.cad import Solid
 
 
+def shared_volume(item: Solid, others: list[Solid]) -> float:
+    """The volume ``item`` shares with each of ``others``, summed (mm³; no less than what it shares
+    with their union). Pair by pair, where the bounding boxes meet: fusing hundreds of solids first
+    takes the OCCT backend many minutes."""
+    low, high = bounding_box(item)
+    total = 0.0
+    for other in others:
+        other_low, other_high = bounding_box(other)
+        if all(low[i] < other_high[i] and other_low[i] < high[i] for i in range(3)):
+            total += volume(item & other)
+    return total
+
+
 # The skeleton is left out on purpose: its bed has nothing to sit on until the bed
 # supports are designed (T3.7).
 @pytest.mark.parametrize(
@@ -83,9 +96,8 @@ def test_y_drive_clears_the_gantry(position):
     for x in Y_AXIS.shaft_x:
         fixed.append(y_shaft().translate([x, Y_AXIS.shaft_y0, Y_AXIS.shaft_z]))
         fixed += [Sk10().solid().translate([x, y, 0]) for y in Y_AXIS.sk10_y]
-    others = union(*flatten(gantry_assembly(gantry_y)), *fixed)
-    drive = union(*flatten(y_drive_assembly(gantry_y)))
-    assert volume(drive & others) < 2 * 3
+    others = [*flatten(gantry_assembly(gantry_y)), *fixed]
+    assert sum(shared_volume(item, others) for item in flatten(y_drive_assembly(gantry_y))) < 2 * 3
 
 
 @pytest.mark.parametrize("position", [0, 1])
@@ -163,8 +175,8 @@ def test_pen_holder_parts_do_not_collide(pen_up, pen_dia):
 def test_pen_holder_clears_the_carriage(pen_up):
     """The tool head hangs on the carriage's face without touching wheels, bolts or beam."""
     beam = VSlot(240, BEAM.size).solid().translate([-120, -BEAM.depth / 2, BEAM.bottom_z])
-    carriage = union(*flatten([*carriage_assembly(), beam]))
-    assert all(volume(item & carriage) < 0.05 for item in pen_holder_assembly(pen_up))
+    carriage = list(flatten([*carriage_assembly(), beam]))
+    assert all(shared_volume(item, carriage) < 0.05 for item in pen_holder_assembly(pen_up))
 
 
 def test_psu_mount_parts_do_not_collide():
@@ -193,13 +205,13 @@ def test_psu_mount_clears_the_board_runners_and_loom():
     """Nothing of the PSU mount but the wood screws enters the baseboard, and it stays clear
     of the runners and the Y loom (gantry at the front, where the loom lies nearest)."""
     board = baseboard.baseboard()
-    others = union(*flatten([*baseboard.runners(), *loom.rails(), *loom.y_loom(y_gantry_y_at(0))]))
+    others = list(flatten([*baseboard.runners(), *loom.rails(), *loom.y_loom(y_gantry_y_at(0))]))
     for item in psu_mount_assembly():
         low, high = bounding_box(item)
         is_wood_screw = high[2] - low[2] > 20 and high[0] - low[0] < 10 and high[1] - low[1] < 10
         if not is_wood_screw:
             assert volume(item & board) < 0.05
-        assert volume(item & others) < 0.05
+        assert shared_volume(item, others) < 0.05
 
 
 def test_xt60_flange_lies_on_the_wall():
@@ -252,10 +264,10 @@ def test_machine_connections_hold_at_the_travel_corners(gantry, carriage):
 def test_pen_holder_clears_the_machine_at_the_travel_corners(gantry, carriage):
     """The tool head and the pen, up and down, hit nothing with the gantry and carriage at
     the four corners of travel (the carriage's own trigger on the X endstop lever aside)."""
-    fixed = union(*flatten([*baseboard.fixed_assembly(), *moving_parts(gantry, carriage)]))
+    fixed = list(flatten([*baseboard.fixed_assembly(), *moving_parts(gantry, carriage)]))
     for pen_up in (False, True):
         head = pen_holder_at(gantry, carriage, pen_up)
-        pen = [item for item in head if volume(item & fixed) > 0.05]
+        pen = [item for item in head if shared_volume(item, fixed) > 0.05]
         assert len(pen) <= 1, "more than the pen touches the machine"
         if pen_up:
             assert not pen
@@ -322,14 +334,14 @@ def test_x_endstop_board_seats_flat_over_its_solder():
         [X_ENDSTOP.board_x[0] + 1, X_ENDSTOP.board_y[0] + 1, board_bottom - 1.8]
     )
     lands = [
-        cylinder(d=X_ENDSTOP.land_dia + 0.2, h=5, fn=24).translate(
+        cylinder(d=X_ENDSTOP.land_dia + 0.2, h=5).translate(
             [X_ENDSTOP.hole_x, yc + s * ENDSTOP_SPEC.hole_pitch / 2, board_bottom - 3]
         )
         for s in (-1, 1)
     ]
     assert volume((solder - union(*lands)) & mount) < 1e-3
     # and the board's underside still rests on the lands
-    pad = cylinder(d=X_ENDSTOP.land_dia - 1, h=0.4, fn=24).translate(
+    pad = cylinder(d=X_ENDSTOP.land_dia - 1, h=0.4).translate(
         [X_ENDSTOP.hole_x, yc + ENDSTOP_SPEC.hole_pitch / 2, board_bottom - 0.2]
     )
     assert volume(pad & mount) > 1
@@ -361,7 +373,7 @@ def test_y_endstop_board_seats_flat_over_its_solder(side):
         [Y_ENDSTOP.board_x0 - 1.8, Y_ENDSTOP.board_y[0] + 1, zc - ENDSTOP_SPEC.pcb[1] / 2 + 1]
     )
     lands = [
-        cylinder(d=Y_ENDSTOP.land_dia + 0.2, h=5, fn=24)
+        cylinder(d=Y_ENDSTOP.land_dia + 0.2, h=5)
         .rotate([0, 90, 0])
         .translate(
             [
@@ -374,7 +386,7 @@ def test_y_endstop_board_seats_flat_over_its_solder(side):
     ]
     assert volume((solder - union(*lands)) & mount) < 1e-3
     pad = (
-        cylinder(d=Y_ENDSTOP.land_dia - 1, h=0.4, fn=24)
+        cylinder(d=Y_ENDSTOP.land_dia - 1, h=0.4)
         .rotate([0, 90, 0])
         .translate(
             [Y_ENDSTOP.board_x0 - 0.2, Y_ENDSTOP.board_front_y + ENDSTOP_SPEC.hole_v, zc + ENDSTOP_SPEC.hole_pitch / 2]

@@ -10,7 +10,6 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import cylinder
 from cadder.component import HandleSet
-from cadder.geometry import FN
 from cadder.handles import Handle, face_handle
 from cadder.hardware import FT90M_SPEC
 from cadder.hardware.model import Hardware
@@ -52,7 +51,7 @@ class Pen(Hardware):
         return {"v_block": Handle(apex, "v_block")}
 
     def build(self) -> Solid:
-        return cylinder(d=self.dia, h=self.length, fn=FN)
+        return cylinder(d=self.dia, h=self.length)
 
 
 #: The servo horn's lift pin: an M2 screw through a horn hole, its shank reaching into the
@@ -65,6 +64,6 @@ HORN_PIN = PurchasedPart(
         description="M2 screw through the servo horn: the pin that lifts the pen slide",
         ipn="COTS-FAST-M2-HORN-PIN",
     ),
-    builder=lambda: cylinder(d=PEN.pin_dia, h=PEN.pin_reach + FT90M_SPEC.horn_thickness, fn=16),
+    builder=lambda: cylinder(d=PEN.pin_dia, h=PEN.pin_reach + FT90M_SPEC.horn_thickness),
     handles={"horn": Handle(face_handle([0, 0, PEN.pin_reach], (0, 0, 1)), "shaft", PEN.pin_dia, symmetric=True)},
 )

@@ -47,7 +47,7 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import cube, cylinder, hull, linear_extrude, polygon
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE, lever_couple, teardrop_x
+from cadder.geometry import EPS, lever_couple, teardrop_x
 from cadder.handles import FLIP, Handle, compose, face_handle, handle
 from cadder.hardware import ECCENTRIC_SPEC, metric
 from cadder.loads import G
@@ -112,7 +112,7 @@ def _body() -> Solid:
         [-CARRIAGE.tab_width / 2, CARRIAGE.plate_front_y, CARRIAGE.top_z - EPS]
     )
     standoffs = [
-        cylinder(d=CARRIAGE.top_boss_dia, h=ECCENTRIC_SPEC.stack + EPS, fn=32)
+        cylinder(d=CARRIAGE.top_boss_dia, h=ECCENTRIC_SPEC.stack + EPS)
         .rotate([-90, 0, 0])
         .translate([sx * WHEEL_X, CARRIAGE.plate_back_y - EPS, CARRIAGE.wheel_z[0]])
         for sx in (-1, 1)
@@ -142,24 +142,24 @@ def _wheel_axle_holes() -> list[Solid]:
     for sign_x in (-1, 1):
         # top wheels: M5 clearance through plate and stand-off
         holes.append(
-            cylinder(d=TOL.bolt_hole_dia(5), h=CARRIAGE.plate_thickness + ECCENTRIC_SPEC.stack + 2, fn=FN_HOLE)
+            cylinder(d=TOL.bolt_hole_dia(5), h=CARRIAGE.plate_thickness + ECCENTRIC_SPEC.stack + 2)
             .rotate([-90, 0, 0])
             .translate([sign_x * WHEEL_X, CARRIAGE.plate_front_y - 1, CARRIAGE.wheel_z[0]])
         )
         # bottom wheels: hole for the eccentric boss (the M5 moves ±offset inside it)
         holes.append(
-            cylinder(d=TOL.slide_dia(ECCENTRIC_SPEC.boss_dia), h=CARRIAGE.plate_thickness + 2, fn=FN_HOLE)
+            cylinder(d=TOL.slide_dia(ECCENTRIC_SPEC.boss_dia), h=CARRIAGE.plate_thickness + 2)
             .rotate([-90, 0, 0])
             .translate([sign_x * WHEEL_X, CARRIAGE.plate_front_y - 1, CARRIAGE.wheel_z[1]])
         )
         # counterbore for the bolt head and washer on the front face
         holes.append(
-            cylinder(d=TOL.slide_dia(metric(5).washer_outer_dia), h=CARRIAGE.head_recess + 1, fn=FN_HOLE)
+            cylinder(d=TOL.slide_dia(metric(5).washer_outer_dia), h=CARRIAGE.head_recess + 1)
             .rotate([-90, 0, 0])
             .translate([sign_x * WHEEL_X, CARRIAGE.plate_front_y - 1, CARRIAGE.wheel_z[0]])
         )
         holes.append(
-            cylinder(d=TOL.slide_dia(metric(5).washer_outer_dia), h=CARRIAGE.head_recess + 1, fn=FN_HOLE)
+            cylinder(d=TOL.slide_dia(metric(5).washer_outer_dia), h=CARRIAGE.head_recess + 1)
             .rotate([-90, 0, 0])
             .translate([sign_x * WHEEL_X, CARRIAGE.plate_front_y - 1, CARRIAGE.wheel_z[1]])
         )
@@ -192,7 +192,7 @@ def _tool_plate_interface() -> list[Solid]:
     for sign_x in (-1, 1):
         x = sign_x * TOOL_PLATE.screw_pitch / 2
         nuts.append(
-            cylinder(d=TOL.bolt_hole_dia(3), h=CARRIAGE.plate_thickness + 2, fn=FN_HOLE)
+            cylinder(d=TOL.bolt_hole_dia(3), h=CARRIAGE.plate_thickness + 2)
             .rotate([-90, 0, 0])
             .translate([x, CARRIAGE.plate_front_y - 1, screw_zc])
         )
@@ -230,7 +230,7 @@ def _belt_clamp_cutouts() -> list[Solid]:
     cuts = []
     for x, y, _ in _BELT_CLAMP_NUTS:
         cuts.append(
-            cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.nut_z + 1, fn=FN_HOLE).translate(
+            cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.nut_z + 1).translate(
                 [x, y, X_BELT.back_z + EPS - CLAMP.nut_z - 1]
             )
         )

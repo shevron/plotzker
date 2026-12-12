@@ -17,8 +17,8 @@ parts that use it place it with a translation (X) or ``Placement`` (FEM) and a q
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from cadder.cad import cube, cylinder, hull
-from cadder.geometry import EPS, FN, FN_HOLE, teardrop_x, teardrop_y
+from cadder.cad import circle, cube, cylinder, hull, linear_extrude, square
+from cadder.geometry import EPS, teardrop_x, teardrop_y
 from cadder.loads import BeltLoads
 from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, RigidBody, Support
 from cadder.printing import nut_slot
@@ -33,21 +33,18 @@ if TYPE_CHECKING:
 def slider_local(idler: FloatingIdler) -> Solid:
     """The slider with its rear face at x = 0 and its middle at y = 0."""
     width, bottom_z, top = idler.width, idler.z_bottom, idler.arm_top
-    arms = []
-    for sign_y in (-1, 1):
-        y0 = -(idler.gap_y / 2 + idler.arm_thickness) if sign_y < 0 else idler.gap_y / 2
-        # the top front corner is a straight 45° line, tangent to the round end: printed upside
-        # down it is no overhang that droops, so a slicer doesn't flip the part to avoid it
-        arms.append(
-            hull(
-                cube([EPS, idler.arm_thickness, top - bottom_z]).translate([0, y0, bottom_z]),
-                cube([idler.axle_x - idler.arm_end_radius, idler.arm_thickness, EPS]).translate([0, y0, bottom_z]),
-                cube([EPS, idler.arm_thickness, EPS]).translate([idler.chamfer_x, y0, top - EPS]),
-                cylinder(d=2 * idler.arm_end_radius, h=idler.arm_thickness, fn=FN)
-                .rotate([-90, 0, 0])
-                .translate([idler.axle_x, y0, idler.axle_z]),
-            )
-        )
+    # the arm's outline in x-z. The top front corner is a straight 45° line, tangent to the round
+    # end: printed upside down it is no overhang that droops, so a slicer doesn't flip the part
+    # to avoid it
+    profile = hull(
+        square([EPS, top - bottom_z]).translate([0, bottom_z]),
+        square([idler.axle_x - idler.arm_end_radius, EPS]).translate([0, bottom_z]),
+        square([EPS, EPS]).translate([idler.chamfer_x, top - EPS]),
+        circle(d=2 * idler.arm_end_radius).translate([idler.axle_x, idler.axle_z]),
+    )
+    arm = linear_extrude(profile, height=idler.arm_thickness).rotate([90, 0, 0])
+    # the arms' outer side (+y) faces, each arm reaching arm_thickness toward -y
+    arms = [arm.translate([0, y, 0]) for y in (-idler.gap_y / 2, idler.gap_y / 2 + idler.arm_thickness)]
     web = cube([idler.web_thickness, width, top - bottom_z]).translate([0, -width / 2, bottom_z])
     body = web | arms[0] | arms[1]
     # printed upside down (the top on the bed, +z down): the holes along y and x lie flat, so
@@ -99,7 +96,7 @@ def tower(idler: FloatingIdler) -> Solid:
     # round, not a teardrop: a teardrop's apex was the highest stress in the plate (a 3.4 mm hole
     # prints flat enough lying on its side)
     hole = (
-        cylinder(d=TOL.bolt_hole_dia(idler.screw_size), h=idler.plate_thickness + 2, fn=FN_HOLE)
+        cylinder(d=TOL.bolt_hole_dia(idler.screw_size), h=idler.plate_thickness + 2)
         .rotate([0, 90, 0])
         .translate([-1, 0, idler.screw_z])
     )

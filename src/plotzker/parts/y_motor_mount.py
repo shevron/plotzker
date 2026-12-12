@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import circle, cube, cylinder, hull, linear_extrude, polygon, rotate_extrude, square
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN, FN_HOLE, teardrop_x
+from cadder.geometry import EPS, teardrop_x
 from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC
 from cadder.part import FemSpec, PrintedPart
@@ -140,8 +140,8 @@ def y_motor_mount_installed() -> Solid:
     above_foot = cube([x1 - Y_DRIVE.motor_foot_x0, y1 - y0, Y_DRIVE.motor_top_z]).translate(
         [Y_DRIVE.motor_foot_x0, y0, 0]
     )
-    cove = square([r + EPS, r]).translate([boss_r - EPS, 0]) - circle(r=r, fn=FN).translate([boss_r + r, r])
-    fillet = rotate_extrude(cove, fn=FN_HOLE)
+    cove = square([r + EPS, r]).translate([boss_r - EPS, 0]) - circle(r=r).translate([boss_r + r, r])
+    fillet = rotate_extrude(cove)
     bosses = [
         wood_screw_boss(x, y) | (fillet.translate([x, y, Y_DRIVE.foot_thickness - EPS]) & above_foot)
         for x, y in WOOD_SCREWS
@@ -155,7 +155,7 @@ def y_motor_mount_installed() -> Solid:
     # Above each screw head the web is cut back on a 45° cone, clear for the head and the driver
     rise = Y_DRIVE.gusset_length
     head_clear = [
-        cylinder(d1=WOOD_SCREW.sink_dia + 1, d2=WOOD_SCREW.sink_dia + 1 + 2 * rise, h=rise, fn=FN_HOLE).translate(
+        cylinder(d1=WOOD_SCREW.sink_dia + 1, d2=WOOD_SCREW.sink_dia + 1 + 2 * rise, h=rise).translate(
             [x, y, WOOD_SCREW.boss_thickness]
         )
         for x, y in WOOD_SCREWS

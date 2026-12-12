@@ -113,11 +113,11 @@ def psu() -> Solid:
     depth, radius = PSU_SPEC.hole_depth, PSU_SPEC.hole_screw_size / 2
     for y in PSU_SPEC.hole_y:
         for x in PSU_SPEC.bottom_hole_x:
-            case = case - cylinder(r=radius, h=depth + 1, fn=16).translate([x, y, -1])
+            case = case - cylinder(r=radius, h=depth + 1).translate([x, y, -1])
         for z in (PSU_SPEC.label_hole_z,):
-            case = case - cylinder(r=radius, h=depth + 1, fn=16).rotate([0, 90, 0]).translate([-1, y, z])
+            case = case - cylinder(r=radius, h=depth + 1).rotate([0, 90, 0]).translate([-1, y, z])
         for z in PSU_SPEC.switch_hole_z:
-            case = case - cylinder(r=radius, h=depth + 1, fn=16).rotate([0, 90, 0]).translate([size_x - depth, y, z])
+            case = case - cylinder(r=radius, h=depth + 1).rotate([0, 90, 0]).translate([size_x - depth, y, z])
     return union(case.color("Silver"), block.color("#222"), lugs.color("RoyalBlue", 0.5))
 
 

@@ -42,7 +42,7 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import circle, cube, cylinder, linear_extrude, square, union
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN, FN_HOLE
+from cadder.geometry import EPS
 from cadder.handles import Handle, compose, face_handle, frame_handle, handle, mirror_matrix
 from cadder.part import PrintedPart
 from cadder.regions import Box, Cylinder, Placement, bond_zone
@@ -114,9 +114,9 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
     top = WOOD_SCREW.boss_thickness
     block = cube([width, y0 - BLOCK_Y0 + 1, top]).translate([pad_x0, BLOCK_Y0, 0])
     r = BLOCK_FILLET
-    cove = square([r + EPS, r + EPS]).translate([y0 - r, top - EPS]) - circle(r=r, fn=FN).translate([y0 - r, top + r])
+    cove = square([r + EPS, r + EPS]).translate([y0 - r, top - EPS]) - circle(r=r).translate([y0 - r, top + r])
     fillet = linear_extrude(cove, height=width).rotate([90, 0, 90]).translate([pad_x0, 0, 0])
-    head_bore = cylinder(d=WOOD_SCREW.sink_dia, h=r + 1, fn=FN_HOLE).translate([*FRONT_SCREW, top])
+    head_bore = cylinder(d=WOOD_SCREW.sink_dia, h=r + 1).translate([*FRONT_SCREW, top])
     foot = (foot | block | fillet) - head_bore
     pocket_frame, pocket_cut = sk10_pocket(PocketEnd.FRONT, x1)
     idler_tower = to_side_frame(tower(idler_for(side)))
@@ -135,7 +135,7 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
         # M3 clearance through the tower, and a hex pocket for the nut in its outboard face
         # (corners up: no support needed)
         board_holes.append(
-            cylinder(d=TOL.bolt_hole_dia(3), h=Y_ENDSTOP.tower_x[1] - Y_ENDSTOP.tower_x[0] + 2, fn=FN_HOLE)
+            cylinder(d=TOL.bolt_hole_dia(3), h=Y_ENDSTOP.tower_x[1] - Y_ENDSTOP.tower_x[0] + 2)
             .rotate([0, 90, 0])
             .translate([Y_ENDSTOP.tower_x[0] - 1, y, z])
         )
@@ -150,7 +150,7 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
         [Y_ENDSTOP.relief_depth + 1, Y_ENDSTOP.board_y[1] - Y_ENDSTOP.board_y[0] + 0.6, zb1 - zb0 - 0.5]
     ).translate([Y_ENDSTOP.board_x0 - Y_ENDSTOP.relief_depth, Y_ENDSTOP.board_y[0] - 0.3, zb0 - 0.3])
     lands = [
-        cylinder(d=Y_ENDSTOP.land_dia, h=Y_ENDSTOP.relief_depth + 3, fn=FN_HOLE)
+        cylinder(d=Y_ENDSTOP.land_dia, h=Y_ENDSTOP.relief_depth + 3)
         .rotate([0, 90, 0])
         .translate(
             [

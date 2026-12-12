@@ -40,7 +40,7 @@ ZRIB_SPEC = ZribSpec()
 def zrib() -> Solid:
     """The board: PCB with its mounting holes and a block standing for the tall parts."""
     holes = [
-        cylinder(d=ZRIB_SPEC.hole_dia, h=ZRIB_SPEC.pcb_thickness + 2, fn=16).translate(
+        cylinder(d=ZRIB_SPEC.hole_dia, h=ZRIB_SPEC.pcb_thickness + 2).translate(
             [sx * ZRIB_SPEC.hole_pitch[0] / 2, sy * ZRIB_SPEC.hole_pitch[1] / 2, -1]
         )
         for sx in (-1, 1)

@@ -21,7 +21,7 @@ import itertools
 from typing import TYPE_CHECKING
 
 from cadder.cad import cube, cylinder, hull, sphere
-from cadder.geometry import EPS, FN_HOLE
+from cadder.geometry import EPS
 from cadder.handles import Handle, face_handle, handle
 from cadder.part import PrintedPart
 
@@ -43,9 +43,9 @@ def loom_anchor_installed() -> Solid:
     center_y, groove_z = LOOM.anchor_cy, LOOM.groove_z
     block = cube([x1 - x0, y1 - y0, z1 - z0]).translate([x0, y0, z0])
     groove_dia = TOL.slide_dia(LOOM.dia)
-    groove = cylinder(d=groove_dia, h=x1 - x0 + 2, fn=FN_HOLE).rotate([0, 90, 0]).translate(
-        [x0 - 1, center_y, groove_z]
-    ) | cube([x1 - x0 + 2, groove_dia, z1 - groove_z + 1]).translate([x0 - 1, center_y - groove_dia / 2, groove_z])
+    groove = cylinder(d=groove_dia, h=x1 - x0 + 2).rotate([0, 90, 0]).translate([x0 - 1, center_y, groove_z]) | cube(
+        [x1 - x0 + 2, groove_dia, z1 - groove_z + 1]
+    ).translate([x0 - 1, center_y - groove_dia / 2, groove_z])
     center_x = (x0 + x1) / 2
     tie_length = LOOM.tie_width + 1
     tie_width = LOOM.tie_thickness + 0.5
@@ -61,15 +61,15 @@ def loom_anchor_installed() -> Solid:
     # M3 holes, the heads sunk in counterbores (they open the block's ends a little at the top)
     holes = [
         (
-            cylinder(d=TOL.bolt_hole_dia(3), h=LOOM.anchor_height + 2, fn=FN_HOLE).translate([0, 0, z0 - 1])
-            | cylinder(d=TOL.counterbore_dia(3), h=LOOM.anchor_head_recess + 1, fn=FN_HOLE).translate(
+            cylinder(d=TOL.bolt_hole_dia(3), h=LOOM.anchor_height + 2).translate([0, 0, z0 - 1])
+            | cylinder(d=TOL.counterbore_dia(3), h=LOOM.anchor_head_recess + 1).translate(
                 [0, 0, z1 - LOOM.anchor_head_recess]
             )
         ).translate([LOOM.anchor_screw_x, y, 0])
         for y in LOOM.anchor_screw_y
     ]
     # the loom starts to bend down inside the block: carve its path
-    ball = sphere(d=groove_dia, fn=16)
+    ball = sphere(d=groove_dia)
     arc = [ball.translate([x, center_y, z]) for x, z in LOOM.drop_arc()]
     relief = [hull(a, b) for a, b in itertools.pairwise(arc)]
     return block - groove - relief - slots - channel - holes

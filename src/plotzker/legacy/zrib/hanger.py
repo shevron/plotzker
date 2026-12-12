@@ -32,7 +32,7 @@ Print: PETG; 0.2 mm layers; 4 perimeters; 40 % infill; outer face (v) down; no s
 from typing import TYPE_CHECKING
 
 from cadder.cad import cube, cylinder, linear_extrude
-from cadder.geometry import FN_HOLE, teardrop
+from cadder.geometry import teardrop
 from cadder.handles import handle
 from cadder.printing import nut_slot
 from cadder.types import Matrix
@@ -94,10 +94,10 @@ def zrib_hanger_mount() -> Solid:
     for sign_x in (-1, 1):
         u_in, u_out = sorted((sign_x * ZMOUNT.leg_u[0], sign_x * ZMOUNT.leg_u[1]))
         body = body | _box(u_in, u_out, v0, v0 + ZMOUNT.leg_thickness, ZMOUNT.strap_top_z, 0)
-        post = cylinder(d=ZMOUNT.post_dia, h=ZMOUNT.post_height + 0.01, fn=FN_HOLE).translate(
+        post = cylinder(d=ZMOUNT.post_dia, h=ZMOUNT.post_height + 0.01).translate(
             [sign_x * ZRIB_SPEC.hole_pitch[0] / 2, ZMOUNT.post_v, -ZMOUNT.rail_thickness - ZMOUNT.post_height]
         )
-        boss = cylinder(d=ZMOUNT.boss_dia, h=WOOD_SCREW.boss_thickness, fn=FN_HOLE).translate(
+        boss = cylinder(d=ZMOUNT.boss_dia, h=WOOD_SCREW.boss_thickness).translate(
             [sign_x * ZMOUNT.wood_screw_u, ZMOUNT.post_v + ZMOUNT.wood_screw_v, -WOOD_SCREW.boss_thickness]
         )
         body = body | post | boss
@@ -116,7 +116,7 @@ def zrib_hanger_mount() -> Solid:
         body = body - _hole_z(WOOD_SCREW.hole_dia, screw_u, screw_v, -WOOD_SCREW.boss_thickness - 1, 1)
         # countersink (90°), wide end on the boss's underside
         body = body - cylinder(
-            d1=WOOD_SCREW.sink_dia + 2, d2=WOOD_SCREW.hole_dia, h=WOOD_SCREW.sink_height + 1, fn=FN_HOLE
+            d1=WOOD_SCREW.sink_dia + 2, d2=WOOD_SCREW.hole_dia, h=WOOD_SCREW.sink_height + 1
         ).translate([screw_u, screw_v, -WOOD_SCREW.boss_thickness - 1])
         # strap screw: hole up the leg, nut slot pressed in from the outer face
         screw_u = sign_x * ZMOUNT.strap_screw_u

@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import circle, cylinder, linear_extrude, square
 from cadder.component import HandleSet
-from cadder.geometry import FN_HOLE, box, teardrop_between
+from cadder.geometry import box, teardrop_between
 from cadder.handles import Handle, face_handle, handle
 from cadder.loads import G
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, Moment, PrintedPart, Support
@@ -66,7 +66,7 @@ def _corner_fillet() -> Solid:
     """Fillet in the corner between the upright and the flange (the board's eased edge sits in
     it), as a solid along y."""
     radius, x0, z0 = PSU_MOUNT.corner_radius, PSU_MOUNT.board_x[1], PSU_MOUNT.edge_z
-    profile = square([radius, radius]).translate([x0 - radius, z0 - radius]) - circle(r=radius, fn=FN_HOLE).translate(
+    profile = square([radius, radius]).translate([x0 - radius, z0 - radius]) - circle(r=radius).translate(
         [x0 - radius, z0 - radius]
     )
     width = PSU_MOUNT.bracket_width
@@ -120,10 +120,10 @@ def psu_bracket_installed() -> Solid:
     for z in PSU_MOUNT.wood_screw_z:
         body = body - teardrop_between(WOOD_SCREW.hole_dia, "x", flange_x0 - 1, x_bot + 1, (0, 0, z), (0, 1, 0))
         # 90° countersink, wide end on the flange's underside (x = x_bot)
-        body = body - cylinder(
-            d1=WOOD_SCREW.hole_dia, d2=WOOD_SCREW.sink_dia, h=WOOD_SCREW.sink_height, fn=FN_HOLE
-        ).rotate([0, 90, 0]).translate([x_bot - WOOD_SCREW.sink_height, 0, z])
-        body = body - cylinder(d=WOOD_SCREW.sink_dia, h=1, fn=FN_HOLE).rotate([0, 90, 0]).translate([x_bot, 0, z])
+        body = body - cylinder(d1=WOOD_SCREW.hole_dia, d2=WOOD_SCREW.sink_dia, h=WOOD_SCREW.sink_height).rotate(
+            [0, 90, 0]
+        ).translate([x_bot - WOOD_SCREW.sink_height, 0, z])
+        body = body - cylinder(d=WOOD_SCREW.sink_dia, h=1).rotate([0, 90, 0]).translate([x_bot, 0, z])
     return body
 
 

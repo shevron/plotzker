@@ -40,9 +40,9 @@ apart; held by the 8 block bolts; see :data:`PART`.
 
 from typing import TYPE_CHECKING
 
-from cadder.cad import cube, cylinder, hull
+from cadder.cad import cube, cylinder, hull, linear_extrude, square
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE, teardrop_x, teardrop_y
+from cadder.geometry import EPS, teardrop_x, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import SCS10UU_SPEC, VSLOT_SPEC, metric
 from cadder.loads import motor_loads
@@ -209,11 +209,14 @@ def _body(side: Side) -> Solid:
         [FACE_OUT_X, BRACKET.face_y[0], 0]
     )
     # ribs: wedges from the face plate down to the outboard edge of the base
+    rib_profile = hull(  # in x-z
+        square([EPS, FACE_TOP]).translate([FACE_OUT_X - EPS, 0]),
+        square([EPS, BRACKET.base_thickness]).translate([BRACKET.x_out, 0]),
+    )
     ribs = [
-        hull(
-            cube([EPS, BRACKET.rib_thickness, FACE_TOP]).translate([FACE_OUT_X - EPS, y0, 0]),
-            cube([EPS, BRACKET.rib_thickness, BRACKET.base_thickness]).translate([BRACKET.x_out, y0, 0]),
-        )
+        linear_extrude(rib_profile, height=BRACKET.rib_thickness)
+        .rotate([90, 0, 0])
+        .translate([0, y0 + BRACKET.rib_thickness, 0])
         for y0 in BRACKET.rib_y0
     ]
     boss_x, boss_y, boss_z = BRACKET.trig_boss
@@ -230,7 +233,7 @@ def _loom_cutouts() -> list[Solid]:
     cuts = []
     for h in LOOM_ANCHOR:
         x, y = h[0][3], h[1][3]
-        cuts.append(cylinder(d=TOL.bolt_hole_dia(3), h=BRACKET.base_thickness, fn=FN_HOLE).translate([x, y, 0]))
+        cuts.append(cylinder(d=TOL.bolt_hole_dia(3), h=BRACKET.base_thickness).translate([x, y, 0]))
         cuts.append(nut_slot(3, x - BRACKET.x_out + 1, "z", "-x", tol=TOL).translate([x, y, top - nut_thickness / 2]))
     return cuts
 
@@ -245,7 +248,7 @@ def _cutouts() -> list[Solid]:
         )
     )
     cuts += [
-        cylinder(d=TOL.bolt_hole_dia(5), h=BRACKET.base_thickness + 2, fn=FN_HOLE)
+        cylinder(d=TOL.bolt_hole_dia(5), h=BRACKET.base_thickness + 2)
         .translate([0, 0, -BRACKET.base_thickness - 1])
         .align(bolt)
         for bolt in (*BLOCK_BOLTS_FRONT, *BLOCK_BOLTS_REAR)
@@ -266,7 +269,7 @@ def _cutouts() -> list[Solid]:
     # top down to a nut pressed in at CLAMP.nut_z (the floor below it takes the pull)
     cuts += [
         (
-            cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.nut_z + 1, fn=FN_HOLE).translate([0, 0, -EPS])
+            cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.nut_z + 1).translate([0, 0, -EPS])
             | cylinder(d=TOL.nut_trap_across_corners(3), h=FACE_TOP + 1 - CLAMP.nut_z, fn=6).translate(
                 [0, 0, CLAMP.nut_z]
             )

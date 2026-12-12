@@ -12,8 +12,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from cadder.cad import hull, sphere, union
+from cadder.cad import cylinder, sphere, union
 from cadder.component import HandleSet
+from cadder.geometry import EPS
 from cadder.handles import Handle, face_handle
 from cadder.hardware.model import Hardware
 from cadder.naming import VEND, num
@@ -67,11 +68,22 @@ def y_loom_path(gantry_y: float) -> list[Point]:
     return path
 
 
+def _capsule(start: Point, end: Point) -> Solid:
+    """A loom-thick rod from ``start`` to ``end`` with round ends: the hull of a ball at each,
+    built of a cylinder and the balls so that the solid is exact."""
+    ball = sphere(d=LOOM.dia + EPS)  # a hair proud: a ball flush with its rod breaks OCCT booleans
+    length = math.dist(start, end)
+    if length < 1e-6:
+        return ball.translate(start)
+    dx, dy, dz = (b - a for a, b in zip(start, end, strict=True))
+    tilt, turn = math.degrees(math.acos(dz / length)), math.degrees(math.atan2(dy, dx))
+    rod = cylinder(d=LOOM.dia, h=length).rotate([0, tilt, turn]).translate(start)
+    return union(rod, ball.translate(start), ball.translate(end))
+
+
 def y_loom(gantry_y: float) -> list[Solid]:
     """The loom as capsules along :func:`y_loom_path`."""
-    path = y_loom_path(gantry_y)
-    ball = sphere(d=LOOM.dia, fn=12)
-    return [hull(ball.translate(a), ball.translate(b)).color("#333") for a, b in itertools.pairwise(path)]
+    return [_capsule(a, b).color("#333") for a, b in itertools.pairwise(y_loom_path(gantry_y))]
 
 
 @dataclass(frozen=True)

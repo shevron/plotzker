@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import circle, cube, cylinder, hull, linear_extrude, square
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN, FN_HOLE, teardrop_y
+from cadder.geometry import EPS, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import NEMA17_SPEC, PULLEY_SPEC, SCS10UU_SPEC, LowHeadScrew, metric
 from cadder.part import FemSpec, PrintedPart
@@ -115,17 +115,18 @@ def _front_rib(x: tuple[float, float], y0: float, top: float) -> Solid:
     foot, ``flange_top_depth`` in front of the plate at its top."""
     foot_top = FOOT_Z0 + X_DRIVE.foot_thickness
     top_y0 = X_DRIVE.plate_y0 - X_DRIVE.flange_top_depth
-    return hull(
-        cube([x[1] - x[0], X_DRIVE.motor_face_y - y0, foot_top - FOOT_Z0]).translate([x[0], y0, FOOT_Z0]),
-        cube([x[1] - x[0], X_DRIVE.motor_face_y - top_y0, EPS]).translate([x[0], top_y0, top - EPS]),
+    profile = hull(
+        square([X_DRIVE.motor_face_y - y0, foot_top - FOOT_Z0]).translate([y0, FOOT_Z0]),
+        square([X_DRIVE.motor_face_y - top_y0, EPS]).translate([top_y0, top - EPS]),
     )
+    return linear_extrude(profile, height=x[1] - x[0]).rotate([90, 0, 90]).translate([x[0], 0, 0])
 
 
 def _root_fillet(x: tuple[float, float], r: float) -> Solid:
     """A fillet of radius ``r`` in the plate's front root on the foot, from ``x[0]`` to ``x[1]``."""
     foot_top = FOOT_Z0 + X_DRIVE.foot_thickness
     y0 = X_DRIVE.plate_y0
-    cove = square([r + EPS, r + EPS]).translate([y0 - r, foot_top - EPS]) - circle(r=r, fn=FN).translate(
+    cove = square([r + EPS, r + EPS]).translate([y0 - r, foot_top - EPS]) - circle(r=r).translate(
         [y0 - r, foot_top + r]
     )
     return linear_extrude(cove, height=x[1] - x[0]).rotate([90, 0, 90]).translate([x[0], 0, 0])
@@ -153,7 +154,7 @@ def x_motor_mount_left() -> Solid:
         [X_DRIVE.motor_rib_thickness, X_DRIVE.foot_y[1] - X_DRIVE.motor_face_y + EPS, MOTOR_BOTTOM - 0.5 - FOOT_Z0]
     ).translate([X_DRIVE.motor_x - X_DRIVE.motor_rib_thickness / 2, X_DRIVE.motor_face_y - EPS, FOOT_Z0])
     bolts = [
-        cylinder(d=TOL.bolt_hole_dia(5), h=X_DRIVE.foot_thickness + 2, fn=FN_HOLE).translate(
+        cylinder(d=TOL.bolt_hole_dia(5), h=X_DRIVE.foot_thickness + 2).translate(
             [hx * SCS10UU_SPEC.hole_pitch_x / 2, X_DRIVE.bolt_rows[0], FOOT_Z0 - 1]
         )
         for hx in (-1, 1)

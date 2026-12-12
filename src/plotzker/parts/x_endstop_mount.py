@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import cube, cylinder, union
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE
+from cadder.geometry import EPS
 from cadder.handles import Handle, face_handle, frame_handle, handle
 from cadder.hardware import SCS10UU_SPEC, metric
 from cadder.part import PrintedPart
@@ -87,12 +87,12 @@ def x_endstop_mount_installed() -> Solid:
     # clamped by the rear bolt row; the front row's heads stay flush with the foot top (the
     # endstop plug needs the space), in clearance holes
     bolts = [
-        cylinder(d=TOL.bolt_hole_dia(5), h=X_DRIVE.foot_thickness + 2, fn=FN_HOLE).translate(
+        cylinder(d=TOL.bolt_hole_dia(5), h=X_DRIVE.foot_thickness + 2).translate(
             [hx * SCS10UU_SPEC.hole_pitch_x / 2, X_DRIVE.bolt_rows[1], FOOT_Z0 - 1]
         )
         for hx in (-1, 1)
     ] + [
-        cylinder(d=metric(5).head_dia + 1, h=X_DRIVE.foot_thickness + 2, fn=FN_HOLE).translate(
+        cylinder(d=metric(5).head_dia + 1, h=X_DRIVE.foot_thickness + 2).translate(
             [hx * SCS10UU_SPEC.hole_pitch_x / 2, X_DRIVE.bolt_rows[0], FOOT_Z0 - 1]
         )
         for hx in (-1, 1)
@@ -104,7 +104,7 @@ def x_endstop_mount_installed() -> Solid:
     for sign_v in (-1, 1):
         y = BOARD_YC + sign_v * ENDSTOP_SPEC.hole_pitch / 2
         board_holes.append(
-            cylinder(d=TOL.bolt_hole_dia(3), h=X_DRIVE.foot_thickness + 2, fn=FN_HOLE).translate(
+            cylinder(d=TOL.bolt_hole_dia(3), h=X_DRIVE.foot_thickness + 2).translate(
                 [X_ENDSTOP.hole_x, y, FOOT_Z0 - 1]
             )
         )
@@ -129,7 +129,7 @@ def x_endstop_mount_installed() -> Solid:
         ]
     )
     lands = [
-        cylinder(d=X_ENDSTOP.land_dia, h=X_ENDSTOP.relief_depth + 3, fn=FN_HOLE).translate(
+        cylinder(d=X_ENDSTOP.land_dia, h=X_ENDSTOP.relief_depth + 3).translate(
             [
                 X_ENDSTOP.hole_x,
                 BOARD_YC + sign_v * ENDSTOP_SPEC.hole_pitch / 2,

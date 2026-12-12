@@ -29,7 +29,7 @@ No supports. Ream the two bores with a 6.2 mm drill if they print tight.
 from typing import TYPE_CHECKING
 
 from cadder.cad import cylinder, linear_extrude, polygon
-from cadder.geometry import FN_HOLE, box, lever_couple, teardrop
+from cadder.geometry import box, lever_couple, teardrop
 from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, Moment, PrintedPart, Support
 from cadder.regions import Box, Cylinder
@@ -60,9 +60,9 @@ def _body() -> Solid:
     """Sleeve column, V-block, yoke and lug before the holes."""
     z0, z1 = PEN.slide_z0, PEN.slide_z0 + PEN.slide_h
     radius = PEN.sleeve_outer_dia / 2
-    column = cylinder(d=PEN.sleeve_outer_dia, h=PEN.slide_h, fn=FN_HOLE).translate(
-        [PEN.rod_x, PEN.rod_depth, z0]
-    ) | box(PEN.rod_x - radius, PEN.slide_depth_start, z0, PEN.rod_x + radius, PEN.rod_depth, z1)
+    column = cylinder(d=PEN.sleeve_outer_dia, h=PEN.slide_h).translate([PEN.rod_x, PEN.rod_depth, z0]) | box(
+        PEN.rod_x - radius, PEN.slide_depth_start, z0, PEN.rod_x + radius, PEN.rod_depth, z1
+    )
     half_width = PEN.block_half_width
     v_profile = polygon(
         [
@@ -132,7 +132,7 @@ def _cuts() -> list[Solid]:
     bar_d0, bar_d1 = PEN.yoke_bar_depth
     center_z = sum(PEN.yoke_z) / 2
     cuts.append(
-        cylinder(d=TOL.bolt_hole_dia(5), h=bar_d1 - bar_d0 + 2, fn=FN_HOLE)
+        cylinder(d=TOL.bolt_hole_dia(5), h=bar_d1 - bar_d0 + 2)
         .rotate([-90, 0, 0])
         .translate([PEN.pen_x, bar_d0 - 1, center_z])
     )

@@ -14,7 +14,6 @@ Print: PETG; 0.2 mm layers; 4 perimeters; 40 % infill; flat; no supports.
 from typing import TYPE_CHECKING
 
 from cadder.cad import cube, cylinder
-from cadder.geometry import FN_HOLE
 
 from plotzker.legacy.zrib.params import ZMOUNT
 from plotzker.params import TOL
@@ -28,7 +27,7 @@ def zrib_guard() -> Solid:
     length = 2 * ZMOUNT.leg_u[1]
     bar = cube([length, ZMOUNT.leg_thickness, ZMOUNT.strap_thickness]).translate([-length / 2, 0, 0])
     holes = [
-        cylinder(d=TOL.bolt_hole_dia(3), h=ZMOUNT.strap_thickness + 2, fn=FN_HOLE).translate(
+        cylinder(d=TOL.bolt_hole_dia(3), h=ZMOUNT.strap_thickness + 2).translate(
             [sx * ZMOUNT.strap_screw_u, ZMOUNT.leg_thickness / 2, -1]
         )
         for sx in (-1, 1)

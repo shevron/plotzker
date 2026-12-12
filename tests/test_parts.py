@@ -66,7 +66,7 @@ def test_y_idler_front_wood_screw_can_be_driven(side):
 
     assert BLOCK_Y0 >= 0
     x, y = FRONT_SCREW
-    driver = cylinder(d=6, h=80, fn=24).translate([x, y, WOOD_SCREW.boss_thickness + 0.1])
+    driver = cylinder(d=6, h=80).translate([x, y, WOOD_SCREW.boss_thickness + 0.1])
     assert volume(driver & y_idler_mount_installed(Side(side))) < 1e-3
     head_front = Y_DRIVE.idler_block_y - 0.8 - metric(3).head_height
     assert y + 3 < head_front

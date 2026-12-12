@@ -15,7 +15,6 @@ from typing import TYPE_CHECKING
 from cadder.assembly import Assembly, AssemblyBuilder, Fixed, Slider
 from cadder.cad import cube, cylinder
 from cadder.component import HandleSet
-from cadder.geometry import FN_HOLE
 from cadder.handles import Handle, face_handle, face_handles
 from cadder.hardware import (
     SK10_SPEC,
@@ -110,9 +109,7 @@ def bed_panel() -> Solid:
     x0, y0 = FRAME.bed_origin
     panel = cube([bed_x, bed_y, FRAME.bed_panel_thickness])
     for x, y in BASEBOARD.post_xy:
-        panel = panel - cylinder(d=POST_HOLE_DIA, h=FRAME.bed_panel_thickness + 2, fn=FN_HOLE).translate(
-            [x - x0, y - y0, -1]
-        )
+        panel = panel - cylinder(d=POST_HOLE_DIA, h=FRAME.bed_panel_thickness + 2).translate([x - x0, y - y0, -1])
     return panel.color("Tan", 0.8)
 
 

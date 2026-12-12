@@ -57,7 +57,7 @@ from typing import TYPE_CHECKING
 
 from cadder.cad import cylinder, linear_extrude, union
 from cadder.component import HandleSet
-from cadder.geometry import EPS, FN_HOLE, box, teardrop_between
+from cadder.geometry import EPS, box, teardrop_between
 from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import C14_INLET_SPEC, XT60_SPEC, xt60_body_section
 from cadder.part import PrintedPart
@@ -142,7 +142,7 @@ def _inlet_bosses() -> Solid:
     iz1 = PSU_MOUNT.hood_z[2]
     return union(
         *(
-            cylinder(d=PSU_MOUNT.inlet_ear_dia, h=PSU_MOUNT.inlet_boss_thickness + EPS, fn=FN_HOLE).translate(
+            cylinder(d=PSU_MOUNT.inlet_ear_dia, h=PSU_MOUNT.inlet_boss_thickness + EPS).translate(
                 [x, y, iz1 - PSU_MOUNT.inlet_boss_thickness]
             )
             for x, y in _inlet_holes()
@@ -155,7 +155,7 @@ def _xt60_bosses() -> Solid:
     iz0 = PSU_MOUNT.hood_z[1]
     return union(
         *(
-            cylinder(d=PSU_MOUNT.xt60_boss_dia, h=PSU_MOUNT.xt60_boss_thickness + EPS, fn=FN_HOLE).translate(
+            cylinder(d=PSU_MOUNT.xt60_boss_dia, h=PSU_MOUNT.xt60_boss_thickness + EPS).translate(
                 [PSU_MOUNT.xt60_x, y, iz0 - EPS]
             )
             for y in PSU_MOUNT.xt60_hole_ys

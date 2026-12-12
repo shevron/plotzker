@@ -33,7 +33,7 @@ twists the servo wall; the plate's back face is held; see :data:`PART`.
 from typing import TYPE_CHECKING
 
 from cadder.cad import cylinder, linear_extrude, polygon
-from cadder.geometry import FN_HOLE, box, teardrop_between
+from cadder.geometry import box, teardrop_between
 from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import FT90M_SPEC
 from cadder.part import FemSpec, Force, LoadCase, Moment, PrintedPart, Support
@@ -111,7 +111,7 @@ def _screw_holes() -> list[Solid]:
 
 def _rod_arm(z0: float, z1: float) -> Solid:
     """Round boss around the rod, joined to the plate."""
-    boss = cylinder(d=PEN.arm_width, h=z1 - z0, fn=FN_HOLE).translate([PEN.rod_x, PEN.rod_depth, z0])
+    boss = cylinder(d=PEN.arm_width, h=z1 - z0).translate([PEN.rod_x, PEN.rod_depth, z0])
     x0, x1 = PEN.rod_x - PEN.arm_width / 2, PEN.rod_x + PEN.arm_width / 2
     return boss | box(x0, PEN.plate_depth[1] - 1, z0, x1, PEN.rod_depth, z1)
 

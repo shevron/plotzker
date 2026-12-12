@@ -5,11 +5,10 @@ cadder `worktree-cad-facade` (1d88bd8).
 
 ## Open before merging
 
-1. The FEM re-baseline (§4) waits for acceptance; `fem/verdicts.toml` is not committed.
-2. `test_y_loom_clears_the_machine` fails: the loom's round end overlaps the right gantry end
+1. `test_y_loom_clears_the_machine` fails: the loom's round end overlaps the right gantry end
    bracket by 0.51 mm³ (limit 0.5). The 12-facet ball hid it; it also fails on PythonSCAD now.
-3. The Y motor mount STL is not watertight on occt (§5, bug 1). Don't print it from this branch.
-4. `uv.lock` needs a `uv sync` once the new cadder is at `../cadder`.
+2. The Y motor mount STL is not watertight on occt (§5, bug 1). Don't print it from this branch.
+3. `uv.lock` needs a `uv sync` once the new cadder is at `../cadder`.
 
 ## 1. Geometry
 
@@ -45,7 +44,7 @@ app's and ignore transparency (bed panel, media).
 
 The test suite went from 1 minute to 18.
 
-## 4. FEM re-baseline (not accepted yet)
+## 4. FEM re-baseline (accepted 2026-12-12)
 
 Not every change below is the backend's. Six of the old results (both gantry brackets, pen
 holder body, pen slide, X carriage, PSU bracket) were already stale before the move (D51's

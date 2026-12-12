@@ -316,8 +316,9 @@ Open:
   repository's `.venv` Python and shows the CSG with `scad()` (2026-12-02).
 - 🔧 **T3.42 CAD on OpenCASCADE** (2026-12-12, D53; branch `occt-backend`): geometry from
   `cadder.cad`; `preview.py` removed (the studio replaces it). Results:
-  [`docs/occt-migration.md`](docs/occt-migration.md). Open: accept the FEM re-baseline,
-  the loom/bracket overlap in `test_y_loom_clears_the_machine` (0.51 mm³ against 0.5), and the
+  [`docs/occt-migration.md`](docs/occt-migration.md). FEM re-baseline
+  accepted (`fem/verdicts.toml`; the Y motor mount's verdict, from a non-watertight mesh, is to be
+  re-checked after the cadder fix). Open: the loom/bracket overlap in `test_y_loom_clears_the_machine` (0.51 mm³ against 0.5), and the
   cadder bugs found on the way (the Y motor mount's STL is not watertight until they are fixed).
 - ⬜ **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom

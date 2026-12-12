@@ -16,16 +16,16 @@ FEM: not structural (it only keeps the loom off the belt).
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube
 from cadder.handles import Handle, face_handle
 from cadder.part import PrintedPart
-from pythonscad import cube
 
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import LOOM, WOOD_SCREW, YDrive
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 FOOT_T = YDrive.foot_thickness  #: same 6 mm foot as the other baseboard parts
 

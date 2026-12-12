@@ -17,17 +17,17 @@ parts that use it place it with a translation (X) or ``Placement`` (FEM) and a q
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder, hull
 from cadder.geometry import EPS, FN, FN_HOLE, teardrop_x, teardrop_y
 from cadder.loads import BeltLoads
 from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, RigidBody, Support
 from cadder.printing import nut_slot
 from cadder.regions import Box, Cylinder, Placement
-from pythonscad import cube, cylinder, hull
 
 from plotzker.params import TOL, FloatingIdler
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def slider_local(idler: FloatingIdler) -> Solid:

@@ -40,13 +40,13 @@ The right mount has its own part (its endstop tower differs), with the same load
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from cadder.cad import circle, cube, cylinder, linear_extrude, square, union
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN, FN_HOLE
 from cadder.handles import Handle, compose, face_handle, frame_handle, handle, mirror_matrix
 from cadder.part import PrintedPart
 from cadder.regions import Box, Cylinder, Placement, bond_zone
 from cadder.types import Matrix, Side
-from pythonscad import circle, cube, cylinder, linear_extrude, square, union
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.hardware import ENDSTOP_SPEC
@@ -58,7 +58,7 @@ from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 T = Y_IDLER
 AXIS_Z = T.axle_z  #: idler axle height

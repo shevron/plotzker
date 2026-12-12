@@ -40,6 +40,7 @@ apart; held by the 8 block bolts; see :data:`PART`.
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder, hull
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, teardrop_x, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
@@ -57,7 +58,6 @@ from cadder.part import (
 from cadder.printing import nut_slot
 from cadder.regions import Box, Cylinder, Placement
 from cadder.types import Matrix, Side
-from pythonscad import cube, cylinder, hull
 
 from plotzker.loads import MOTOR_LOADS, X_BELT_LOADS, Y_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
@@ -67,7 +67,7 @@ from plotzker.parts.x_motor_mount import FOOT_X
 from plotzker.parts.x_motor_mount import PULLEY_POINT as MOTOR_PULLEY
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 # --- derived local geometry ----------------------------------------------------

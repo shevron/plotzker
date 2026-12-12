@@ -12,16 +12,16 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from cadder.cad import hull, sphere, union
 from cadder.component import HandleSet
 from cadder.handles import Handle, face_handle
 from cadder.hardware.model import Hardware
 from cadder.naming import VEND, num
-from pythonscad import hull, sphere, union
 
 from plotzker.params import LOOM, Y_AXIS
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 Point = list[float]
 

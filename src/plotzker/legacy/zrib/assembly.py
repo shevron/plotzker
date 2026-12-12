@@ -6,10 +6,10 @@ z up with 0 at the baseboard underside). Shown with a piece of the baseboard. No
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube
 from cadder.handles import compose, handle, mirror_matrix
 from cadder.hardware import CountersunkScrew, HexNut, SocketHeadScrew
 from cadder.types import Matrix
-from pythonscad import cube
 
 from plotzker.legacy.zrib.board import zrib
 from plotzker.legacy.zrib.guard import zrib_guard
@@ -18,7 +18,7 @@ from plotzker.legacy.zrib.params import ZMOUNT, ZRIB_POSITION
 from plotzker.params import FRAME, WOOD_SCREW
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def zrib_mount_assembly() -> list[Solid]:

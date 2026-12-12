@@ -37,6 +37,7 @@ the bracket's base; see :data:`PART`.
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import circle, cube, cylinder, hull, linear_extrude, square
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN, FN_HOLE, teardrop_y
 from cadder.handles import FLIP, Handle, compose, face_handle, handle, mirror_matrix
@@ -44,7 +45,6 @@ from cadder.hardware import NEMA17_SPEC, PULLEY_SPEC, SCS10UU_SPEC, LowHeadScrew
 from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
-from pythonscad import circle, cube, cylinder, hull, linear_extrude, square
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import M5_PRELOAD, X_BELT_LOADS
@@ -53,7 +53,7 @@ from plotzker.motor_fem import motor_body, motor_cases, pulley_limits
 from plotzker.params import BRACKET, LOOM, TOL, X_BELT, X_DRIVE, Y_AXIS
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 AXIS_Z = X_BELT.pulley_axis_z - Y_AXIS.scs_top_z  #: motor axis, local z
 FOOT_Z0 = BRACKET.base_thickness  #: the foot sits on the bracket base

@@ -11,6 +11,7 @@ Not printable.
 from typing import TYPE_CHECKING
 
 from cadder.assembly import Assembly, AssemblyBuilder, Fixed, HandleRef, InstanceRef
+from cadder.cad import cube
 from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import (
     C14_INLET_SPEC,
@@ -22,14 +23,13 @@ from cadder.hardware import (
     Xt60Female,
 )
 from cadder.part import PurchasedPart
-from pythonscad import cube
 
 from plotzker.hardware import PSU, PSU_SPEC
 from plotzker.params import FRAME, PSU_MOUNT, WOOD_SCREW
 from plotzker.parts import psu_bracket, psu_hood
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 #: The PSU frame in the machine frame
 PSU_FRAME = handle(list(PSU_MOUNT.origin), [0, 90, 0])

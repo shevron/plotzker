@@ -20,7 +20,7 @@ from plotzker.assemblies.skeleton import SKELETON, gantry_y_at, moving_units
 from plotzker.params import FRAME, LOOM
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def _define_machine(asm: AssemblyBuilder, gantry_position: float, carriage_position: float, pen_up: float) -> None:

@@ -14,15 +14,15 @@ lugs leave it toward -y.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder, union
 from cadder.component import HandleSet
 from cadder.geometry import box
 from cadder.handles import Handle, face_handle
 from cadder.naming import BomInfo
 from cadder.part import PurchasedPart
-from pythonscad import cube, cylinder, union
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 @dataclass(frozen=True)

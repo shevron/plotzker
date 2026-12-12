@@ -25,17 +25,17 @@ cap is only squeezed).
 import math
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder
 from cadder.geometry import EPS, FN_HOLE
 from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import GT2_SPEC
 from cadder.part import PartKind, PrintedPart, PurchasedPart
-from pythonscad import cube, cylinder
 
 from plotzker.materials import DEFAULT_MATERIAL, load_profile
 from plotzker.params import CLAMP, TOL
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def belt_clamp() -> Solid:

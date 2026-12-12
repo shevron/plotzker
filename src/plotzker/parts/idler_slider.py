@@ -53,7 +53,7 @@ from plotzker.parts.floating_idler import slider_fem, slider_local
 from plotzker.parts.y_idler_mount import idler_for, to_side_frame
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 X = X_IDLER
 #: Idler axle: bolt head seat on the +y (rear) arm, shank toward -y

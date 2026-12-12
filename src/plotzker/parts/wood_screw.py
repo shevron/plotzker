@@ -4,13 +4,13 @@ heads on top; the boss is as thick as the long screws need (the foot alone is to
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cylinder
 from cadder.geometry import FN_HOLE
-from pythonscad import cylinder
 
 from plotzker.params import WOOD_SCREW
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def wood_screw_boss(x: float, y: float) -> Solid:

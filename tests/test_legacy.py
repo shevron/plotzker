@@ -3,8 +3,8 @@
 import ast
 from pathlib import Path
 
+from cadder.cad import union
 from cadder.testing import bounding_box, connected_groups, flatten, shell_count, volume
-from pythonscad import union
 
 import plotzker
 from plotzker.assemblies import baseboard

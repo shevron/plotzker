@@ -5,11 +5,11 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 import pytest
+from cadder.cad import cube, union
 from cadder.geometry import cos_deg
 from cadder.handles import mate, shift_handle
 from cadder.hardware import Sk10, SocketHeadScrew, VSlot, Xt60Female
 from cadder.testing import bounding_box, connected_groups, flatten, touching, volume
-from pythonscad import cube, union
 
 from plotzker.assemblies import baseboard, loom
 from plotzker.assemblies.carriage import carriage_assembly, carriage_fit_check
@@ -34,7 +34,7 @@ from plotzker.parts.y_idler_mount import y_idler_mount_installed
 from plotzker.parts.y_motor_mount import y_motor_mount_installed
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 # The skeleton is left out on purpose: its bed has nothing to sit on until the bed
@@ -309,7 +309,7 @@ def test_x_motor_screws_clear_the_mount_bolts():
 
 def test_x_endstop_board_seats_flat_over_its_solder():
     """T3.14: solder joints stick out up to 1.8 mm under the board; only the lands touch it."""
-    from pythonscad import cube, cylinder
+    from cadder.cad import cube, cylinder
 
     from plotzker.hardware import ENDSTOP_SPEC
     from plotzker.params import X_ENDSTOP
@@ -350,7 +350,7 @@ def test_x_trigger_screw_reaches_through_its_captive_nut():
 @pytest.mark.parametrize("side", [Side.LEFT, Side.RIGHT])
 def test_y_endstop_board_seats_flat_over_its_solder(side):
     """T3.14: same as the X board: only the lands touch the 1.8 mm solder side of the board."""
-    from pythonscad import cube, cylinder
+    from cadder.cad import cube, cylinder
 
     from plotzker.hardware import ENDSTOP_SPEC
     from plotzker.params import Y_ENDSTOP

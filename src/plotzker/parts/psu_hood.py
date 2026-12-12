@@ -55,19 +55,19 @@ FEM: not structural (the brackets carry the supply; the hood only covers its ter
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cylinder, linear_extrude, union
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, box, teardrop_between
 from cadder.handles import Handle, face_handle, handle
 from cadder.hardware import C14_INLET_SPEC, XT60_SPEC, xt60_body_section
 from cadder.part import PrintedPart
-from pythonscad import cylinder, linear_extrude, union
 
 from plotzker.hardware import PSU_SPEC
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import PSU_MOUNT, TOL
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 HOOD_SCREW_Y = PSU_SPEC.hole_y[0]
 

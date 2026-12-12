@@ -28,19 +28,19 @@ No supports. Ream the two bores with a 6.2 mm drill if they print tight.
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cylinder, linear_extrude, polygon
 from cadder.geometry import FN_HOLE, box, lever_couple, teardrop
 from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.part import DisplacementLimit, FemSpec, Force, LoadCase, Moment, PrintedPart, Support
 from cadder.regions import Box, Cylinder
 from cadder.types import Matrix, Vec3
-from pythonscad import cylinder, linear_extrude, polygon
 
 from plotzker.loads import PEN_DRAG, PEN_KNOCK, PEN_PRESSURE, SERVO_STALL
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import FRAME, PEN, TOL
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 _YOKE_MID_Z = sum(PEN.yoke_z) / 2

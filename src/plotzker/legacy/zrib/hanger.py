@@ -31,18 +31,18 @@ Print: PETG; 0.2 mm layers; 4 perimeters; 40 % infill; outer face (v) down; no s
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder, linear_extrude
 from cadder.geometry import FN_HOLE, teardrop
 from cadder.handles import handle
 from cadder.printing import nut_slot
 from cadder.types import Matrix
-from pythonscad import cube, cylinder, linear_extrude
 
 from plotzker.legacy.zrib.board import ZRIB_SPEC
 from plotzker.legacy.zrib.params import ZMOUNT
 from plotzker.params import TOL, WOOD_SCREW
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def hanger_handles() -> dict[str, Matrix | list[Matrix]]:

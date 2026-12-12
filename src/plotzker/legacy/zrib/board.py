@@ -13,10 +13,10 @@ edge, ``y`` toward the rear edge, ``z`` up (the components are on the +z side).
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from pythonscad import cube, cylinder
+from cadder.cad import cube, cylinder
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 @dataclass(frozen=True)

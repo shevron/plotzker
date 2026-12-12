@@ -32,20 +32,20 @@ twists the servo wall; the plate's back face is held; see :data:`PART`.
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cylinder, linear_extrude, polygon
 from cadder.geometry import FN_HOLE, box, teardrop_between
 from cadder.handles import Handle, compose, face_handle, handle, mirror_matrix
 from cadder.hardware import FT90M_SPEC
 from cadder.part import FemSpec, Force, LoadCase, Moment, PrintedPart, Support
 from cadder.regions import Box, Cylinder
 from cadder.types import Matrix, Vec3
-from pythonscad import cylinder, linear_extrude, polygon
 
 from plotzker.loads import PEN_KNOCK, SERVO_STALL
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import FRAME, PEN, TOL, TOOL_PLATE
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 PILOT_D = 1.6  #: pilot hole for the servo's self-tapping screws. ASSUMED
 

@@ -12,10 +12,10 @@ beside the shafts; the carriage sits on the beam at its travel position. Not pri
 from typing import TYPE_CHECKING
 
 from cadder.assembly import Assembly, AssemblyBuilder, HandleRef, InstanceRef, Parameter, Slider
+from cadder.cad import cube
 from cadder.handles import compose, handle, slide_depth
 from cadder.hardware import Shaft, Sk10
 from cadder.part import PurchasedPart
-from pythonscad import cube
 
 from plotzker.assemblies.carriage import CARRIAGE_UNIT
 from plotzker.assemblies.gantry import GANTRY_UNIT
@@ -24,7 +24,7 @@ from plotzker.hardware import Y_SHAFT
 from plotzker.params import CARRIAGE, FRAME, REQ, TOOL_PLATE, Y_AXIS
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 #: Paths (prefixes) of the moving parts in the skeleton and the machine
 MOVING = ("gantry/", "y_drive/", "carriage/")

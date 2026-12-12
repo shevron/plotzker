@@ -39,6 +39,7 @@ at the PSU face under its weight, 1 mm when leant on (agreed with the user).
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import circle, cylinder, linear_extrude, square
 from cadder.component import HandleSet
 from cadder.geometry import FN_HOLE, box, teardrop_between
 from cadder.handles import Handle, face_handle, handle
@@ -46,14 +47,13 @@ from cadder.loads import G
 from cadder.part import DisplacementLimit, FemSpec, LoadCase, Moment, PrintedPart, Support
 from cadder.part import Force as FemForce
 from cadder.regions import BOND_RADIUS, Box, Cylinder
-from pythonscad import circle, cylinder, linear_extrude, square
 
 from plotzker.hardware import PSU_SPEC
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import PSU_MOUNT, TOL, WOOD_SCREW
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 #: the printed hood and the XT60 add to the supply's weight (ASSUMED; the inlet is weighed
 #: with the PSU)

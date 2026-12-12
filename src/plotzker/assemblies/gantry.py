@@ -11,6 +11,7 @@ printable.
 from typing import TYPE_CHECKING
 
 from cadder.assembly import Assembly, AssemblyBuilder, Fixed, InstanceRef, Parameter, Revolute, Slider
+from cadder.cad import cube
 from cadder.handles import frame_axes, handle, mirror_matrix, place_in_frame
 from cadder.hardware import (
     GT2_SPEC,
@@ -28,14 +29,13 @@ from cadder.hardware import (
 )
 from cadder.part import PartKind, PurchasedPart
 from cadder.types import Side
-from pythonscad import cube
 
 from plotzker.hardware import ENDSTOP, Y_SHAFT
 from plotzker.params import BEAM, BRACKET, CLAMP, FRAME, LOOM, X_BELT, X_DRIVE, X_IDLER, Y_AXIS, FloatingIdler
 from plotzker.parts import belt_clamp, gantry_end_bracket, idler_slider, loom_anchor, x_endstop_mount, x_motor_mount
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def x_endstop_keepout() -> Solid:

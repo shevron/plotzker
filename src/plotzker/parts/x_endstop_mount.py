@@ -25,20 +25,20 @@ FEM: not structural (the board's loads are a few newtons at most).
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder, union
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE
 from cadder.handles import Handle, face_handle, frame_handle, handle
 from cadder.hardware import SCS10UU_SPEC, metric
 from cadder.part import PrintedPart
 from cadder.types import Matrix
-from pythonscad import cube, cylinder, union
 
 from plotzker.hardware import ENDSTOP_SPEC
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import BRACKET, TOL, X_DRIVE, X_ENDSTOP, Y_AXIS
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 FOOT_Z0 = BRACKET.base_thickness
 BOARD_YC = sum(X_ENDSTOP.board_y) / 2

@@ -15,14 +15,14 @@ Left side frame (``params.YDrive``): x from the shaft, machine y, z = baseboard 
 from enum import Enum
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube
 from cadder.geometry import EPS
-from pythonscad import cube
 
 from plotzker.hardware import Y_SHAFT
 from plotzker.params import Y_AXIS, Y_DRIVE
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 class PocketEnd(Enum):

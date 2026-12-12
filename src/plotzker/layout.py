@@ -31,7 +31,7 @@ from plotzker.params import (
 )
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 def board_holes() -> list[Hole]:

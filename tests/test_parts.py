@@ -15,8 +15,8 @@ def test_stl_export_rejects_unknown_names(tmp_path):
 
 def test_x_carriage_clamp_nuts_each_have_a_pocket_and_a_roof():
     """T3.13: each belt clamp nut fits its own pocket (flat-first) and has plastic above it."""
+    from cadder.cad import cube
     from cadder.hardware import HexNut, metric
-    from pythonscad import cube
 
     from plotzker.params import CLAMP, TOL, X_BELT
     from plotzker.parts.x_carriage import CLAMP_X, x_carriage_installed
@@ -57,9 +57,9 @@ def test_y_idler_front_wood_screw_can_be_driven(side):
     """T3.5: the front wood screw, in front of the tower plate, sits on the baseboard (front edge
     at y = 0) and a screwdriver (Ø6 shaft) reaches it straight down: it clears the mount and the
     tension screw's head on its large washer (DIN 9021, 0.8 mm)."""
+    from cadder.cad import cylinder
     from cadder.hardware import metric
     from cadder.types import Side
-    from pythonscad import cylinder
 
     from plotzker.params import WOOD_SCREW, Y_DRIVE
     from plotzker.parts.y_idler_mount import BLOCK_Y0, FRONT_SCREW, y_idler_mount_installed

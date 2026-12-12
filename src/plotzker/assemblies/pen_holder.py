@@ -20,7 +20,7 @@ from plotzker.params import CARRIAGE, FRAME, PEN, REQ, TOOL_PLATE
 from plotzker.parts import pen_holder_body, pen_slide
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 #: The horn hole the pin goes through (``PEN.horn_radius`` from the shaft)
 PIN_HOLE = min(range(len(horn_hole_radii())), key=lambda i: abs(horn_hole_radii()[i] - PEN.horn_radius))

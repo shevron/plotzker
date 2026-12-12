@@ -11,6 +11,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from cadder.assembly import Assembly, AssemblyBuilder, InstanceRef, Parameter, Revolute, Slider
+from cadder.cad import cube
 from cadder.handles import compose, frame_axes, frame_handle, handle, mirror_matrix, place_in_frame
 from cadder.hardware import (
     GT2_SPEC,
@@ -25,7 +26,6 @@ from cadder.hardware import (
 )
 from cadder.part import PurchasedPart
 from cadder.types import Matrix, Side
-from pythonscad import cube
 
 from plotzker.assemblies.gantry import GANTRY_UNIT, floating_idler
 from plotzker.hardware import ENDSTOP, Y_SHAFT
@@ -33,7 +33,7 @@ from plotzker.params import BRACKET, FRAME, Y_AXIS, Y_DRIVE, Y_IDLER
 from plotzker.parts import y_idler_mount, y_motor_mount
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 #: A belt run lies along +y, its width along x and its back on top: GT2Belt's axes turned so
 BELT_RUN_AXES = ((0, 1, 0), (0, 0, 1), (1, 0, 0))

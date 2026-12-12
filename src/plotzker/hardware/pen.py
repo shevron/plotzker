@@ -8,6 +8,7 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from cadder.cad import cylinder
 from cadder.component import HandleSet
 from cadder.geometry import FN
 from cadder.handles import Handle, face_handle
@@ -15,12 +16,11 @@ from cadder.hardware import FT90M_SPEC
 from cadder.hardware.model import Hardware
 from cadder.naming import BomInfo, num
 from cadder.part import PurchasedPart
-from pythonscad import cylinder
 
 from plotzker.params import PEN
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 @dataclass(frozen=True)

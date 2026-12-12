@@ -28,6 +28,7 @@ the two wood screws and the baseboard; see :data:`PART_LEFT`.
 import math
 from typing import TYPE_CHECKING
 
+from cadder.cad import circle, cube, cylinder, hull, linear_extrude, polygon, rotate_extrude, square
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN, FN_HOLE, teardrop_x
 from cadder.handles import FLIP, Handle, compose, handle, mirror_matrix
@@ -35,7 +36,6 @@ from cadder.hardware import NEMA17_SPEC
 from cadder.part import FemSpec, PrintedPart
 from cadder.regions import Box, Cylinder, bond_zone
 from cadder.types import Matrix
-from pythonscad import circle, cube, cylinder, hull, linear_extrude, polygon, rotate_extrude, square
 
 from plotzker.foot_fem import Screw, clamped_foot
 from plotzker.loads import WOOD_SCREW_PRELOAD, Y_BELT_LOADS
@@ -46,7 +46,7 @@ from plotzker.parts.sk10_pocket import PocketEnd, sk10_pocket
 from plotzker.parts.wood_screw import wood_screw_boss, wood_screw_hole
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 AXIS_Z = Y_AXIS.pulley_axis_z  #: motor axis height
 SCREW_INSET = WOOD_SCREW.boss_dia / 2 + 0.5  #: the front foot screw from the plate's front end (y)

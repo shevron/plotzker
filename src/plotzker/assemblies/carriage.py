@@ -15,7 +15,7 @@ from plotzker.params import BEAM, CARRIAGE, CLAMP
 from plotzker.parts import belt_clamp, x_carriage
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 
 AXLE_BOLT_L = 40  #: M5 axle bolt length (washer and head sit in the counterbore)

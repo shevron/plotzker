@@ -15,7 +15,7 @@ from cadder.hardware import EndstopBoard, Shaft
 from plotzker.hardware.psu import PSU, PSU_SPEC, psu
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 #: The Creality endstop boards (measured, T3.5 and T3.30) and how the plotter's triggers use them
 ENDSTOP_SPEC = replace(

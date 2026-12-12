@@ -45,6 +45,7 @@ pen knock act on the tool-plate face, and the wheel axle bolts' head seats hold 
 
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder, hull, linear_extrude, polygon
 from cadder.component import HandleSet
 from cadder.geometry import EPS, FN_HOLE, lever_couple, teardrop_x
 from cadder.handles import FLIP, Handle, compose, face_handle, handle
@@ -63,14 +64,13 @@ from cadder.part import (
 from cadder.printing import nut_slot
 from cadder.regions import Box, Cylinder
 from cadder.types import Matrix, Vec3
-from pythonscad import cube, cylinder, hull, linear_extrude, polygon
 
 from plotzker.loads import ACCELERATION, CARRIAGE_HEAD_KG, PEN_KNOCK, PEN_TIP_Z, X_BELT_LOADS
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import BEAM, CARRIAGE, CLAMP, TOL, TOOL_PLATE, X_BELT
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 WHEEL_X = CARRIAGE.wheel_pitch_x / 2  #: wheel axle x (±)
 REAR_Y0 = BEAM.depth / 2 + 0.5  #: the bridge ends and widens here (behind the beam)

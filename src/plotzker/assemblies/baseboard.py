@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 from cadder.assembly import Assembly, AssemblyBuilder, Fixed, Slider
+from cadder.cad import cube, cylinder
 from cadder.component import HandleSet
 from cadder.geometry import FN_HOLE
 from cadder.handles import Handle, face_handle, face_handles
@@ -29,7 +30,6 @@ from cadder.hardware import (
     Washer,
 )
 from cadder.part import Part, PartKind, PurchasedPart
-from pythonscad import cube, cylinder
 
 from plotzker.assemblies.psu_mount import PSU_MOUNT_UNIT, fasten_to_board, pilot_handles
 from plotzker.hardware import Y_SHAFT
@@ -38,7 +38,7 @@ from plotzker.params import BASEBOARD, FRAME, LOOM, PSU_MOUNT, Y_AXIS
 from plotzker.parts import loom_rail
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 _RUNNER_SIZE = (1, 2)  #: 2040 on edge: 20 wide along y, 40 tall
 UP, DOWN = (0, 0, 1), (0, 0, -1)

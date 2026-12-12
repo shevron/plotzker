@@ -20,16 +20,16 @@ FEM: not structural (it only holds the loom).
 import itertools
 from typing import TYPE_CHECKING
 
+from cadder.cad import cube, cylinder, hull, sphere
 from cadder.geometry import EPS, FN_HOLE
 from cadder.handles import Handle, face_handle, handle
 from cadder.part import PrintedPart
-from pythonscad import cube, cylinder, hull, sphere
 
 from plotzker.materials import DEFAULT_MATERIAL, DEFAULT_PRINT
 from plotzker.params import BRACKET, LOOM, TOL
 
 if TYPE_CHECKING:
-    from pythonscad import Solid
+    from cadder.cad import Solid
 
 TIE_SLOT_DY = LOOM.dia / 2 + 3  #: tie slots, either side of the loom axis
 CHANNEL_H = 2.0  #: tie channel height under the block

@@ -59,7 +59,7 @@ Build phases, the work plan and the current status are in [`STATUS.md`](STATUS.m
 | R8 | Use parts on hand wherever possible; otherwise commonly available parts | Inventory: `STATUS.md` |
 | R9 | Open-source firmware and toolchain | Marlin; no custom firmware |
 
-The project's hard rules (metric, off-the-shelf and printed parts, PythonSCAD, safety) are in
+The project's hard rules (metric, off-the-shelf and printed parts, Python CAD, safety) are in
 §7.1.
 
 ---
@@ -344,7 +344,7 @@ and newer) are in the decision log in [`STATUS.md`](STATUS.md).
 | ID | Decision | Rationale |
 |----|----------|-----------|
 | D1 | Metric units throughout | Project rule |
-| D2 | CAD in PythonSCAD (Python), parametric | Project rule; one scriptable, testable source |
+| D2 | CAD in Python on cadder (OpenCASCADE), parametric (D53) | Project rule; one scriptable, testable source |
 | D3 | Off-the-shelf / 3D-printer parts + printed parts only | Project rule |
 | D4 | Pen lift is a v1 requirement | §3.3 |
 | D5 | Cartesian moving-gantry layout (not CoreXY) | §3.1 |
@@ -376,9 +376,8 @@ CAD/
 ├── LICENSE, LICENSES/   ← which license covers what (§8), and the full texts
 ├── pyproject.toml       ← the plotzker project: deps, [tool.cadder], cadder from ../cadder, tool config
 ├── Makefile             ← development shortcuts (§6)
-├── preview.py           ← interactive preview in the PythonSCAD app (§6)
 ├── docs/                ← longer research and reference, generated drilling layout
-├── src/plotzker/        ← the plotter's CAD (PythonSCAD); paths in the docs are relative to it
+├── src/plotzker/        ← the plotter's CAD (Python); paths in the docs are relative to it
 │   ├── project.py       ← `PROJECT`: entry point, the plotter as a cadder project
 │   ├── params.py        ← shared parameters, derived values, design checks
 │   ├── hardware/        ← plotter-specific hardware models
@@ -400,8 +399,9 @@ Each source file describes itself in the first line of its docstring.
 
 ## 6. Development setup and workflow
 
-The CAD is plain Python on top of the [PythonSCAD](https://pythonscad.org) `pythonscad`
-module (OpenSCAD's geometry engine with a Python API). It is two packages: **`plotzker`**, the
+The CAD is plain Python on top of `cadder.cad`, cadder's geometry API (OpenSCAD-style calls
+building exact OpenCASCADE solids through build123d). Geometry is imported from there, never from
+a geometry library (ruff enforces it). The code is two packages: **`plotzker`**, the
 plotter itself, and **`cadder`** ([`../cadder/README.md`](../cadder/README.md)), the generic
 framework it is built on (parts and assemblies, handles, hardware catalog, FEM checks, design
 diff, FreeCAD export, the command line). cadder is its own repository, checked out **beside this
@@ -431,16 +431,13 @@ source .venv/bin/activate                     # or prefix commands with `uv run`
 **Shortcuts (`Makefile`):** `make develop` (set up the environment), `make check` (mypy,
 ruff lint + format check, deptry; changes nothing), `make typecheck` (mypy only), `make format`
 (re-format the code), `make lint` (ruff lint with automatic fixes), `make test` (pytest),
-`make stl` (all STLs), `make layout` (baseboard drilling template, dimension sheets and hole table), `make render` (all PNG renders; needs the PythonSCAD app),
+`make stl` (all STLs), `make layout` (baseboard drilling template, dimension sheets and hole table), `make render` (all PNG renders),
 `make render-inspect` (every view of each part and assembly into `renders/inspect/`; `NAMES="x_carriage gantry_end_left"` limits it),
 `make freecad` (the FreeCAD assembly; needs FreeCAD 1.x),
 `make plates` (the printed parts laid out on print beds into `plates/<assembly>/`; `ASSEMBLIES="carriage machine"`, default `machine`; `BED=250x250`),
 `make studio` (build cadder studio's page in `../cadder`; needs Node.js), `make studio-run` (start the studio),
 `make clean` (delete `stl/`, `plates/`, `renders/`, caches and build output; keeps `.venv`).
 `make` lists them. cadder's own targets (its tests, the CPSK FreeCAD addon) are in its Makefile.
-
-For renders and interactive preview, also install the PythonSCAD app
-(pythonscad.org/downloads; on macOS it is found at `/Applications/PythonSCAD.app`).
 
 **Commands:** the command line is cadder's, `cadder COMMAND` (run in the repository; it finds the
 plotter through `[tool.cadder]` in `pyproject.toml`). The plotter has no commands of its own: its
@@ -452,7 +449,8 @@ baseboard's drilling template). Every command: cadder's
 |---------|--------------|
 | `cadder check` | Design checks + key numbers |
 | `cadder stl [names]` | Export the parts to `stl/` |
-| `cadder render [names]` | PNGs of parts and assemblies to `renders/` (needs the app; `--pythonscad PATH` or `$PYTHONSCAD`); `--inspect` renders iso, rear iso, front, rear, left, right and top views into `renders/inspect/<name>_<view>.png` |
+| `cadder render [names]` | PNGs of parts and assemblies to `renders/`; `--inspect` renders iso, rear iso, front, rear, left, right and top views into `renders/inspect/<name>_<view>.png` |
+| `cadder step [names]` | STEP files of parts and assemblies to `step/` |
 | `cadder part [--list] [NAME] [--json]` | Print profile, material and FEM properties of the parts (`--json` is what the FEM sub-agent reads; `--stl PATH` writes the part in its analysis frame) |
 | `cadder fem NAMES...` (`make fem NAMES="..."`) | FEM check of parts (needs `fem-setup`, which `make develop` runs): verdict, `fem/results/<name>/report.md` (with the change since the previous run), `fem/verdicts.toml`; `--size MM` sets the element size near loads, `--refine auto|always|never` controls the second (finer) mesh, `--uniform` turns off grading, `--viz` also writes pictures (`<case>_sheet.png`: the key views on one image) and `.vtu` files into `fem/results/<name>/viz/` |
 | `cadder fem-setup` | Installs CalculiX (conda-forge, into `~/.cache/cadder/tools`) and shows which `ccx`, gmsh and VTK the FEM checks use; `CADDER_CCX` picks a `ccx` of your own |
@@ -480,9 +478,12 @@ cadder's plugin, enabled in `.claude/settings.json` (install once:
 instead of GitHub's (edits load at the next session), add a `directory` marketplace with its
 absolute path to `.claude/settings.local.json` (git-ignored; cadder's README shows it).
 
-**Interactive preview:** open `preview.py` (repo root) in the PythonSCAD app, set the
-part or assembly name at the top, and render (F6). It builds the geometry with the repository's
-`.venv` Python (`cadder csg NAME`) and shows the result, so run `uv sync` first.
+**Interactive preview:** cadder studio (`make studio-run`).
+
+**Diffing against old revisions:** `cadder diff` against a revision from before the move to
+OpenCASCADE (D53) works only with `CADDER_BACKEND=pythonscad`: the old code builds PythonSCAD
+solids, which can't be combined with OpenCASCADE ones. The `pythonscad` extra of cadder stays a
+dependency for this.
 
 ---
 
@@ -517,7 +518,7 @@ this section adds the plotter's rules.
    Ø10 mm shafts with SK10 supports and SCS10UU blocks, 2020/2040/4020/4040 V-slot extrusion.
    Anything else must be justified and noted in this README: DIN 7984 low-head M5 on the X motor
    mount's foot, whose heads must sit on a flat seat under the motor's lowest M3 heads (T3.4).
-3. **CAD is PythonSCAD (Python).** The `plotzker` package under `src/` is the only CAD
+3. **CAD is Python on cadder.** The `plotzker` package under `src/` is the only CAD
    source (D2), built on cadder. No other CAD formats as sources, with one exception on trial (D23):
    2D sketches as SVG files next to the module that extrudes them
    (cadder's `CODING_STANDARDS.md` §6). STLs and renders
@@ -591,7 +592,7 @@ Copyright © 2026 Shahar Evron and the plotzker project contributors.
 | What | License |
 |------|---------|
 | The plotter's designs (`src/plotzker/`) and the STL, drawing, FreeCAD and render files generated from them; the plotter's documentation (`docs/`, `README.md`, `CODING_STANDARDS.md`, `STATUS.md`, `freecad/README.md`); `fem/verdicts.toml` | [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt) |
-| Software: `tests/`, `firmware/`, `preview.py`, build and tool configuration, and anything not listed above | [LGPL-3.0-or-later](LICENSES/LGPL-3.0-or-later.txt) (with [GPL-3.0](LICENSES/GPL-3.0-or-later.txt), which it builds on) |
+| Software: `tests/`, `firmware/`, build and tool configuration, and anything not listed above | [LGPL-3.0-or-later](LICENSES/LGPL-3.0-or-later.txt) (with [GPL-3.0](LICENSES/GPL-3.0-or-later.txt), which it builds on) |
 
 [`LICENSE`](LICENSE) has the same map with the license notices. Source files carry no headers.
 
@@ -604,10 +605,10 @@ by Shahar Evron and the plotzker project contributors,
 keeps its own license.
 
 - **cadder** (LGPL-3.0-or-later) is a separate repository with its own license.
-- **PythonSCAD** is GPL-2.0-or-later, and plotzker and cadder import it. Our sources keep the
-  licenses above, but distributing them *bundled with PythonSCAD* as one work means meeting
-  the GPL (version 3) for that distribution; LGPL-3.0-or-later and CC BY-SA 4.0 both allow it.
-- STL files, drawings and renders are program output: PythonSCAD's GPL doesn't cover them.
+- **OpenCASCADE** (LGPL-2.1 with an exception) and **build123d** (Apache-2.0) do the geometry.
+- **PythonSCAD** (GPL-2.0-or-later) is installed only for diffing old revisions (§6); the
+  plotter's code doesn't import it. Distributing our sources *bundled with it* as one work would
+  mean meeting the GPL (version 3) for that distribution.
 - **Marlin** is GPL-3.0. `firmware/apply_config.py` only edits your own checkout. Any Marlin
   file or diff added under `firmware/` stays under Marlin's license.
 - The other Python dependencies use MIT, BSD, Apache-2.0, MPL-2.0 or LGPL licenses. gmsh and

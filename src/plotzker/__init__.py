@@ -1,4 +1,4 @@
-"""Parametric CAD for the DIY pen plotter, written for PythonSCAD.
+"""Parametric CAD for the DIY pen plotter, built on cadder.
 
 Layout:
     hardware     vendor-part dimensions and simple models (docs/hardware.md)

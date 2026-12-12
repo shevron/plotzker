@@ -5,17 +5,17 @@ build-backend = "uv_build"  # finds src/plotzker itself; ships every file in it 
 [project]
 name = "plotzker"
 version = "0.1.0"
-description = "Parametric CAD (PythonSCAD) for the DIY pen plotter"
+description = "Parametric CAD (Python, on cadder) for the DIY pen plotter"
 readme = "README.md"
 license = "CC-BY-SA-4.0"  # the plotter's designs; README §8 has the whole repository's map
 license-files = ["LICENSE", "LICENSES/CC-BY-SA-4.0.txt"]
 requires-python = ">=3.14"
 dependencies = [
     # cadder with what the plotter uses: the design diff, FEM checks, measuring from photos
-    # (docs/photo-measurement.md) and cadder studio
-    "cadder[diff,fem,photo,studio]",
+    # (docs/photo-measurement.md) and cadder studio; `pythonscad` only to run `cadder diff` against
+    # revisions from before the OpenCASCADE backend (README §6)
+    "cadder[diff,fem,photo,pythonscad,studio]",
     "pyserial>=3.5",  # the bench scripts (firmware/)
-    "pythonscad>=1.1",
     "typer>=0.29.2",  # the bench scripts' command lines (firmware/)
 ]
 
@@ -58,17 +58,14 @@ ignore = [
 "pythonscad".msg = "import geometry from cadder.cad, not from a geometry library"
 "build123d".msg = "import geometry from cadder.cad, not from a geometry library"
 
-[tool.ruff.lint.per-file-ignores]
-"preview.py" = ["TID251"]  # runs inside the PythonSCAD app
-
 [tool.ruff.lint.isort]
 known-first-party = ["plotzker"]
-known-third-party = ["cadder", "pythonscad", "vtk"]
+known-third-party = ["cadder", "vtk"]
 
 # Mypy checks plotzker; cadder is typed (py.typed) and checked in its own repository.
 [tool.mypy]
 python_version = "3.14"
-mypy_path = ["src", "firmware"]  # pythonscad's types: cadder's pythonscad-stubs package
+mypy_path = ["src", "firmware"]  # cadder.cad's types come from cadder's pythonscad-stubs package
 files = ["src/plotzker", "firmware"]  # the package and the bench scripts (pyserial, typer)
 strict = true
 cache_dir = ".mypy_cache"

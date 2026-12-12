@@ -30,7 +30,7 @@ requirements, the high-level design and the coding standards are in
 | 0 | Inventory & requirements | README §2, §4 | ✅ Done |
 | 1 | Architecture decisions | README §3, §4 | ✅ Done |
 | 2 | **Electronics bench bring-up** | Marlin configured and flashed; pin map verified; motors, endstops and servo working on the bench | 🔧 X axis and servo done |
-| 3 | **Mechanical CAD (PythonSCAD)** | Parametric model: gantry, carriage, mounts, v1 pen holder, baseboard layout | 🔧 In progress |
+| 3 | **Mechanical CAD (Python)** | Parametric model: gantry, carriage, mounts, v1 pen holder, baseboard layout | 🔧 In progress |
 | 4 | Print & assemble | Baseboard, Y axis, gantry, X axis, wiring | X parts printed |
 | 5 | Integration & calibration | Homing, squaring, steps/mm, soft limits, bed leveling | — |
 | 6 | First plots & pen-lift experiments | Test patterns from hand-written/scripted G-code; pen-lift mechanism chosen (Q6) | — |
@@ -68,7 +68,7 @@ Tasks are marked ✅ done or ⬜ open. Tasks are sized for one working session e
   0.1 mm) and travels to X = 410. Guide: [`docs/x-axis-bringup.md`](docs/x-axis-bringup.md);
   results: [`docs/controller.md`](docs/controller.md).
 
-### Phase 3 — Mechanical CAD (PythonSCAD; conventions in CODING_STANDARDS.md, workflow in README §6)
+### Phase 3 — Mechanical CAD (Python on cadder; conventions in CODING_STANDARDS.md, workflow in README §6)
 
 Done:
 
@@ -314,6 +314,10 @@ Open:
   the project's code may use any native extension. Images are the same as before (`x_carriage`
   byte for byte). `preview.py` works the same way: it runs `python -m plotzker csg NAME` with the
   repository's `.venv` Python and shows the CSG with `scad()` (2026-12-02).
+- 🔧 **T3.42 CAD on OpenCASCADE** (2026-12-12, D53; branch `occt-backend`): geometry from
+  `cadder.cad`; `preview.py` removed (the studio replaces it). Open: accept the FEM re-baseline,
+  the loom/bracket overlap in `test_y_loom_clears_the_machine` (0.51 mm³ against 0.5), and the
+  cadder bugs found on the way (the Y motor mount's STL is not watertight until they are fixed).
 - ⬜ **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom
   run, the PSU's XT60 position (D38) and `BASEBOARD.controller_center` were designed around the
@@ -541,7 +545,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D20 | SVG/PDF toolchain deferred; prove the machine with hand-written/scripted G-code first | ✅ | README §3.9 |
 | D21 | X-carriage preload: 2 eccentric spacers on the bottom wheel pair (no slot fallback) | ✅ | README §3.4 |
 | D22 | CAD migrated from OpenSCAD to PythonSCAD (ported 1:1) | ✅ | README §6 |
-| D23 | 2D sketches as SVG files next to the module that extrudes them, loaded with `load_sketch()`; so far only the V-slot profiles. PythonSCAD stays the only 3D source; printed parts stay parametric in Python | 🔬 | `CODING_STANDARDS.md` §6; → cadder C2 |
+| D23 | 2D sketches as SVG files next to the module that extrudes them, loaded with `load_sketch()`; so far only the V-slot profiles. Python stays the only 3D source; printed parts stay parametric in Python | 🔬 | `CODING_STANDARDS.md` §6; → cadder C2 |
 | D24 | Parametric sketches: no open interchange format carries constraints, and a Python constraint module was tried and rejected. Draw and constrain in a CAD tool and export SVG (D23) | ✅ | cadder's `docs/sketch-formats.md`; → cadder C3 |
 | D25 | Y drive: motor behind the rear SK10, shaft outboard, belt 30 mm outboard of the shaft; idler and Y endstop at the **front** on both sides; printed mounts screwed to the baseboard with 4 × 25 countersunk wood screws through 9 mm bosses | ✅ | §6 |
 | D26 | The Y motor and idler mounts have a **corner pocket for their SK10**, so the belt line follows the SK10 (outer face and outboard edge), not the drilling. Mounts are fitted last and screwed down with no pre-drilled positions | ✅ | README §3.2 |
@@ -571,6 +575,7 @@ update the log once it is agreed (README §7.1). 🟡 = to be confirmed at build
 | D50 | **A rigid print profile for the mounts that carry the belt pull** (2026-12-06): `x_motor_mount`, `y_motor_mount_*` and `y_idler_mount_*` print on `profiles/rigid.toml` (`RIGID_PRINT`): PETG, 0.6 mm nozzle, 0.3 mm layers, **5 perimeters, 40 % gyroid**. Its 3 mm walls print the 5–6 mm plates, ribs and gussets solid, so the FEM factors are 0.85 stiffness / 0.8 strength (*assumed*, between the default's 0.6 and the solid fine profile's 1.0 / 0.9; a print test should confirm them). It costs print time and filament on four parts only; the rest stay on the default | ✅ | `profiles/rigid.toml`, `docs/fem.md` |
 | D51 | **PETG in-plane compression strength 48 MPa** (2026-12-06): `strength_transverse_compression_mpa = 48`, 1.2 × the 40 MPa in-plane tension (it had defaulted to equal it). Independent tests of solid printed PETG give 52–70 MPa, with a 0.2 % yield of 58–64 MPa, almost regardless of orientation (Azcaray et al. 2026; Pérez Mendoza 2024; bulk 55 MPa). One lab's 21 MPa is treated as an outlier (its specimens likely buckled). Sparse infill is far weaker in compression (0.4–0.6 of tension), which the single profile factor can't show; judge compressive peaks inside infill by hand. Open: the same review found tension across bead welds of 12.3 MPa, against our 20 MPa across the layers (*assumed*), not yet changed | ✅ | `docs/petg-strength.md` |
 | D52 | **Low-head M5 on the X motor mount's foot** (2026-12-06, user's decision): the two front M5×25 that clamp `x_motor_mount` are DIN 7984 (head Ø8.5 × 3.5, 3 mm key; cadder `LowHeadScrew`) on the foot's flat top, instead of ISO 4762 heads in 2 mm counterbores. The ISO head would reach the motor's lowest M3 heads; the counterbore's rim, 0.65 mm from the plate face, notched the plate's root, and the layers separated there in the FEM (137 %). The plate also stands 3 mm behind the heads, so a root fillet clears them. The bearing under the heads goes into the hole's solid perimeters; if needed, a local slicer modifier (more walls or 100 % infill round those holes) | ✅ | `x_motor_mount.py`, `docs/hardware.md`, README §7.1 |
+| D53 | **CAD geometry through `cadder.cad` on OpenCASCADE** (2026-12-12; amends D2 and D22): cadder's OpenSCAD-style API on exact solids (build123d) replaces PythonSCAD: exact circles, STEP export, renders without the app. PythonSCAD stays installed only for `cadder diff` against older revisions | 🟡 | README §6 |
 
 ---
 

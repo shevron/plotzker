@@ -45,7 +45,7 @@ stl:  ## Generate the STLs of all printable parts into stl/
 layout:  ## Generate the baseboard drilling template (cadder drilling) (1:1 SVG, A0 PDF), A4 dimension sheets and hole table into docs/
 	$(UV_RUN) cadder drilling
 
-render:  ## Generate PNG renders of all parts and assemblies into renders/ (needs the PythonSCAD app)
+render:  ## Generate PNG renders of all parts and assemblies into renders/
 	$(UV_RUN) cadder render
 
 render-inspect:  ## Render every view (iso, rear iso, front, rear, left, right, top) into renders/inspect/; NAMES="x_carriage gantry" limits it

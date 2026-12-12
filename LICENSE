@@ -8,7 +8,7 @@ designs and documentation, and the GNU Lesser General Public License for softwar
 CC BY-SA 4.0 (SPDX: CC-BY-SA-4.0), text in LICENSES/CC-BY-SA-4.0.txt
 --------------------------------------------------------------------
 
-  src/plotzker/               the plotter's CAD designs (PythonSCAD sources and their data)
+  src/plotzker/               the plotter's CAD designs (Python sources and their data)
   docs/                       the plotter's documentation and drawings
   README.md, STATUS.md,       project documentation
   CODING_STANDARDS.md
@@ -25,7 +25,7 @@ LGPL 3.0 or later (SPDX: LGPL-3.0-or-later), text in LICENSES/LGPL-3.0-or-later.
 -----------------------------------------------------------------------------------
 
   tests/, firmware/           tests and firmware configuration tools
-  preview.py, Makefile        and build and tool configuration
+  Makefile                    and build and tool configuration
   everything else             any file not listed under CC BY-SA 4.0 above
 
 These are free software: you can redistribute them and/or modify them under the terms of the
@@ -41,9 +41,10 @@ Third-party software
 --------------------
 
 No third-party source code is included in this repository. Dependencies are installed
-separately and keep their own licenses. In particular, PythonSCAD is licensed under
-GPL-2.0-or-later: if you distribute this project bundled with PythonSCAD as one work, the
-terms of the GPL (version 3) apply to that distribution. See README.md section 8.
+separately and keep their own licenses. In particular, PythonSCAD (installed only for diffing
+old revisions) is licensed under GPL-2.0-or-later: if you distribute this project bundled with
+it as one work, the terms of the GPL (version 3) apply to that distribution. See README.md
+section 8.
 
 cadder, the CAD framework the designs are built on, is a separate repository
 (https://github.com/shevron/cadder) with its own license (LGPL-3.0-or-later).

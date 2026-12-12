@@ -5,10 +5,14 @@ cadder `worktree-cad-facade` (1d88bd8).
 
 ## Open before merging
 
-1. `test_y_loom_clears_the_machine` fails: the loom's round end overlaps the right gantry end
-   bracket by 0.51 mm³ (limit 0.5). The 12-facet ball hid it; it also fails on PythonSCAD now.
-2. The Y motor mount STL is not watertight on occt (§5, bug 1). Don't print it from this branch.
+1. **cadder's later commits break the tests** (§6). With cadder 1d88bd8 the whole suite passes on
+   occt (342 passed, 3 skipped); with d3c62c2, 18 fail.
+2. The seven FEM verdicts that d3c62c2 marks stale (both gantry brackets, X carriage, idler
+   slider, Y motor mount, both Y idler mounts) have not been re-run.
 3. `uv.lock` needs a `uv sync` once the new cadder is at `../cadder`.
+
+The loom now starts flat (2026-12-12): its round start overlapped the right gantry end bracket by
+0.51 mm³ (limit 0.5), which the 12-facet ball had hidden.
 
 ## 1. Geometry
 
@@ -69,7 +73,9 @@ The three tensioner assembly checks stay PASS, deflections within 0.005 mm of be
 
 ## 5. cadder bugs and gaps
 
-Reproductions run with `CADDER_BACKEND=occt`.
+Reproductions run with `CADDER_BACKEND=occt`, against 1d88bd8. cadder 009dd73 addresses bugs
+1–3; checked here: the Y motor mount STL is watertight with it (its hulls now stand 0.02 mm
+proud of curved faces).
 
 **Bug 1: `mesh()` is not watertight** after fusing a 3D hull with the solid it wraps; the ASCII
 STL also writes 7 significant digits (`{:e}`), which merges close vertices (289 degenerate facets
@@ -77,6 +83,7 @@ on the Y motor mount at y ≈ 800).
 
 ```python
 from cadder.cad import circle, cube, cylinder, hull, rotate_extrude, square
+
 fillet = rotate_extrude(square([2, 2]).translate([5.99, 0]) - circle(r=2).translate([8, 2]))
 boss = cylinder(d=12, h=9) | fillet.translate([0, 0, 5])
 solid = boss | hull(boss, cube([3, 4, 30]).translate([-14, -2, 0]))
@@ -87,8 +94,7 @@ solid.mesh()  # 116 edges not shared by exactly two triangles
 
 ```python
 plate = cube([42.3, 5, 48.3]).translate([-21.15, 27.5, 0])
-rib = hull(cube([3.8, 14, 3.1]).translate([17.35, 19.5, 0]),
-           cube([3.8, 8, 0.01]).translate([17.35, 25.5, 48.29]))
+rib = hull(cube([3.8, 14, 3.1]).translate([17.35, 19.5, 0]), cube([3.8, 8, 0.01]).translate([17.35, 25.5, 48.29]))
 (plate | rib).volume  # 2054: the rib alone; the plate's 10215 mm3 are gone
 ```
 
@@ -104,6 +110,7 @@ def capsule(a, b, d=8):
     rod = cylinder(d=d, h=length).rotate([0, math.degrees(math.acos(dz / length)), turn])
     return union(rod.translate(a), ball.translate(a), ball.translate(b))
 
+
 arc = [(15 * math.sin(math.radians(15 * i)), 0, 15 * math.cos(math.radians(15 * i)) - 15) for i in range(5)]
 path = [(-20, 0, 0), *arc]
 union(*[capsule(a, b) for a, b in zip(path, path[1:]) if a != b]).volume  # 455; one capsule is 1273
@@ -118,3 +125,19 @@ Gaps:
 - Collision and connectivity checks have no helper that works pair by pair.
 - On the PythonSCAD backend, `rotate_extrude` without `fn=` gets no default facet count.
 - The VTK renderer drops alpha and is dark.
+
+## 6. Regression in cadder d3c62c2
+
+009dd73 checks every 3D boolean and raises `BooleanError` when it finds no valid result. It also
+raises for operations that 1d88bd8 computes, where parts only touch: every connectivity and
+collision test does that (17 failures, `intersection`), and the union of the whole `machine`
+(1 failure).
+
+```python
+from cadder.cad import cylinder, cube
+from cadder.geometry import teardrop_between
+
+bore = teardrop_between(6, "z", -5, 5, (0, 0, 0), (1, 0, 0))
+part = cube([12, 12, 8]).translate([-6, -6, -4]) - bore
+(part & cylinder(d=6, h=20)).volume  # 1d88bd8: 0.0; d3c62c2: BooleanError
+```

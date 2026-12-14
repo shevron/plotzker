@@ -5,10 +5,9 @@ cadder `worktree-cad-facade` (1d88bd8).
 
 ## Open before merging
 
-1. **cadder's later commits break the tests** (§6). With cadder 1d88bd8 the whole suite passes on
-   occt (342 passed, 3 skipped); with d3c62c2, 18 fail.
-2. The seven FEM verdicts that d3c62c2 marks stale (both gantry brackets, X carriage, idler
-   slider, Y motor mount, both Y idler mounts) have not been re-run.
+1. This branch needs cadder 386bac0 (`worktree-cad-facade`, not pushed or merged). With it the
+   whole suite passes on occt (342 passed, 3 skipped) and all 17 STLs are watertight.
+2. The verdicts re-run on 386bac0 (§4) wait for acceptance.
 3. `uv.lock` needs a `uv sync` once the new cadder is at `../cadder`.
 
 The loom now starts flat (2026-12-12): its round start overlapped the right gantry end bracket by
@@ -71,6 +70,11 @@ from the dropped pinned-head experiment.
 
 The three tensioner assembly checks stay PASS, deflections within 0.005 mm of before.
 
+**Re-run on cadder 386bac0** (2026-12-14), which marked seven verdicts stale: every verdict is
+unchanged. Utilizations that moved: X carriage 0.44 → 0.39, Y idler mount left 0.52 → 0.46,
+right 0.45 → 0.55 (point values next to a support, which move with the mesh). The Y motor mount
+is now meshed from a watertight STL by gmsh, with the same 0.74.
+
 ## 5. cadder bugs and gaps
 
 Reproductions run with `CADDER_BACKEND=occt`, against 1d88bd8. cadder 009dd73 addresses bugs
@@ -126,18 +130,9 @@ Gaps:
 - On the PythonSCAD backend, `rotate_extrude` without `fn=` gets no default facet count.
 - The VTK renderer drops alpha and is dark.
 
-## 6. Regression in cadder d3c62c2
+## 6. Fixed since
 
-009dd73 checks every 3D boolean and raises `BooleanError` when it finds no valid result. It also
-raises for operations that 1d88bd8 computes, where parts only touch: every connectivity and
-collision test does that (17 failures, `intersection`), and the union of the whole `machine`
-(1 failure).
-
-```python
-from cadder.cad import cylinder, cube
-from cadder.geometry import teardrop_between
-
-bore = teardrop_between(6, "z", -5, 5, (0, 0, 0), (1, 0, 0))
-part = cube([12, 12, 8]).translate([-6, -6, -4]) - bore
-(part & cylinder(d=6, h=20)).volume  # 1d88bd8: 0.0; d3c62c2: BooleanError
-```
+- cadder d3c62c2 raised `BooleanError` where parts only touch, and on the whole `machine` union
+  (18 tests). Fixed in fd03bc0 and 386bac0.
+- Still open in cadder: `offset(delta=, chamfer=True)` can crash on a sketch made by a boolean
+  (not used here). The suite takes 24 minutes, against 1 on PythonSCAD.

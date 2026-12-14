@@ -2,20 +2,20 @@
 
 [gantry_end_bracket_left]
 verdict = "FAIL"
-date = "2026-12-12"
-geometry = "4fa99a36291c67dd"
+date = "2026-12-13"
+geometry = "9125851d9286fc03"
 spec = "6f63019c38ff99d8"
 
 [gantry_end_bracket_right]
 verdict = "PASS"
-date = "2026-12-12"
-geometry = "bf6f4a4d30147541"
+date = "2026-12-13"
+geometry = "768a6c5362ea4bff"
 spec = "4c2394b51e91eeeb"
 
 [idler_slider]
 verdict = "MARGINAL"
-date = "2026-12-12"
-geometry = "82c14a742639d4b8"
+date = "2026-12-13"
+geometry = "18980af3353f9c40"
 spec = "ce4f71d210163bdf"
 
 [pen_holder_body]
@@ -38,14 +38,14 @@ spec = "85dc6a09ac99acca"
 
 [x_carriage]
 verdict = "PASS"
-date = "2026-12-12"
-geometry = "4e38dad36f3adbc0"
+date = "2026-12-13"
+geometry = "1e1195630238d376"
 spec = "795e6cd5ff2bb06d"
 
 [x_idler_tensioner]
 verdict = "PASS"
-date = "2026-12-12"
-spec = "e1500fe871a3a9a9"
+date = "2026-12-13"
+spec = "340c0e4b3064bb51"
 
 [x_motor_mount]
 verdict = "MARGINAL"
@@ -55,28 +55,28 @@ spec = "1a15b633cd9cb8e9"
 
 [y_idler_mount_left]
 verdict = "PASS"
-date = "2026-12-12"
-geometry = "fdadd525001027d2"
+date = "2026-12-13"
+geometry = "e0425a6d589a6ed3"
 spec = "b3263bd5e27fd164"
 
 [y_idler_mount_right]
 verdict = "PASS"
-date = "2026-12-12"
-geometry = "8e47dc2ea30ed3a0"
+date = "2026-12-13"
+geometry = "ac4c29a15ddff278"
 spec = "0acafa3a5f3d262f"
 
 [y_idler_tensioner_left]
 verdict = "PASS"
-date = "2026-12-12"
-spec = "7633ca9b125ad888"
+date = "2026-12-13"
+spec = "91809c846a4b3bc9"
 
 [y_idler_tensioner_right]
 verdict = "PASS"
-date = "2026-12-12"
-spec = "d317ddda6edc379a"
+date = "2026-12-13"
+spec = "ab7cccc11375771c"
 
 [y_motor_mount_left]
 verdict = "MARGINAL"
-date = "2026-12-12"
-geometry = "188a2a3ac92bb867"
+date = "2026-12-13"
+geometry = "902817049c445a38"
 spec = "98ec08026229c904"

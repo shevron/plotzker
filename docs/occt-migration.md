@@ -7,8 +7,7 @@ cadder `worktree-cad-facade` (1d88bd8).
 
 1. This branch needs cadder 386bac0 (`worktree-cad-facade`, not pushed or merged). With it the
    whole suite passes on occt (342 passed, 3 skipped) and all 17 STLs are watertight.
-2. The verdicts re-run on 386bac0 (§4) wait for acceptance.
-3. `uv.lock` needs a `uv sync` once the new cadder is at `../cadder`.
+2. `uv.lock` needs a `uv sync` once the new cadder is at `../cadder`.
 
 The loom now starts flat (2026-12-12): its round start overlapped the right gantry end bracket by
 0.51 mm³ (limit 0.5), which the 12-facet ball had hidden.
@@ -70,8 +69,8 @@ from the dropped pinned-head experiment.
 
 The three tensioner assembly checks stay PASS, deflections within 0.005 mm of before.
 
-**Re-run on cadder 386bac0** (2026-12-14), which marked seven verdicts stale: every verdict is
-unchanged. Utilizations that moved: X carriage 0.44 → 0.39, Y idler mount left 0.52 → 0.46,
+**Re-run on cadder 386bac0** (2026-12-14, accepted), which marked seven verdicts stale: every verdict
+is unchanged. Utilizations that moved: X carriage 0.44 → 0.39, Y idler mount left 0.52 → 0.46,
 right 0.45 → 0.55 (point values next to a support, which move with the mesh). The Y motor mount
 is now meshed from a watertight STL by gmsh, with the same 0.74.
 

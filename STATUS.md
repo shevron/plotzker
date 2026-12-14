@@ -319,8 +319,8 @@ Open:
   [`docs/occt-migration.md`](docs/occt-migration.md). FEM re-baseline
   accepted (`fem/verdicts.toml`). The loom
   starts flat (its round start reached into the right end bracket). Needs cadder
-  386bac0 (not yet in `../cadder`); with it the suite passes and the STLs are watertight. Open:
-  accept the verdicts re-run on it (all unchanged).
+  386bac0 (not yet in `../cadder`); with it the suite passes, the STLs are watertight, and the
+  re-run verdicts, all unchanged, are accepted.
 - ⬜ **T3.32 Controller mount for the Creality board** (D41). The machine has no controller mount
   and the drilling layout no holes for one; the ZRIB's mount is in `legacy/zrib/` (D43). The loom
   run, the PSU's XT60 position (D38) and `BASEBOARD.controller_center` were designed around the

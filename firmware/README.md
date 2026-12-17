@@ -31,6 +31,14 @@ carriage plate ([picture](../docs/x-axis-measure.svg)). `--from STEP` and `--onl
 of the test. `--port` and `--cycles` override the defaults. Close the serial monitor first.
 Run on the real board; also tested against a simulated one (`tests/test_x_axis_test.py`).
 
+## X + Y test
+
+`uv run firmware/xy_test.py` tests the assembled machine (guide
+[`xy-bringup.md`](../docs/xy-bringup.md)): endstops, Y motor rotation and homing logic with the Y
+pulleys loose, homing, gantry squareness, Y steps/mm, travel, and both axes together with a check
+for lost steps. Same options and [`bench.py`](bench.py) as the X-axis test. Not run on the real
+board yet; tested against a simulated one (`tests/test_xy_test.py`).
+
 ## Pen servo and 5 V test
 
 `uv run firmware/servo_test.py` centers the horn, shows pen up and down for top-down photos,
@@ -40,20 +48,23 @@ options and shares [`bench.py`](bench.py) with the X-axis test. The signal wire 
 `BL_T` pin labeled `IN`. Run on the real board (all but the
 `motor` step); also tested against a simulated one (`tests/test_servo_test.py`).
 
-## What `apply_config.py` sets (X axis and pen servo)
+## What `apply_config.py` sets (X, dual Y and pen servo)
 
 | Setting | Value | Why |
 |---------|-------|-----|
 | `MOTHERBOARD` | `BOARD_CREALITY_V422` | the board |
 | `SERIAL_PORT`, `BAUDRATE` | `1`, `115200` | the CH340 USB port |
 | `EXTRUDERS`, `TEMP_SENSOR_0`, `TEMP_SENSOR_BED` | `0` | heaters stay disabled (README §7.1) |
-| `X_`, `Y_`, `Z_DRIVER_TYPE` | `A4988` | HR4988 (sticker `H8`); Marlin has no HR4988 type |
+| `X_`, `Y_`, `Y2_`, `Z_DRIVER_TYPE` | `A4988` | HR4988 (sticker `H8`); Marlin has no HR4988 type |
 | `FAN_SOFT_PWM` | on | required by the board's pin definition |
 | `EEPROM_SETTINGS` | on | `M500` saves to the board's EEPROM |
 | `DEFAULT_AXIS_STEPS_PER_UNIT` | `{ 80, 80, 400 }` | GT2, 20T, 1/16 |
 | `DEFAULT_MAX_FEEDRATE` / `_ACCELERATION` | `{ 100, 100, 5 }` mm/s / `{ 500, 500, 100 }` mm/s² | gentle |
 | `HOMING_FEEDRATE_MM_M` | 20 mm/s on X and Y | slow homing |
 | `X_BED_SIZE`, `Y_BED_SIZE` | 410, 540 | travel (`X_MAX_POS`, `Y_MAX_POS` follow) |
+| `INVERT_Y_DIR` | `false` | *assumed*: the left Y motor is wired and turns like the X motor (rotation test) |
+| `INVERT_Y2_VS_Y_DIR` | on | the right Y motor faces the other way (rotation test) |
+| `Y_DUAL_ENDSTOPS`, `Y2_USE_ENDSTOP` | on, `_ZMIN_` | each Y side homes to its own switch; the right one is on Z−. Z has no endstop: never send a bare `G28` |
 | `NUM_SERVOS` | 1 | the pen servo on `BL_T` (SERVO0, `M280 P0`) |
 | `PINS_DEBUGGING` | on | `M43` |
 | `AXIS_RELATIVE_MODES` | 3 elements | required when `EXTRUDERS` is 0 |
@@ -63,4 +74,4 @@ With `EXTRUDERS 0` Marlin wants **3-element** axis arrays (no E value); a 4th on
 **Bench results (2026-11-26):** `X_MIN_ENDSTOP_INVERTING false` and `INVERT_X_DIR false` (both
 Marlin defaults) are right, with the endstop wired normally closed (module pins V and S,
 [`docs/controller.md`](../docs/controller.md)).
-**Later (T2.2):** `Y_DUAL_STEPPER_DRIVERS`, `Y_DUAL_ENDSTOPS`, SD card, Y driver types.
+**Dual Y** compiles (2026-12-16: flash 15.4 %, RAM 7.7 %); not flashed yet. **Later (T2.2):** SD card.

@@ -12,8 +12,10 @@ requirements, the high-level design and the coding standards are in
 > controller mount for the new board (T3.32). The Y drive parts and the pen holder are not yet
 > test-printed and checked.
 >
-> **Next:** print and check the Y motor and idler mounts and build both Y assemblies, then
-> bring up Y/Y2 (T2.2, T2.3, T2.5). The X cable mock-up (T3.8) and the baseboard (T4.1) can go on
+> The gantry (without the tool head) and both Y drives are assembled (2026-12-16).
+>
+> **Next:** bring up X and Y together on the board, with
+> [`docs/xy-bringup.md`](docs/xy-bringup.md) (T2.2, T2.3, T2.5). The X cable mock-up (T3.8) and the baseboard (T4.1) can go on
 > in parallel.
 
 **Contents:** 1 Work plan · 2 Open questions · 3 Decision log · 4 Inventory ·
@@ -48,12 +50,12 @@ Tasks are marked ✅ done or ⬜ open. Tasks are sized for one working session e
 - ✅ **T2.1 Read the hardware facts** (2026-11-27): PSU, MCU, driver markings, servo model and the
   drivers' factory Vref, in [`docs/controller.md`](docs/controller.md).
 - ⬜ **T2.2 Configure Marlin.** The X-axis settings are done (`firmware/apply_config.py`,
-  [`firmware/README.md`](firmware/README.md)). Left: `Y_DUAL_STEPPER_DRIVERS`,
-  `Y_DUAL_ENDSTOPS` (+ `Y2_USE_ENDSTOP` on Z−), SD card support, Y driver
-  checks. With SD working, repeat the servo stall **without USB** from an SD file, and run the
+  [`firmware/README.md`](firmware/README.md)). Dual Y (Y2 on the E driver, its endstop on Z−)
+  compiles (2026-12-16), not flashed yet. Left: SD card support. With SD working, repeat the servo stall **without USB** from an SD file, and run the
   servo test's `motor` step ([`docs/servo-bringup.md`](docs/servo-bringup.md) §5). *Done when:* the full configuration compiles (`STM32F103RE_creality`).
 - ⬜ **T2.3 Flash and verify the pin map.** Flashing and the X driver and endstop are verified.
-  Left: Y and Y2 (the E driver drives Y2), the Y endstops (`M43 W` / `M119`).
+  Left: Y and Y2 (the E driver drives Y2) and the Y endstops, with the guide
+  [`docs/xy-bringup.md`](docs/xy-bringup.md) and `firmware/xy_test.py` (ready, 2026-12-16).
   *Done when:* the pin map in `docs/controller.md` is marked verified, or corrected.
 - ✅ **T2.4 Servo and 5 V test** (2026-11-27): the servo's signal is on the `BL_T` pin labeled `IN`;
   S90 / S83 / S97 = horizontal / pen up / pen down; no reset in six stalls (5 V: 4.97 idle, 4.6

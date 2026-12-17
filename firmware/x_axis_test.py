@@ -12,7 +12,6 @@ it, ``--from travel`` runs from that step on and ``--only steps --only repeat`` 
 """
 
 import contextlib
-import re
 from collections.abc import Callable
 from enum import StrEnum
 from functools import partial
@@ -20,21 +19,24 @@ from typing import Annotated
 
 import serial
 import typer
-from bench import Board, BoardError, Report, pause, require, run_on_board, select_steps, step
+from bench import (
+    CAL_FROM,
+    Board,
+    BoardError,
+    Report,
+    calibrate_axis,
+    check_marlin,
+    pause,
+    require,
+    run_on_board,
+    select_steps,
+    step,
+)
 
-#: X steps/mm by design: GT2, 20 teeth, 1/16 microstepping
-DESIGN_STEPS = 80.0
 #: Planned X travel (``X_BED_SIZE`` in apply_config.py)
 X_MAX = 410
 #: Steps along the travel test, mm
 TRAVEL_STEPS = (100, 200, 300, 350, 380, 400, X_MAX)
-#: The steps/mm test measures the gap at these two positions (both within 150 mm calipers)
-CAL_FROM, CAL_TO = 20.0, 120.0
-CAL_DISTANCE = CAL_TO - CAL_FROM
-#: The error above which a correction is offered, mm
-CAL_TOLERANCE = 0.3
-#: A measurement further than this from the target is taken as a typing or setup mistake
-CAL_LIMIT = 10.0
 #: How far the V-wheels stick out beyond the carriage plate's side (``params.Carriage``), mm:
 #: the wheel reaches the bracket first, so the travel left is the plate gap minus this
 WHEEL_OVERHANG = 3.0
@@ -82,18 +84,16 @@ def ask_gap(position: str) -> float:
 
 def check_firmware(board: Board, report: Report) -> None:
     step("Connection")
-    info = " ".join(board.send("M115"))
-    match = re.search(r"FIRMWARE_NAME:(Marlin \S+)", info)
-    require(report, "Firmware", match is not None, match[1] if match else info or "no M115 reply")
-    report.add("X steps/mm", None, f"{board.x_steps():g}")
+    check_marlin(board, report)
+    report.add("X steps/mm", None, f"{board.steps_per_mm('X'):g}")
 
 
 def check_endstop(board: Board, report: Report) -> None:
     step("Endstop switch")
     pause("Move the carriage to mid-beam and don't touch the endstop.")
-    require(report, "Endstop released reads open", not board.x_triggered())
+    require(report, "Endstop released reads open", not board.triggered("x_min"))
     pause("Hold the endstop lever pressed.")
-    require(report, "Endstop pressed reads TRIGGERED", board.x_triggered())
+    require(report, "Endstop pressed reads TRIGGERED", board.triggered("x_min"))
     pause("Release the lever.")
 
 
@@ -102,7 +102,7 @@ def check_margin(board: Board, report: Report) -> None:
     board.send("M18")
     typer.echo(WHERE_TO_MEASURE)
     pause("Push the carriage slowly left by hand until you just hear the switch click.")
-    require(report, "Carriage trips the endstop", board.x_triggered())
+    require(report, "Carriage trips the endstop", board.triggered("x_min"))
     gap = ask_gap("where it clicked")
     margin = gap - WHEEL_OVERHANG
     detail = f"gap {gap:g} mm, so {margin:g} mm left before the wheel touches (need {MIN_MARGIN:g})"
@@ -126,51 +126,18 @@ def check_direction(board: Board, report: Report) -> None:
     require(report, "Direction", typer.confirm("Did it move about 10 mm to the right?"))
 
 
-def home(board: Board) -> None:
-    board.send("G28 X", timeout=60)
-    board.send("M400", timeout=60)
-
-
 def check_homing(board: Board, report: Report) -> None:
     step("Homing")
     pause("The carriage will move left until it hits the endstop.")
-    home(board)
-    x = board.x_position()
+    board.home("X")
+    x = board.position("X")
     require(report, "Homing", abs(x) < 0.01, f"X = {x:g} after G28 X")
-
-
-def measure_distance(board: Board) -> float:
-    """The real distance of a ``CAL_DISTANCE`` move: the difference of two gap readings."""
-    home(board)
-    board.move(f"G1 X{CAL_FROM:g} F3000")
-    first = ask_gap(f"now (X = {CAL_FROM:g})")
-    board.move(f"G1 X{CAL_TO:g} F3000")
-    second = ask_gap(f"now (X = {CAL_TO:g})")
-    return round(second - first, 3)
 
 
 def calibrate(board: Board, report: Report) -> None:
     step("Steps/mm")
     typer.echo(WHERE_TO_MEASURE)
-    for attempt in range(1, 3):
-        pause(f"The carriage will home, then move right to X = {CAL_FROM:g}.")
-        measured = measure_distance(board)
-        error = measured - CAL_DISTANCE
-        if abs(error) > CAL_LIMIT:
-            report.add("Distance", False, f"{measured:g} mm: too far off to correct, check setup")
-            return
-        report.add("Distance", None, f"{measured:g} mm for {CAL_DISTANCE:g} mm commanded")
-        if abs(error) <= CAL_TOLERANCE or attempt == 2:
-            break
-        old = board.x_steps()
-        new = old * CAL_DISTANCE / measured
-        question = f"Change X steps/mm from {old:g} to {new:.2f} (design: {DESIGN_STEPS:g}) and save?"
-        if not typer.confirm(question):
-            break
-        board.send(f"M92 X{new:.2f}")
-        board.send("M500")
-        report.add("X steps/mm saved", None, f"{old:g} -> {new:.2f}")
-    report.add("Distance within 1 mm", abs(error) <= 1.0, f"error {error:+.2f} mm")
+    calibrate_axis(board, report, "X", ask_gap)
 
 
 def check_repeatability(board: Board, report: Report, cycles: int) -> None:
@@ -180,7 +147,7 @@ def check_repeatability(board: Board, report: Report, cycles: int) -> None:
     gaps = []
     for cycle in range(1, cycles + 1):
         board.move("G1 X200 F3000")
-        home(board)
+        board.home("X")
         board.move(f"G1 X{CAL_FROM:g} F3000")
         gaps.append(ask_gap(f"(cycle {cycle}/{cycles})"))
     spread = round(max(gaps) - min(gaps), 3)
@@ -191,7 +158,7 @@ def check_repeatability(board: Board, report: Report, cycles: int) -> None:
 def check_travel(board: Board, report: Report) -> None:
     step("Travel and soft limit")
     pause("The carriage will first home (move left to X = 0).")
-    home(board)
+    board.home("X")
     reached = 0
     for target in TRAVEL_STEPS:
         typer.echo(f"The carriage is now at X = {reached}.")
@@ -203,10 +170,10 @@ def check_travel(board: Board, report: Report) -> None:
     if reached == X_MAX:
         pause(f"Soft limit: asking for X = {X_MAX + 20}; the carriage should not move.")
         board.move(f"G1 X{X_MAX + 20} F600")  # the soft limit must clamp this
-        x = board.x_position()
+        x = board.position("X")
         report.add("Soft limit", abs(x - X_MAX) < 0.01, f"asked {X_MAX + 20}, stopped at {x:g}")
     pause("The carriage will return home (X = 0).")
-    home(board)
+    board.home("X")
 
 
 def run_tests(board: Board, report: Report, cycles: int, steps: list[Step] | None = None) -> None:

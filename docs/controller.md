@@ -39,10 +39,10 @@ Board outline, holes and height: not measured yet (T3.32).
 |----------|-------------|----------------|
 | X motor | X driver | — |
 | Y motor (left) | Y driver | — |
-| Y2 motor (right) | E driver | `Y_DUAL_STEPPER_DRIVERS` |
+| Y2 motor (right) | E driver | `Y2_DRIVER_TYPE`, `INVERT_Y2_VS_Y_DIR` (the Y motors face opposite ways) |
 | X home | X− | `X_HOME_DIR -1` |
 | Y home (left) | Y− | `Y_DUAL_ENDSTOPS` |
-| Y2 home (right) | Z− input | `Y2_USE_ENDSTOP` on Z min (check at T2.2) |
+| Y2 home (right) | Z− input | `Y2_USE_ENDSTOP _ZMIN_`; Z then has no endstop, so never send a bare `G28` |
 | Pen lift servo | `BL_T` IN (PB0) | `NUM_SERVOS 1`, `M280 P0 S<angle>` |
 | Optional stepper Z | Z driver; endstop input to be chosen (`BL_T` IN carries the servo) | |
 | Optional solenoid | fan or heater MOSFET | `M42`; flyback diode |
@@ -89,6 +89,9 @@ Read by the user (2026-11-27), before any adjustment (I = Vref / 1.2):
   separate 5 V supply.** Not checked: a stall without USB, and cycling while a motor runs.
 
 ## To verify on the bench
+
+Items 1 and 2: [`xy-bringup.md`](xy-bringup.md). The compiled firmware's pins match the tables above
+(checked 2026-12-16); the wiring and motors are not tested yet.
 
 1. Y− and Z− inputs: which connector, endstop logic (`M119`, `M43 W`).
 2. The Y and E drivers drive the expected motors (E as Y2).

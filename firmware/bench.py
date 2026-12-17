@@ -15,6 +15,15 @@ from serial.tools import list_ports
 BAUDRATE = 115200
 #: USB vendor ID of the board's CH340 serial chip
 CH340_VID = 0x1A86
+#: Steps/mm by design: GT2, 20 teeth, 1/16 microstepping
+DESIGN_STEPS = 80.0
+#: The steps/mm test measures the gap at these two positions (both within 150 mm calipers)
+CAL_FROM, CAL_TO = 20.0, 120.0
+CAL_DISTANCE = CAL_TO - CAL_FROM
+#: The error above which a correction is offered, mm
+CAL_TOLERANCE = 0.3
+#: A measurement further than this from the target is taken as a typing or setup mistake
+CAL_LIMIT = 10.0
 REPORT_DIR = Path(__file__).resolve().parents[1] / "build"
 
 
@@ -71,25 +80,38 @@ class Board:
         self.send(command, timeout=30)
         self.send("M400", timeout=60)
 
-    def x_triggered(self) -> bool:
-        """The state of the X endstop."""
+    def endstops(self) -> dict[str, bool]:
+        """Every endstop the firmware reports (``x_min``, ``y_min``, ``y2_min``...): is it triggered?"""
+        states: dict[str, bool] = {}
         for line in self.send("M119"):
-            if line.startswith("x_min:"):
-                return "TRIGGERED" in line
-        raise BoardError("M119: no x_min in the reply")
+            if match := re.match(r"(\w+_(?:min|max)): *(\w+)", line):
+                states[match[1]] = match[2] == "TRIGGERED"
+        return states
 
-    def x_position(self) -> float:
+    def triggered(self, endstop: str) -> bool:
+        """The state of one endstop, named as in ``M119``."""
+        states = self.endstops()
+        if endstop not in states:
+            raise BoardError(f"M119: no {endstop} in the reply")
+        return states[endstop]
+
+    def position(self, axis: str) -> float:
         for line in self.send("M114"):
-            if match := re.match(r"X:(-?[\d.]+)", line):
+            # The first match is the position; the step counts come after it
+            if match := re.search(rf"\b{axis}:(-?[\d.]+)", line):
                 return float(match[1])
-        raise BoardError("M114: no X position in the reply")
+        raise BoardError(f"M114: no {axis} position in the reply")
 
-    def x_steps(self) -> float:
-        """Current X steps/mm."""
+    def steps_per_mm(self, axis: str) -> float:
         for line in self.send("M503"):
-            if match := re.search(r"\bM92 X([\d.]+)", line):
+            if match := re.search(rf"\bM92 .*?\b{axis}([\d.]+)", line):
                 return float(match[1])
         raise BoardError("M503: no M92 line in the reply")
+
+    def home(self, axis: str) -> None:
+        """Home one axis. Never a bare ``G28``: it would also home Z, which has no endstop."""
+        self.send(f"G28 {axis}", timeout=60)
+        self.send("M400", timeout=60)
 
 
 class Report:
@@ -132,6 +154,45 @@ def require(report: Report, name: str, passed: bool, detail: str = "") -> None:
     report.add(name, passed, detail)
     if not passed:
         raise BoardError(f"stopping: '{name}' failed ({report.guide})")
+
+
+def check_marlin(board: Board, report: Report) -> None:
+    info = " ".join(board.send("M115"))
+    match = re.search(r"FIRMWARE_NAME:(Marlin \S+)", info)
+    require(report, "Firmware", match is not None, match[1] if match else info or "no M115 reply")
+
+
+def measure_distance(board: Board, axis: str, ask_gap: Callable[[str], float]) -> float:
+    """The real distance of a ``CAL_DISTANCE`` move: the difference of two gap readings."""
+    board.home(axis)
+    board.move(f"G1 {axis}{CAL_FROM:g} F3000")
+    first = ask_gap(f"now ({axis} = {CAL_FROM:g})")
+    board.move(f"G1 {axis}{CAL_TO:g} F3000")
+    second = ask_gap(f"now ({axis} = {CAL_TO:g})")
+    return round(second - first, 3)
+
+
+def calibrate_axis(board: Board, report: Report, axis: str, ask_gap: Callable[[str], float]) -> None:
+    """Measure a ``CAL_DISTANCE`` move and offer to correct and save the axis's steps/mm."""
+    for attempt in range(1, 3):
+        pause(f"The machine will home {axis}, then move to {axis} = {CAL_FROM:g}.")
+        measured = measure_distance(board, axis, ask_gap)
+        error = measured - CAL_DISTANCE
+        if abs(error) > CAL_LIMIT:
+            report.add("Distance", False, f"{measured:g} mm: too far off to correct, check setup")
+            return
+        report.add("Distance", None, f"{measured:g} mm for {CAL_DISTANCE:g} mm commanded")
+        if abs(error) <= CAL_TOLERANCE or attempt == 2:
+            break
+        old = board.steps_per_mm(axis)
+        new = old * CAL_DISTANCE / measured
+        question = f"Change {axis} steps/mm from {old:g} to {new:.2f} (design: {DESIGN_STEPS:g}) and save?"
+        if not typer.confirm(question):
+            break
+        board.send(f"M92 {axis}{new:.2f}")
+        board.send("M500")
+        report.add(f"{axis} steps/mm saved", None, f"{old:g} -> {new:.2f}")
+    report.add("Distance within 1 mm", abs(error) <= 1.0, f"error {error:+.2f} mm")
 
 
 def select_steps[T: StrEnum](steps: type[T], start: T | None, only: list[T] | None) -> list[T]:

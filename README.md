@@ -480,10 +480,8 @@ absolute path to `.claude/settings.local.json` (git-ignored; cadder's README sho
 
 **Interactive preview:** cadder studio (`make studio-run`).
 
-**Diffing against old revisions:** `cadder diff` against a revision from before the move to
-OpenCASCADE (D53) works only with `CADDER_BACKEND=pythonscad`: the old code builds PythonSCAD
-solids, which can't be combined with OpenCASCADE ones. The `pythonscad` extra of cadder stays a
-dependency for this.
+**Diffing against old revisions:** `cadder diff` can't build a revision from before the move to
+OpenCASCADE (D53): its code imports PythonSCAD, which cadder no longer supports.
 
 ---
 
@@ -606,9 +604,6 @@ keeps its own license.
 
 - **cadder** (LGPL-3.0-or-later) is a separate repository with its own license.
 - **OpenCASCADE** (LGPL-2.1 with an exception) and **build123d** (Apache-2.0) do the geometry.
-- **PythonSCAD** (GPL-2.0-or-later) is installed only for diffing old revisions (§6); the
-  plotter's code doesn't import it. Distributing our sources *bundled with it* as one work would
-  mean meeting the GPL (version 3) for that distribution.
 - **Marlin** is GPL-3.0. `firmware/apply_config.py` only edits your own checkout. Any Marlin
   file or diff added under `firmware/` stays under Marlin's license.
 - The other Python dependencies use MIT, BSD, Apache-2.0, MPL-2.0 or LGPL licenses. gmsh and

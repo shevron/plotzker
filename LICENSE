@@ -41,10 +41,7 @@ Third-party software
 --------------------
 
 No third-party source code is included in this repository. Dependencies are installed
-separately and keep their own licenses. In particular, PythonSCAD (installed only for diffing
-old revisions) is licensed under GPL-2.0-or-later: if you distribute this project bundled with
-it as one work, the terms of the GPL (version 3) apply to that distribution. See README.md
-section 8.
+separately and keep their own licenses. See README.md section 8.
 
 cadder, the CAD framework the designs are built on, is a separate repository
 (https://github.com/shevron/cadder) with its own license (LGPL-3.0-or-later).

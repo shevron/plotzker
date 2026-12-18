@@ -12,9 +12,8 @@ license-files = ["LICENSE", "LICENSES/CC-BY-SA-4.0.txt"]
 requires-python = ">=3.14"
 dependencies = [
     # cadder with what the plotter uses: the design diff, FEM checks, measuring from photos
-    # (docs/photo-measurement.md) and cadder studio; `pythonscad` only to run `cadder diff` against
-    # revisions from before the OpenCASCADE backend (README §6)
-    "cadder[diff,fem,photo,pythonscad,studio]",
+    # (docs/photo-measurement.md) and cadder studio
+    "cadder[diff,fem,photo,studio]",
     "pyserial>=3.5",  # the bench scripts (firmware/)
     "typer>=0.29.2",  # the bench scripts' command lines (firmware/)
 ]
@@ -55,7 +54,6 @@ ignore = [
 ]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"pythonscad".msg = "import geometry from cadder.cad, not from a geometry library"
 "build123d".msg = "import geometry from cadder.cad, not from a geometry library"
 
 [tool.ruff.lint.isort]
@@ -65,7 +63,7 @@ known-third-party = ["cadder", "vtk"]
 # Mypy checks plotzker; cadder is typed (py.typed) and checked in its own repository.
 [tool.mypy]
 python_version = "3.14"
-mypy_path = ["src", "firmware"]  # cadder.cad's types come from cadder's pythonscad-stubs package
+mypy_path = ["src", "firmware"]  # cadder.cad's types come from cadder itself
 files = ["src/plotzker", "firmware"]  # the package and the bench scripts (pyserial, typer)
 strict = true
 cache_dir = ".mypy_cache"

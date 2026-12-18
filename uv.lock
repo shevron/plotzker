@@ -195,9 +195,6 @@ photo = [
     { name = "pillow" },
     { name = "pillow-heif" },
 ]
-pythonscad = [
-    { name = "pythonscad" },
-]
 studio = [
     { name = "fastapi" },
     { name = "uvicorn" },
@@ -208,30 +205,35 @@ studio = [
 requires-dist = [
     { name = "build123d", specifier = ">=0.14" },
     { name = "cadquery-ocp-novtk", specifier = ">=8.0" },
+    { name = "docutils", marker = "extra == 'docs'", specifier = ">=0.21" },
     { name = "fastapi", marker = "extra == 'studio'", specifier = ">=0.165.0" },
     { name = "gmsh", marker = "extra == 'fem'", specifier = ">=4.15" },
     { name = "manifold3d", specifier = ">=3.0" },
     { name = "manifold3d", marker = "extra == 'diff'", specifier = ">=3.0" },
     { name = "manifold3d", marker = "extra == 'fem'", specifier = ">=3.0" },
+    { name = "myst-parser", marker = "extra == 'docs'", specifier = ">=5" },
     { name = "numpy", specifier = ">=2" },
     { name = "ocpsvg", specifier = ">=0.7" },
     { name = "opencv-python-headless", marker = "extra == 'photo'", specifier = ">=4.10" },
+    { name = "pillow", marker = "extra == 'docs'", specifier = ">=11" },
     { name = "pillow", marker = "extra == 'photo'", specifier = ">=11" },
     { name = "pillow-heif", marker = "extra == 'photo'", specifier = ">=0.20" },
     { name = "planegcs", specifier = ">=0.9.6" },
     { name = "py-rattler", marker = "extra == 'fem'", specifier = ">=0.29" },
     { name = "pytetwild", marker = "extra == 'fem'", specifier = ">=0.4.2" },
-    { name = "pythonscad", marker = "extra == 'pythonscad'", specifier = ">=1.1" },
+    { name = "pyyaml", marker = "extra == 'docs'", specifier = ">=6" },
     { name = "rectpack", specifier = ">=0.2.2" },
     { name = "reportlab", specifier = ">=5.1.2" },
+    { name = "sphinx", marker = "extra == 'docs'", specifier = ">=9" },
     { name = "svglib", specifier = ">=2.4.0" },
     { name = "typer", specifier = ">=0.29.2" },
     { name = "uvicorn", marker = "extra == 'studio'", specifier = ">=0.55.0" },
     { name = "vtk", specifier = ">=9.7" },
     { name = "vtk", marker = "extra == 'fem'", specifier = ">=9.7" },
     { name = "watchfiles", marker = "extra == 'studio'", specifier = ">=1.3.0" },
+    { name = "weasyprint", marker = "extra == 'docs'", specifier = ">=70" },
 ]
-provides-extras = ["diff", "pythonscad", "fem", "photo", "studio"]
+provides-extras = ["diff", "fem", "docs", "photo", "studio"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -240,6 +242,8 @@ dev = [
     { name = "mypy", specifier = ">=1.10" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.6" },
+    { name = "types-docutils", specifier = ">=0.21" },
+    { name = "types-pyyaml", specifier = ">=6" },
 ]
 
 [[package]]
@@ -1375,7 +1379,7 @@ name = "plotzker"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "cadder", extra = ["diff", "fem", "photo", "pythonscad", "studio"] },
+    { name = "cadder", extra = ["diff", "fem", "photo", "studio"] },
     { name = "pyserial" },
     { name = "typer" },
 ]
@@ -1391,7 +1395,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cadder", extras = ["diff", "fem", "photo", "pythonscad", "studio"], editable = "../cadder" },
+    { name = "cadder", extras = ["diff", "fem", "photo", "studio"], editable = "../cadder" },
     { name = "pyserial", specifier = ">=3.5" },
     { name = "typer", specifier = ">=0.29.2" },
 ]
@@ -1667,22 +1671,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/18/39/b3927f3616f6223832f9b760e4208e8a7c7e1dea2b4d9ad7d32a5d214c3a/python_dateutil-4.0.0.tar.gz", hash = "sha256:d7295ff14fdc0f92f662100bfb6c551d160ca090f2939f1ec5b9794265c03f06", size = 250419, upload-time = "2026-11-01T07:02:42.426Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl", hash = "sha256:a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c", size = 92853, upload-time = "2026-11-01T07:02:40.797Z" },
-]
-
-[[package]]
-name = "pythonscad"
-version = "1.1.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "ipython" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/6f/cf/a7b06915dbf1f8a4e7898f27c97b17164ac9115add4055ef194d340740f9/pythonscad-1.1.2.tar.gz", hash = "sha256:e909a134b3a12f063b7cec0041bfef66ba33eec438b0d702d7c3b6bbce8481dd", size = 2230401, upload-time = "2026-07-16T20:39:06.454Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/12/8c/91ed776010e32767ef10c2d7c860bbc93c720843b6bac62fe886a83c7510/pythonscad-1.1.2-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:d05f2d12b8cc8fd4cb409a74632b12892434765d7e2c9f63d6bf00947e446e42", size = 23196949, upload-time = "2026-07-16T20:38:53.478Z" },
-    { url = "https://files.pythonhosted.org/packages/16/04/44decb2c438847b513289f9cd52a722c9f4a1fe90120f24b7bfb94b5f972/pythonscad-1.1.2-cp314-cp314-macosx_15_0_x86_64.whl", hash = "sha256:7b5520b0691e889e8bcc826a5e18ad0e95025ff2b354b60d8f42a74913820e95", size = 24229153, upload-time = "2026-07-16T20:38:55.985Z" },
-    { url = "https://files.pythonhosted.org/packages/e0/e3/45f3047dbd6b9c500ca242337fdd9cfae56d0a752854e8d7cafd948a5a81/pythonscad-1.1.2-cp314-cp314-manylinux_2_28_aarch64.whl", hash = "sha256:66987944462466f756ae8c9712ea03700310ca9a14cd83af9e9b6f65ff7209e8", size = 41655299, upload-time = "2026-07-16T20:38:58.748Z" },
-    { url = "https://files.pythonhosted.org/packages/f4/b5/9d4845e5be8c1c2efc544fd96e8e94162e85eaf8220de68e184b226c865c/pythonscad-1.1.2-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:981cfe4966e86d9a3d91bda3d49b2dd9d47f4ea43376702bc6b6606236c7cef4", size = 42583659, upload-time = "2026-07-16T20:39:01.627Z" },
-    { url = "https://files.pythonhosted.org/packages/e0/12/4ba94953660ec3b532c8663365af8b32aebd9cb6186cc54a8695de9c43f5/pythonscad-1.1.2-cp314-cp314-win_amd64.whl", hash = "sha256:7fb16cf664fd0a5141a52bb9c31fdc964b5b866d8182ac536d2353fc11512d09", size = 8665071, upload-time = "2026-07-16T20:39:04.22Z" },
 ]
 
 [[package]]

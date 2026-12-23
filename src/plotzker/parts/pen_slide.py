@@ -138,7 +138,7 @@ def _cuts() -> list[Solid]:
     )
     nut_thickness = TOL.nut_trap_height(5)
     cuts.append(
-        cylinder(d=TOL.nut_trap_across_corners(5), h=nut_thickness + 1, fn=6)
+        cylinder(d=TOL.nut_trap_across_corners(5), h=nut_thickness + 1, sides=6)
         .rotate([-90, 0, 0])
         .translate([PEN.pen_x, bar_d1 - nut_thickness, center_z])
     )

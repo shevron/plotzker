@@ -140,7 +140,7 @@ def y_idler_mount_installed(side: Side = Side.LEFT) -> Solid:
             .translate([Y_ENDSTOP.tower_x[0] - 1, y, z])
         )
         board_holes.append(
-            cylinder(d=TOL.nut_trap_across_corners(3), h=TOL.nut_trap_height(3) + 1, fn=6)
+            cylinder(d=TOL.nut_trap_across_corners(3), h=TOL.nut_trap_height(3) + 1, sides=6)
             .rotate([0, 90, 0])
             .translate([Y_ENDSTOP.tower_x[0] - 1, y, z])
         )

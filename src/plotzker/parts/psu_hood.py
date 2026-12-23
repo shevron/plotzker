@@ -175,7 +175,7 @@ def _xt60_nut_traps() -> Solid:
         toward_cutout = PSU_MOUNT.xt60_y - y  # signed: the cutout's side
         reach = abs(toward_cutout) - PSU_MOUNT.xt60_cutout[1] / 2 + 1
         y0, y1 = sorted((y, y + reach * (1 if toward_cutout > 0 else -1)))
-        hex_trap = cylinder(d=across_corners, h=height, fn=6).translate([PSU_MOUNT.xt60_x, y, iz0])
+        hex_trap = cylinder(d=across_corners, h=height, sides=6).translate([PSU_MOUNT.xt60_x, y, iz0])
         channel = box(
             PSU_MOUNT.xt60_x - across_corners / 2, y0, iz0, PSU_MOUNT.xt60_x + across_corners / 2, y1, iz0 + height
         )
@@ -213,7 +213,7 @@ def psu_hood_installed() -> Solid:
             (0, 1, 0),
         )
         # nut pressed in from inside; a corner points +y (up in the print)
-        body = body - cylinder(d=nut_across_corners, h=nut_thickness + 1, fn=6).rotate([0, 0, 90]).translate(
+        body = body - cylinder(d=nut_across_corners, h=nut_thickness + 1, sides=6).rotate([0, 0, 90]).translate(
             [x, y, iz1 - PSU_MOUNT.inlet_boss_thickness - 1]
         )
     # XT60: the body's cutout and the flange's screw holes through the wall

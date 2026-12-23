@@ -109,7 +109,7 @@ def x_endstop_mount_installed() -> Solid:
             )
         )
         board_holes.append(
-            cylinder(d=TOL.nut_trap_across_corners(3), h=nut_thickness + 1, fn=6).translate(
+            cylinder(d=TOL.nut_trap_across_corners(3), h=nut_thickness + 1, sides=6).translate(
                 [X_ENDSTOP.hole_x, y, FOOT_Z0 - 1]
             )
         )

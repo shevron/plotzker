@@ -108,7 +108,7 @@ def zrib_hanger_mount() -> Solid:
         body = body - _hole_z(
             TOL.bolt_hole_dia(3), u, ZMOUNT.post_v, -ZMOUNT.rail_thickness - ZMOUNT.post_height - 1, 1
         )  # board screw, through post and rail
-        body = body - cylinder(d=nut_across_corners, h=nut_thickness + 1, fn=6).translate(
+        body = body - cylinder(d=nut_across_corners, h=nut_thickness + 1, sides=6).translate(
             [u, ZMOUNT.post_v, -nut_thickness]
         )
         screw_u = sign_x * ZMOUNT.wood_screw_u

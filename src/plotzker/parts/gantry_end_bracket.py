@@ -270,7 +270,7 @@ def _cutouts() -> list[Solid]:
     cuts += [
         (
             cylinder(d=TOL.bolt_hole_dia(3), h=CLAMP.nut_z + 1).translate([0, 0, -EPS])
-            | cylinder(d=TOL.nut_trap_across_corners(3), h=FACE_TOP + 1 - CLAMP.nut_z, fn=6).translate(
+            | cylinder(d=TOL.nut_trap_across_corners(3), h=FACE_TOP + 1 - CLAMP.nut_z, sides=6).translate(
                 [0, 0, CLAMP.nut_z]
             )
         )

@@ -59,7 +59,7 @@ def slider_local(idler: FloatingIdler) -> Solid:
         cylinder(
             d=TOL.nut_trap_across_corners(idler.axle_screw_size),
             h=TOL.nut_trap_height(idler.axle_screw_size) + 1,
-            fn=6,
+            sides=6,
         )
         .rotate([-90, 0, 0])
         .translate([idler.axle_x, idler.nut_y, idler.axle_z])
